@@ -63,7 +63,7 @@ export function HelpFeedbackForm() {
     <div className="host-help-feedback">
       <header className="host-help-feedback-head">
         <h2 className="host-help-feedback-title">提交反馈</h2>
-        <p className="host-help-feedback-lead">描述问题或建议，提交后由运维查看。</p>
+        <p className="host-help-feedback-lead">描述问题或建议，提交后保存在本部署的数据库中。</p>
       </header>
       <div className="host-help-feedback-form">
         <div className="host-help-feedback-row">
