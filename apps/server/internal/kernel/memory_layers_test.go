@@ -206,7 +206,7 @@ func TestRenderMemoryCursorPromptOmitsAlways(t *testing.T) {
 func TestMemoryAlwaysFingerprintIgnoresWorking(t *testing.T) {
 	base := SplitMemory(memorySample)
 	a := MemoryAlwaysFingerprint(base)
-	base[0].Body = base[0].Body // preamble unchanged
+	// base[0] is the preamble and is deliberately left unchanged
 	changedWorking := append([]MemorySectionDoc{}, base...)
 	for i, doc := range changedWorking {
 		if MemoryTierOf(doc) == TierWorking {
