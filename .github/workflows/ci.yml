@@ -97,3 +97,6 @@ jobs:
       - name: cargo check
         working-directory: apps/runtime
         run: cargo check --features headless
+      - name: cargo test
+        working-directory: apps/runtime
+        run: cargo test --features headless
