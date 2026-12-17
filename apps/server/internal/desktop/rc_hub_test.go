@@ -48,6 +48,11 @@ func TestRCHubPairsViewerAndDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer viewer.Close()
+	// 建链时网关先推一条 type=ice（WebRTC ICE 配置），之后才是设备转发来的帧。
+	_ = viewer.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if kind, data, err := viewer.ReadMessage(); err != nil || kind != websocket.TextMessage || !strings.Contains(string(data), `"type":"ice"`) {
+		t.Fatalf("viewer ice got %d %q %v", kind, data, err)
+	}
 	var open map[string]any
 	select {
 	case open = <-opened:

@@ -250,7 +250,21 @@ func emitErr(ch chan StreamEvent, err error) {
 	ch <- StreamEvent{Kind: "error", Err: err}
 }
 
+// intFromAny 读取 JSON 数字。encoding/json 解到 map[string]any 时是 float64，
+// 手工构造的 map 里也可能是整型，两者都接受。
 func intFromAny(v any) int {
-	n, _ := v.(float64)
-	return int(n)
+	switch n := v.(type) {
+	case float64:
+		return int(n)
+	case float32:
+		return int(n)
+	case int:
+		return n
+	case int64:
+		return int(n)
+	case json.Number:
+		i, _ := n.Int64()
+		return int(i)
+	}
+	return 0
 }

@@ -6,15 +6,6 @@
       "events": [
         {
           "data": {
-            "sessionId": "s-golden"
-          },
-          "kind": "snapshot",
-          "run": "main",
-          "turn": "t1",
-          "type": "session.snapshot"
-        },
-        {
-          "data": {
             "index": 0,
             "itemId": "$UUID",
             "itemKind": "system",

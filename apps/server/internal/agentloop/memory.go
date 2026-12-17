@@ -71,7 +71,15 @@ func rememberBotMemory(files *tools.ReadFileCache, doc MemoryDoc) {
 	if limit < 1 {
 		limit = 1
 	}
-	files.RememberRead(doc.Path, doc.Mtime, 1, limit, doc.Content, doc.Partial)
+	// Read/Edit/Write 把助手树路径收成相对工作区根的 .autoai/bots/... 再查已读缓存，
+	// 这里必须用同一口径，否则注入过的 MEMORY.md 仍会被 Edit 当成「未读」。
+	path := doc.Path
+	if botID := kernel.BotIDFromMemoryPath(path); botID != "" {
+		if rel := kernel.MemoryRel(botID); rel != "" {
+			path = rel
+		}
+	}
+	files.RememberRead(path, doc.Mtime, 1, limit, doc.Content, doc.Partial)
 }
 
 func (s *Session) memoryRelPath() string {

@@ -5,15 +5,6 @@
       "events": [
         {
           "data": {
-            "sessionId": "s-golden"
-          },
-          "kind": "snapshot",
-          "run": "main",
-          "turn": "t1",
-          "type": "session.snapshot"
-        },
-        {
-          "data": {
             "index": 0,
             "itemId": "$UUID",
             "itemKind": "user",
@@ -57,6 +48,15 @@
           "run": "main",
           "turn": "t1",
           "type": "item.completed"
+        },
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
         },
         {
           "data": {
@@ -167,21 +167,21 @@
       "events": [
         {
           "data": {
-            "sessionId": "s-golden"
-          },
-          "kind": "snapshot",
-          "run": "main",
-          "turn": "t2",
-          "type": "session.snapshot"
-        },
-        {
-          "data": {
             "fromIndex": 2
           },
           "kind": "snapshot",
           "run": "main",
           "turn": "t2",
           "type": "context.checkpoint"
+        },
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t2",
+          "type": "session.snapshot"
         },
         {
           "data": {
@@ -208,15 +208,6 @@
     },
     {
       "events": [
-        {
-          "data": {
-            "sessionId": "s-golden"
-          },
-          "kind": "snapshot",
-          "run": "main",
-          "turn": "t3",
-          "type": "session.snapshot"
-        },
         {
           "data": {
             "index": 2,
@@ -262,6 +253,15 @@
           "run": "main",
           "turn": "t3",
           "type": "item.completed"
+        },
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t3",
+          "type": "session.snapshot"
         },
         {
           "data": {

@@ -1,3 +1,5 @@
+SET search_path TO agent;
+
 -- 助手 IM 独立消息表：展示只查这张表，末尾分页，不扫 session_events。
 CREATE TABLE IF NOT EXISTS bot_im_messages (
 	id TEXT PRIMARY KEY,

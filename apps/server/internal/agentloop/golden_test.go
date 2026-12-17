@@ -401,6 +401,7 @@ func runGoldenScenario(t *testing.T, sc goldenScenario) []byte {
 
 type goldenNormalizer struct {
 	ws         string
+	wsReal     string
 	turnIDs    map[string]string
 	lastSystem string
 }
@@ -414,11 +415,16 @@ var (
 )
 
 func newGoldenNormalizer(ws string) *goldenNormalizer {
-	return &goldenNormalizer{ws: ws, turnIDs: map[string]string{}}
+	real, _ := filepath.EvalSymlinks(ws)
+	return &goldenNormalizer{ws: ws, wsReal: real, turnIDs: map[string]string{}}
 }
 
 func (n *goldenNormalizer) text(s string) string {
 	s = goldenProfileRe.ReplaceAllString(s, "")
+	// macOS 上 /tmp 是 /private/tmp 的符号链接，工具输出可能带解析后的真实路径；先替换更长的真实路径。
+	if n.wsReal != "" && n.wsReal != n.ws {
+		s = strings.ReplaceAll(s, n.wsReal, "$WS")
+	}
 	s = strings.ReplaceAll(s, n.ws, "$WS")
 	s = goldenDateRe.ReplaceAllString(s, "Today: $$DATE")
 	s = goldenTmpRe.ReplaceAllString(s, "$$TMP")

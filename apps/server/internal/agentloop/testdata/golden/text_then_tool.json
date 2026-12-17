@@ -5,15 +5,6 @@
       "events": [
         {
           "data": {
-            "sessionId": "s-golden"
-          },
-          "kind": "snapshot",
-          "run": "main",
-          "turn": "t1",
-          "type": "session.snapshot"
-        },
-        {
-          "data": {
             "index": 0,
             "itemId": "$UUID",
             "itemKind": "user",
@@ -57,6 +48,15 @@
           "run": "main",
           "turn": "t1",
           "type": "item.completed"
+        },
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
         },
         {
           "data": {
@@ -199,7 +199,7 @@
               "message": {
                 "content": [
                   {
-                    "content": "/private$WS",
+                    "content": "$WS",
                     "durationMs": "$DURATION_MS",
                     "tool_use_id": "tu1",
                     "type": "tool_result"
@@ -224,7 +224,7 @@
               "message": {
                 "content": [
                   {
-                    "content": "/private$WS",
+                    "content": "$WS",
                     "durationMs": "$DURATION_MS",
                     "tool_use_id": "tu1",
                     "type": "tool_result"
@@ -376,7 +376,7 @@
             {
               "Content": [
                 {
-                  "Content": "/private$WS",
+                  "Content": "$WS",
                   "ToolUseID": "tu1",
                   "Type": "tool_result"
                 }
