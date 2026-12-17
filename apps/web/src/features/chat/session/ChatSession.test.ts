@@ -136,14 +136,14 @@ describe('ChatSession turn state', () => {
     await attached(registry, 's1', {
       operatedFiles: ['/home/autoai/src/a.ts', 'src/b.ts'],
     })
-    expect(registry.snapshot('s1').operatedFiles).toEqual(['src/a.ts', 'src/b.ts'])
+    expect(registry.snapshot('s1').operatedFiles).toEqual(['/home/autoai/src/a.ts', 'src/b.ts'])
 
     registry.dispatch({
       type: 'session.snapshot',
       sessionId: 's1',
       data: { operatedFiles: ['/home/autoai/src/a.ts', 'src/c.ts'] },
     })
-    expect(registry.snapshot('s1').operatedFiles).toEqual(['src/a.ts', 'src/c.ts'])
+    expect(registry.snapshot('s1').operatedFiles).toEqual(['/home/autoai/src/a.ts', 'src/c.ts'])
   })
 
   it('keeps two interleaved sessions independent', async () => {

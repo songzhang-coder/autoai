@@ -605,10 +605,13 @@ func (s *Store) writeBotWakeBlock(ctx context.Context, ownerUserID, botID, key, 
 				next = earlierRFC3339(next, until)
 			}
 		} else {
-			// 模型设定：覆盖自己的闹钟；仍有插件/任务块则与现在取更早（急件收工后马上再醒）。
+			// 模型设定：覆盖自己的闹钟；仍有插件/任务块且共享闹钟为空或已到期时，与现在取更早（急件收工后马上再醒）。
+			// 共享闹钟还在未来（例如已排好时间的 session 块）时不动它，只与模型闹钟取更早。
 			next = until
 			if wakeHasOtherBlocks(blocks, key) {
-				next = earlierRFC3339(next, nowRFC3339Nano())
+				if strings.TrimSpace(b.NextWakeAt) == "" || WakeAtDue(b.NextWakeAt, time.Now().UTC()) {
+					next = earlierRFC3339(next, nowRFC3339Nano())
+				}
 				if strings.TrimSpace(b.NextWakeAt) != "" {
 					next = earlierRFC3339(next, b.NextWakeAt)
 				}

@@ -25,6 +25,9 @@ type migrateDesk struct {
 
 func (d *migrateDesk) DeviceID() string { return d.id }
 
+// Mkdir 目录由文件路径隐含，这里只需成功返回；不实现会落到内嵌的 nil desktop.Desktop 上 panic。
+func (d *migrateDesk) Mkdir(_ context.Context, _ string) error { return nil }
+
 func (d *migrateDesk) Read(_ context.Context, p string) ([]byte, desktop.FileInfo, error) {
 	p = path.Clean(p)
 	data, ok := d.files[p]

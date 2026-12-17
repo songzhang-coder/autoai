@@ -334,8 +334,8 @@ func TestSleepEnsureAndPause(t *testing.T) {
 		t.Fatalf("paused allow=%v", err)
 	}
 	m.tick(ctx)
-	if len(rt.prompt) != 0 {
-		t.Fatalf("paused enqueue=%+v", rt.prompt)
+	if got := promptsForSession(rt.prompt, sid); len(got) != 0 {
+		t.Fatalf("paused enqueue=%+v", got)
 	}
 	if _, err := s.SetBotStatus(ctx, user, bot.ID, store.BotStatusRunning); err != nil {
 		t.Fatal(err)
@@ -344,6 +344,7 @@ func TestSleepEnsureAndPause(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.tick(ctx)
+	rt.prompt = promptsForSession(rt.prompt, sid)
 	if len(rt.prompt) != 1 || rt.prompt[0].Beat != wakeBeat || rt.prompt[0].SessionID != sid {
 		t.Fatalf("wake prompt=%+v", rt.prompt)
 	}
@@ -392,8 +393,9 @@ func TestReportTaskWakesMain(t *testing.T) {
 	if err := m.ReportTask(ctx, user, workID, kernel.TaskReportEnded); err != nil {
 		t.Fatal(err)
 	}
-	if len(rt.prompt) != 0 {
-		t.Fatalf("task report must not enqueue directly: %+v", rt.prompt)
+	// 有事醒：写 task 块后立刻 kick，与 IM 入站（AppendWake）同路。
+	if got := promptsForSession(rt.prompt, mainID); len(got) != 1 || got[0].Beat != wakeBeat || !strings.Contains(got[0].Text, "ViewSession "+workID) {
+		t.Fatalf("task report must kick the main session once: %+v", rt.prompt)
 	}
 	if got := taskBlockText(t, s, user, bot.ID, workID); got != "ViewSession "+workID+"。" {
 		t.Fatalf("task block=%q", got)
@@ -428,7 +430,8 @@ func TestReportTaskWakesMain(t *testing.T) {
 func TestReportTaskFailedWakesMain(t *testing.T) {
 	s := store.NewFromDB(testdb.OpenDB(t))
 	m := NewModule()
-	m.ctx = &app.AppContext{Store: s, Runtime: &promptStub{}}
+	rt := &promptStub{}
+	m.ctx = &app.AppContext{Store: s, Runtime: rt}
 	ctx := context.Background()
 	user := "task-failed-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	bot, err := s.InsertBot(ctx, user, "助手")
@@ -460,8 +463,9 @@ func TestReportTaskFailedWakesMain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.NextWakeAt == "" {
-		t.Fatal("failed report must arm the alarm so the main session wakes")
+	// 有事醒：失败回报写块后立刻 kick 本尊；投递成功就不需要再靠闹钟。
+	if got := promptsForSession(rt.prompt, mainID); len(got) != 1 || got[0].Beat != wakeBeat || !strings.Contains(got[0].Text, "ViewSession "+workID+" failed") {
+		t.Fatalf("failed report must kick the main session, prompts=%+v alarm=%q", rt.prompt, b.NextWakeAt)
 	}
 }
 
@@ -494,6 +498,7 @@ func TestReportTaskTickWakesMain(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.tick(ctx)
+	rt.prompt = promptsForSession(rt.prompt, mainID)
 	if len(rt.prompt) != 1 {
 		t.Fatalf("tick prompts=%+v", rt.prompt)
 	}
@@ -550,8 +555,11 @@ func TestReportTaskMergesFocusIntoBlocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	focus := store.BotWakeFocus(got.WakeText)
-	if got.NextWakeAt == "" || !strings.Contains(focus, "ViewSession "+workID) {
+	if !strings.Contains(focus, "ViewSession "+workID) {
 		t.Fatalf("wake=%+v focus=%q", got, focus)
+	}
+	if kicked := promptsForSession(rt.prompt, mainID); len(kicked) != 1 || kicked[0].Beat != wakeBeat {
+		t.Fatalf("task report must kick the main session: %+v", rt.prompt)
 	}
 	if err := m.ReportTask(ctx, user, work2, kernel.TaskReportEnded); err != nil {
 		t.Fatal(err)
@@ -1131,6 +1139,7 @@ func TestEnqueueWakeKeepsDueAlarmWhenNoRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.tick(ctx)
+	rt.prompt = promptsForSession(rt.prompt, sid)
 	if len(rt.prompt) != 1 {
 		t.Fatalf("enqueue=%+v", rt.prompt)
 	}
@@ -1170,8 +1179,8 @@ func TestEnqueueWakeSkipsReArmWhenRunning(t *testing.T) {
 	}
 	rt.running = sid
 	m.tick(ctx)
-	if len(rt.prompt) != 0 {
-		t.Fatalf("busy must not enqueue: %+v", rt.prompt)
+	if got := promptsForSession(rt.prompt, sid); len(got) != 0 {
+		t.Fatalf("busy must not enqueue: %+v", got)
 	}
 	got, err := s.GetBot(ctx, user, bot.ID)
 	if err != nil {
@@ -1240,4 +1249,15 @@ type runningPromptStub struct {
 
 func (p *runningPromptStub) IsSessionTurnRunning(sessionID string) bool {
 	return sessionID == p.running
+}
+
+// promptsForSession 只取本测试会话的入队；tick 会扫描共享测试库里所有到期助手，别的测试留下的到期闹钟不算本测试的结果。
+func promptsForSession(reqs []app.PromptEnqueueRequest, sid string) []app.PromptEnqueueRequest {
+	var out []app.PromptEnqueueRequest
+	for _, r := range reqs {
+		if r.SessionID == sid {
+			out = append(out, r)
+		}
+	}
+	return out
 }

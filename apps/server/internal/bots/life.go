@@ -619,7 +619,8 @@ func (m *Module) ReportTask(ctx context.Context, user, sessionID, kind string) e
 		}
 	}
 	text := taskReportWakeText(kind, sessionID, title)
-	mainBot, err := m.ctx.Store.AppendBotWakeBlock(ctx, user, b.ID, wakeBlockTaskPref+sessionID, text, "")
+	// 同一长任务的后一次回报覆盖前一次（结束→停止/轮次上限），不按行累加。
+	mainBot, err := m.ctx.Store.ReplaceBotWakeBlock(ctx, user, b.ID, wakeBlockTaskPref+sessionID, text, "")
 	if err != nil {
 		return err
 	}
