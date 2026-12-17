@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 )
 
 type fakeStreamer struct {
+	mu     sync.Mutex // 同一 fake 可能被并发的模型请求同时读取，保护 i
 	events [][]llm.StreamEvent
 	i      int
 }
@@ -36,15 +38,22 @@ func (f *fakeStreamer) Stream(ctx context.Context, req llm.StreamRequest) (<-cha
 			ch <- llm.StreamEvent{Kind: "stop", StopReason: "end_turn"}
 			return
 		}
-		if f.i >= len(f.events) {
+		f.mu.Lock()
+		var batch []llm.StreamEvent
+		exhausted := f.i >= len(f.events)
+		if !exhausted {
+			batch = f.events[f.i]
+			f.i++
+		}
+		f.mu.Unlock()
+		if exhausted {
 			ch <- llm.StreamEvent{Kind: "text_delta", Text: "done"}
 			ch <- llm.StreamEvent{Kind: "stop", StopReason: "end_turn"}
 			return
 		}
-		for _, ev := range f.events[f.i] {
+		for _, ev := range batch {
 			ch <- ev
 		}
-		f.i++
 	}()
 	return ch, nil
 }

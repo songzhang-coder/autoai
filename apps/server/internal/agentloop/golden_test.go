@@ -210,7 +210,7 @@ func goldenScenarios() []goldenScenario {
 			{text: "again", steps: []scriptStep{textStep("fresh")}},
 		}},
 		{name: "cancel_during_tools", files: files, turns: []goldenTurn{
-			{text: "hi", cancelOn: `"messageStage":"tool_call"`, steps: []scriptStep{
+			{text: "hi", cancelOn: `"itemKind":"tool_use"`, steps: []scriptStep{
 				toolStep("", toolUse{"tu1", "Bash", map[string]any{"command": "sleep 30"}}),
 			}},
 			{text: "again", steps: []scriptStep{textStep("fresh")}},

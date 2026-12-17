@@ -2,6 +2,7 @@
   "scenario": "cancel_during_tools",
   "turns": [
     {
+      "error": "context canceled",
       "events": [
         {
           "data": {
@@ -144,8 +145,9 @@
               "message": {
                 "content": [
                   {
-                    "content": "(no output)",
+                    "content": "interrupted by user message",
                     "durationMs": "$DURATION_MS",
+                    "is_error": true,
                     "tool_use_id": "tu1",
                     "type": "tool_result"
                   }
@@ -169,8 +171,9 @@
               "message": {
                 "content": [
                   {
-                    "content": "(no output)",
+                    "content": "interrupted by user message",
                     "durationMs": "$DURATION_MS",
+                    "is_error": true,
                     "tool_use_id": "tu1",
                     "type": "tool_result"
                   }
@@ -178,70 +181,6 @@
                 "role": "user"
               },
               "type": "user"
-            }
-          },
-          "kind": "delta",
-          "run": "main",
-          "turn": "t1",
-          "type": "item.completed"
-        },
-        {
-          "data": {
-            "phase": "calling_model"
-          },
-          "kind": "delta",
-          "run": "main",
-          "turn": "t1",
-          "type": "turn.progress"
-        },
-        {
-          "data": {
-            "phase": "streaming"
-          },
-          "kind": "delta",
-          "run": "main",
-          "turn": "t1",
-          "type": "turn.progress"
-        },
-        {
-          "data": {
-            "index": 3,
-            "itemId": "$UUID",
-            "itemKind": "assistant",
-            "message": {
-              "message": {
-                "content": [
-                  {
-                    "text": "fresh",
-                    "type": "text"
-                  }
-                ],
-                "role": "assistant"
-              },
-              "type": "assistant"
-            }
-          },
-          "kind": "delta",
-          "run": "main",
-          "turn": "t1",
-          "type": "item.started"
-        },
-        {
-          "data": {
-            "index": 3,
-            "itemId": "$UUID",
-            "itemKind": "assistant",
-            "message": {
-              "message": {
-                "content": [
-                  {
-                    "text": "fresh",
-                    "type": "text"
-                  }
-                ],
-                "role": "assistant"
-              },
-              "type": "assistant"
             }
           },
           "kind": "delta",
@@ -260,8 +199,7 @@
         },
         {
           "data": {
-            "resultText": "fresh",
-            "status": "resolved"
+            "status": "cancelled"
           },
           "kind": "terminal",
           "run": "main",
@@ -287,46 +225,6 @@
           ],
           "system": "$DEFAULT_PROMPT\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
           "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
-        },
-        {
-          "kind": "main",
-          "maxTokens": 32000,
-          "messages": [
-            {
-              "Content": [
-                {
-                  "Text": "hi",
-                  "Type": "text"
-                }
-              ],
-              "Role": "user"
-            },
-            {
-              "Content": [
-                {
-                  "ID": "tu1",
-                  "Input": {
-                    "command": "sleep 30"
-                  },
-                  "Name": "Bash",
-                  "Type": "tool_use"
-                }
-              ],
-              "Role": "assistant"
-            },
-            {
-              "Content": [
-                {
-                  "Content": "(no output)",
-                  "ToolUseID": "tu1",
-                  "Type": "tool_result"
-                }
-              ],
-              "Role": "user"
-            }
-          ],
-          "system": "<same>",
-          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
         }
       ]
     },
@@ -334,7 +232,7 @@
       "events": [
         {
           "data": {
-            "index": 4,
+            "index": 3,
             "itemId": "$UUID",
             "itemKind": "user",
             "message": {
@@ -357,7 +255,7 @@
         },
         {
           "data": {
-            "index": 4,
+            "index": 3,
             "itemId": "$UUID",
             "itemKind": "user",
             "message": {
@@ -407,14 +305,14 @@
         },
         {
           "data": {
-            "index": 5,
+            "index": 4,
             "itemId": "$UUID",
             "itemKind": "assistant",
             "message": {
               "message": {
                 "content": [
                   {
-                    "text": "unscripted",
+                    "text": "fresh",
                     "type": "text"
                   }
                 ],
@@ -430,14 +328,14 @@
         },
         {
           "data": {
-            "index": 5,
+            "index": 4,
             "itemId": "$UUID",
             "itemKind": "assistant",
             "message": {
               "message": {
                 "content": [
                   {
-                    "text": "unscripted",
+                    "text": "fresh",
                     "type": "text"
                   }
                 ],
@@ -462,7 +360,7 @@
         },
         {
           "data": {
-            "resultText": "unscripted",
+            "resultText": "fresh",
             "status": "resolved"
           },
           "kind": "terminal",
@@ -502,21 +400,13 @@
             {
               "Content": [
                 {
-                  "Content": "(no output)",
+                  "Content": "interrupted by user message",
+                  "IsError": true,
                   "ToolUseID": "tu1",
                   "Type": "tool_result"
                 }
               ],
               "Role": "user"
-            },
-            {
-              "Content": [
-                {
-                  "Text": "fresh",
-                  "Type": "text"
-                }
-              ],
-              "Role": "assistant"
             },
             {
               "Content": [
