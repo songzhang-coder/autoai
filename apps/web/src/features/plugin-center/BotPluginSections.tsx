@@ -20,6 +20,8 @@ import { toast } from './plugin-sdk'
 import { matchQuery } from './pluginRules'
 import { filterSections, PluginSectionBody, toSections } from './SettingsView'
 import { usePluginActions } from './usePluginActions'
+import { WorkspaceManager } from './WorkspaceManager'
+import { hasWorkspaceManagerSection } from './workspaceManagerFallback'
 import './app.css'
 
 export type BotPluginTocItem = { id: string; title: string }
@@ -71,13 +73,15 @@ function BotPluginSectionsBody({
   const [maintainer, setMaintainer] = useState(false)
   const [username, setUsername] = useState('')
   const [error, setError] = useState('')
+  const [storeUnavailable, setStoreUnavailable] = useState(false)
   const [delistId, setDelistId] = useState('')
 
   const scope = useMemo<BotScope>(() => ({ botId, terminal: terminal || undefined }), [botId, terminal])
 
   const reload = useCallback(async () => {
     try {
-      const [settings, local, store, requests, me, canMaintain] = await Promise.all([
+      // 商店、合并请求依赖 GITLAB_*；未配置时它们失败，不应连带丢掉设置贡献与本地插件。
+      const [settings, local, store, requests, me, canMaintain] = await Promise.allSettled([
         fetchSettingsContributions(scope),
         fetchLocal(scope),
         fetchStorePage('', 1, scope),
@@ -85,14 +89,23 @@ function BotPluginSectionsBody({
         fetchMe().catch(() => ({ username: '', gitlabUrl: '', group: '', dir: '' })),
         fetchIsMaintainer(),
       ])
-      setContributions(settings)
-      setLocalRows(local)
-      setStoreRows(store.items)
-      setMrs(requests.items)
-      onPending(requests.total || requests.items.length)
-      setUsername(me.username || '')
-      setMaintainer(canMaintain)
-      setError('')
+      setContributions(settings.status === 'fulfilled' ? settings.value : [])
+      setLocalRows(local.status === 'fulfilled' ? local.value : [])
+      setStoreRows(store.status === 'fulfilled' ? store.value.items : [])
+      const mrsPage = requests.status === 'fulfilled' ? requests.value : { items: [], total: 0 }
+      setMrs(mrsPage.items)
+      onPending(mrsPage.total || mrsPage.items.length)
+      setUsername(me.status === 'fulfilled' ? me.value.username || '' : '')
+      setMaintainer(canMaintain.status === 'fulfilled' ? canMaintain.value : false)
+      const failed = [settings, local, store, requests].find((r) => r.status === 'rejected')
+      setError(
+        failed && failed.status === 'rejected'
+          ? failed.reason instanceof Error
+            ? failed.reason.message
+            : String(failed.reason)
+          : '',
+      )
+      setStoreUnavailable(store.status === 'rejected' || requests.status === 'rejected')
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     }
@@ -157,6 +170,16 @@ function BotPluginSectionsBody({
       ) : null}
       {pane === 'plugins' && !query.trim() && !sections.length && !error ? (
         <p className="pc-empty">这个助手还没有可配置的插件</p>
+      ) : null}
+      {pane === 'plugins' && storeUnavailable && !hasWorkspaceManagerSection(sections) ? (
+        <section className="host-bot-settings-section">
+          <h2 className="host-bot-settings-heading">远控</h2>
+          <WorkspaceManager
+            category="远控"
+            title="工作环境"
+            description="添加本机或云桌面、改名、解绑、打开远控。插件商店不可用时也在这里管理工作环境。"
+          />
+        </section>
       ) : null}
       {pane === 'plugins'
         ? sections.map((section) => (
