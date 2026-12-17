@@ -10,7 +10,7 @@
  */
 export function modelOptionsEmptyText(error: string): string {
   const message = String(error || '').trim()
-  if (!message) return '暂无模型服务，请先在 LLM Switch 设置里添加'
+  if (!message) return 'llm 插件还没有配置模型服务商，请在该助手设置的「插件设置」里为 llm 插件添加；不选择时使用网关默认模型（环境变量 LLM_*）'
   if (/^插件未安装:\s*llm$/.test(message)) {
     return '未安装 llm 插件（LLM Switch），没有可选的模型服务商；不选择时使用网关默认模型（环境变量 LLM_*）'
   }

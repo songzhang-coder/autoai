@@ -22,6 +22,9 @@ describe('modelOptionsEmptyText', () => {
   })
 
   it('asks to add a provider when the list is simply empty', () => {
-    expect(modelOptionsEmptyText('')).toBe('暂无模型服务，请先在 LLM Switch 设置里添加')
+    const text = modelOptionsEmptyText('')
+    expect(text).toContain('插件设置')
+    expect(text).toContain('LLM_*')
+    expect(text).not.toContain('LLM Switch')
   })
 })

@@ -38,6 +38,7 @@ func (m *IngressModule) handleVoiceTranscribe(w http.ResponseWriter, r *http.Req
 		httpx.Error(w, http.StatusBadRequest, err)
 		return
 	}
+	env = withDefaultModel(env, m.ctx.Config.DefaultModel)
 	cfg, err := voice.ConfigFromEnv(env)
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err)

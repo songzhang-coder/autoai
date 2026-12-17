@@ -202,10 +202,10 @@ func ConfigFromEnv(env map[string]string) (Config, error) {
 		OutputCodec: "pcm16@24k",
 	}
 	if !IsRealtimeProtocol(cfg.Protocol) {
-		return cfg, errors.New("主 bot 需为 Realtime 协议：在 LLM Switch 配置并选为主 bot 模型")
+		return cfg, errors.New("主 bot 需为 Realtime 协议：当前主 bot 模型（助手设置的「主 bot 模型」，未选择时为网关默认模型 LLM_*）不是 Realtime 协议")
 	}
 	if cfg.BaseURL == "" {
-		return cfg, errors.New("LLM_BASE_URL 为空：在 LLM Switch 填 Realtime wss 地址")
+		return cfg, errors.New("LLM_BASE_URL 为空：当前主 bot 模型（助手设置的「主 bot 模型」，未选择时为网关默认模型 LLM_*）没有填 Realtime 的 wss 地址")
 	}
 	return cfg, nil
 }
