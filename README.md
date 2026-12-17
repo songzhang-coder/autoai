@@ -131,9 +131,21 @@ bun install
 
 将跨平台 runtime 二进制放到 `{WS_AGENTS_ROOT}/runtime-artifacts/`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名 `autoai-runtime-{os}-{arch}`（Windows 加 `.exe`，Android 为 `autoai-runtime-android-arm64`），供安装脚本下载。当前平台一键产出：`bun run build:runtime`。Android 交叉编译：`scripts/build-runtime-android.sh`。
 
-平台云桌面镜像（银河麒麟 V10，**可选**，需私有构建机与桌面版 ISO）：
-`DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-HWE-Release-20250430-X86_64.iso bash scripts/build-kylin-desktop.sh`。
-公共路径见 `images/kylin-desktop/`。用户侧 Linux 按需桌面仍用 `images/user-desktop`（`build-user-desktop.sh`）。未部署不影响本机/SSH runtime。
+**云桌面镜像（可选）：** 本仓库不发布云桌面镜像，也没有可拉取的镜像仓库。网关创建 Ubuntu 云桌面时使用本机 Docker 里的 `autoai/user-desktop:latest`；没有这个镜像时，创建会失败并提示改用「添加本机」。需要 Ubuntu 云桌面时，在运行网关 Docker 的那台 amd64 Linux 机器上、仓库根目录执行：
+
+```bash
+bash scripts/build-user-desktop.sh --local
+```
+
+它用本机 Docker 在 `ubuntu:22.04` 容器里编译 `apps/runtime`（不要求本机安装 Rust），再用 `images/user-desktop/Dockerfile` 构建镜像。镜像只留在这台机器上，脚本不会推送。原来的远程构建方式不变：`DEPLOY_HOST=deploy.example.com bash scripts/build-user-desktop.sh` 经 SSH 在远端机器上构建。
+
+银河麒麟 V10 云桌面镜像 `autoai/kylin-desktop:latest` 是另一条可选路径，仓库里的文件不足以单独构建它：需要自行取得银河麒麟桌面版 ISO，脚本从 ISO 导入根文件系统。构建经 SSH 在 `DEPLOY_HOST` 指定、装有 Docker 的机器上进行：
+
+```bash
+DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-HWE-Release-20250430-X86_64.iso bash scripts/build-kylin-desktop.sh
+```
+
+相关文件在 `images/kylin-desktop/`。不构建任何云桌面镜像时，用「添加本机」接入一台运行 autoai-runtime 的机器即可，不影响本机/SSH runtime。
 
 ---
 

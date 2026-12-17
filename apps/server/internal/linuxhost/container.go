@@ -393,8 +393,8 @@ func createDesktopContainer(ctx context.Context, name, userID, flavor, workDir, 
 		msg := strings.TrimSpace(string(out))
 		removeContainer(ctx, name)
 		if strings.Contains(msg, "Unable to find image") || strings.Contains(msg, "pull access denied") {
-			// 镜像只在部署机上构建，公开仓库没有可拉取的 autoai/user-desktop；原始报错看不出该怎么办。
-			return nil, fmt.Errorf("找不到云桌面镜像 %s，无法创建 Ubuntu 云桌面；可以改用「添加本机」接入一台运行 autoai-runtime 的机器: %w: %s", image, err, msg)
+			// 仓库不发布 autoai/user-desktop，镜像要在运行 Docker 的机器上自行构建；原始报错看不出该怎么办。
+			return nil, fmt.Errorf("找不到云桌面镜像 %s，无法创建 Ubuntu 云桌面；可在运行 Docker 的机器上于仓库根目录执行 bash scripts/build-user-desktop.sh --local 构建该镜像，或改用「添加本机」接入一台运行 autoai-runtime 的机器: %w: %s", image, err, msg)
 		}
 		if reason := dockerUnavailableReason(err, out); reason != "" {
 			// 网络信息已缓存后 Docker 才停掉或失去权限时，失败会发生在 docker run。
