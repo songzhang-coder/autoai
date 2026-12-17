@@ -93,7 +93,7 @@ DATABASE_URL=postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable
 
 ```bash
 git clone https://github.com/songzhang-coder/autoai.git
-cd auto-ai
+cd autoai
 bun install
 ```
 
