@@ -13,7 +13,7 @@ cd /path/to/your/project
 autoai
 ```
 
-配置见 [env.example](../../env.example)。默认 `http://127.0.0.1:8765/`。
+配置见 [env.example](../../env.example)。默认监听 8765 端口并绑定全部网卡；本机打开 `http://127.0.0.1:8765/`。
 
 ## 从源码仓库运行
 

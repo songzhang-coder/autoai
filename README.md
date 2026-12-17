@@ -22,7 +22,7 @@ set -a && source .env && set +a
 ./dist/server/agent-go
 ```
 
-默认 `http://127.0.0.1:8765/`，WebSocket `/ws`。未配置 `GITLAB_*` 时网关与工作台即可运行（无插件商店页签）。本机/远程执行面为无头 `autoai-runtime`（浏览器「终端」抽屉添加本机或 SSH）。
+默认监听 8765 端口并绑定全部网卡，本机打开 `http://127.0.0.1:8765/`；WebSocket `/ws`。只想监听本机回环时设 `WS_LISTEN=127.0.0.1`。未配置 `GITLAB_*` 时网关与工作台即可运行（无插件商店页签）。本机/远程执行面为无头 `autoai-runtime`（浏览器「终端」抽屉添加本机或 SSH）。
 
 **登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时可用本地登录：网关首次启动完成迁移后，在库里写入一条登录态（不传 `token` 时接口默认用 `local-dev`），再设 `WS_LOCAL_LOGIN=1` 启动网关，浏览器打开 `http://127.0.0.1:8765/api/auth/local/login` 即可进入工作台：
 

@@ -36,7 +36,7 @@ set -a && source .env && set +a
 ./dist/server/agent-go
 ```
 
-By default the server listens on `http://127.0.0.1:8765/`, with the WebSocket endpoint at `/ws`. To run from source instead of the binary:
+By default the server listens on port 8765 on all interfaces; open `http://127.0.0.1:8765/` locally. The WebSocket endpoint is `/ws`. Set `WS_LISTEN=127.0.0.1` to bind loopback only. To run from source instead of the binary:
 
 ```bash
 # Run this from the repository root. `go -C` changes the working directory to apps/server,
