@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -354,6 +355,12 @@ func (m *Manager) AttachSession(ctx context.Context, req app.SessionAttachReques
 	}
 	// 绑定仍在列表则保留（含助手选中的本机）；缺失/回收/下架品类换成 Ubuntu 云桌面。
 	if err := m.migrateSessionWorkspaceDevice(ctx, userID, sessionID); err != nil {
+		if created {
+			// 本次新建的会话没能绑定工作环境：删掉刚写入的会话行，避免留下用不了的半成品会话。
+			if _, delErr := m.store.DeleteSessionData(context.WithoutCancel(ctx), userID, sessionID); delErr != nil {
+				slog.Warn("drop session after workspace bind failure", "session", sessionID, "err", delErr)
+			}
+		}
 		return app.SessionAttachResult{}, err
 	}
 	result := app.SessionAttachResult{SessionID: sessionID, UserID: userID}
@@ -432,7 +439,40 @@ func (m *Manager) resolveSessionWorkspaceDevice(ctx context.Context, userID, dev
 			return deviceID, nil
 		}
 	}
-	return m.EnsurePlatformDesktop(ctx, userID, desktop.PlatformFlavorUbuntu)
+	id, err := m.EnsurePlatformDesktop(ctx, userID, desktop.PlatformFlavorUbuntu)
+	if err == nil {
+		return id, nil
+	}
+	// 没有 Docker（或云桌面起不来）时，改用用户自己添加且在线的本机 / SSH 终端。
+	if local := m.onlineUserWorkspaceDevice(userID); local != "" {
+		slog.Info("session workspace falls back to user terminal", "user", userID, "from", deviceID, "to", local, "cloudErr", err)
+		return local, nil
+	}
+	return "", fmt.Errorf("工作环境不可用：Ubuntu 云桌面无法启动（%w）；如不使用 Docker，请添加本机并在该机器上运行 autoai-runtime，待其上线后重试", err)
+}
+
+// onlineUserWorkspaceDevice 返回一台在线、可作工作空间、由用户自己添加（非平台云桌面）的终端；没有则空串。
+func (m *Manager) onlineUserWorkspaceDevice(userID string) string {
+	if m == nil || m.desktop == nil {
+		return ""
+	}
+	views, err := m.desktop.ListTerminals(userID)
+	if err != nil {
+		return ""
+	}
+	best := ""
+	for _, v := range views {
+		if !v.Online || !v.WorkspaceOk || strings.EqualFold(strings.TrimSpace(v.ProvisionedBy), "platform") {
+			continue
+		}
+		if m.linuxHost != nil && m.linuxHost.Owns(userID, v.ID) {
+			continue
+		}
+		if best == "" || v.ID < best {
+			best = v.ID
+		}
+	}
+	return best
 }
 
 // EnqueuePrompt 实现 RuntimeManager：立刻启动一轮 prompt（无持久化队列）；忙时等到上一轮退出。
