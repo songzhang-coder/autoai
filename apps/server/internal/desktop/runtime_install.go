@@ -380,7 +380,23 @@ DIR="${HOME}/.autoai"
 mkdir -p "${DIR}"
 # Linux 本机听说依赖 ALSA：安装脚本装好 libasound，再下二进制。
 if [ "$OS_NAME" = "linux" ]; then
-  if ! ldconfig -p 2>/dev/null | grep -q 'libasound\.so\.2'; then
+  # 普通用户的 PATH 通常不含 /sbin，ldconfig 找不到时不能据此认为缺 libasound。
+  HAVE_ASOUND=""
+  for LDCONFIG in "$(command -v ldconfig 2>/dev/null)" /sbin/ldconfig /usr/sbin/ldconfig; do
+    if [ -n "${LDCONFIG}" ] && [ -x "${LDCONFIG}" ] && "${LDCONFIG}" -p 2>/dev/null | grep -q 'libasound\.so\.2'; then
+      HAVE_ASOUND=1
+      break
+    fi
+  done
+  if [ -z "${HAVE_ASOUND}" ]; then
+    for LIB in /lib/libasound.so.2 /usr/lib/libasound.so.2 /lib64/libasound.so.2 /usr/lib64/libasound.so.2 /lib/*/libasound.so.2 /usr/lib/*/libasound.so.2; do
+      if [ -e "${LIB}" ]; then
+        HAVE_ASOUND=1
+        break
+      fi
+    done
+  fi
+  if [ -z "${HAVE_ASOUND}" ]; then
     echo "autoai-runtime: installing ALSA (libasound) for audio…"
     if command -v apt-get >/dev/null 2>&1; then
       sudo apt-get update -qq
