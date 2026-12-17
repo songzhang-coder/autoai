@@ -38,9 +38,12 @@ func EnsureDeskNetwork(ctx context.Context) (string, error) {
 			deskNetworkName,
 		).CombinedOutput()
 		if createErr != nil {
-			if errors.Is(createErr, exec.ErrNotFound) {
-				// 没装 Docker 的机器上原始报错只有 exec: "docker": executable file not found，看不出该怎么办。
-				return "", fmt.Errorf("Docker 不可用（找不到 docker 命令），无法创建 Ubuntu 云桌面；可以改用「添加本机」接入一台运行 autoai-runtime 的机器: %w", createErr)
+			if reason := dockerUnavailableReason(createErr, out); reason != "" {
+				// 没装 Docker、Docker 服务没启动或当前用户没有权限时，原始报错看不出该怎么办。
+				if detail := strings.TrimSpace(string(out)); detail != "" {
+					return "", fmt.Errorf("Docker 不可用（%s），无法创建 Ubuntu 云桌面；可以改用「添加本机」接入一台运行 autoai-runtime 的机器: %w: %s", reason, createErr, detail)
+				}
+				return "", fmt.Errorf("Docker 不可用（%s），无法创建 Ubuntu 云桌面；可以改用「添加本机」接入一台运行 autoai-runtime 的机器: %w", reason, createErr)
 			}
 			return "", fmt.Errorf("docker network create %s: %w: %s", deskNetworkName, createErr, strings.TrimSpace(string(out)))
 		}
@@ -105,4 +108,22 @@ func ensureContainerOnDeskNetwork(ctx context.Context, name string) error {
 		return fmt.Errorf("docker network connect %s %s: %w: %s", deskNetworkName, name, connErr, msg)
 	}
 	return nil
+}
+
+// dockerUnavailableReason 判断 docker 命令失败是否因为 Docker 本身用不了，返回给用户看的原因；其他失败返回空串。
+func dockerUnavailableReason(err error, out []byte) string {
+	if errors.Is(err, exec.ErrNotFound) {
+		return "找不到 docker 命令"
+	}
+	msg := strings.ToLower(string(out))
+	switch {
+	case strings.Contains(msg, "permission denied") && (strings.Contains(msg, "docker daemon socket") || strings.Contains(msg, "docker.sock") || strings.Contains(msg, "docker_engine")):
+		return "当前用户没有权限连接 Docker，可把用户加入 docker 组或以有权限的用户运行网关"
+	case strings.Contains(msg, "cannot connect to the docker daemon"),
+		strings.Contains(msg, "is the docker daemon running"),
+		strings.Contains(msg, "error during connect"),
+		strings.Contains(msg, "failed to connect to the docker api"):
+		return "连接不上 Docker 服务，请确认 Docker 已启动"
+	}
+	return ""
 }
