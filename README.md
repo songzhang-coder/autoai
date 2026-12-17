@@ -11,9 +11,11 @@
 ## 快速开始
 
 ```bash
+git clone https://github.com/songzhang-coder/autoai.git
+cd autoai
 bun install
-cp env.example .env          # 至少 DATABASE_URL；WS_STATIC_DIR 默认 ./dist/web
-createdb autoai              # 或按 DATABASE_URL 建库
+cp env.example .env          # 把 DATABASE_URL 改成你本机可用的连接串；WS_STATIC_DIR 由 env.example 设为 ./dist/web，网关必须有这个变量
+createdb autoai              # 或按 DATABASE_URL 建库；createdb 不会创建 DATABASE_URL 里的角色和密码
 bun run build:web
 bun run build:server
 set -a && source .env && set +a
@@ -90,6 +92,8 @@ Go 服务使用 PostgreSQL 作为唯一持久化后端（`agent` + `taskindex` �
 ```env
 DATABASE_URL=postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable
 ```
+
+示例里的角色 `autoai` 和密码 `change-me` 是占位值，需要先在 PostgreSQL 里建好对应角色，或改成已有角色。
 
 或使用拆分变量：`PG_HOST`、`PG_PORT`、`PG_USER`、`PG_PASSWORD`、`PG_DATABASE`、`PG_SSLMODE`。
 

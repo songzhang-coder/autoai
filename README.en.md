@@ -27,8 +27,8 @@ autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`).
 git clone https://github.com/songzhang-coder/autoai.git
 cd autoai
 bun install
-cp env.example .env          # at least DATABASE_URL; WS_STATIC_DIR defaults to ./dist/web
-createdb autoai              # or create the database named in DATABASE_URL
+cp env.example .env          # change DATABASE_URL to a connection string that works on your machine; env.example sets WS_STATIC_DIR=./dist/web, which the gateway requires
+createdb autoai              # or create the database named in DATABASE_URL; createdb does not create the role or password in DATABASE_URL
 bun run build:web            # -> dist/web/
 bun run build:server         # -> dist/server/agent-go
 set -a && source .env && set +a
@@ -47,7 +47,7 @@ Build the headless runtime (optional, for local or SSH execution hosts) with `bu
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string, e.g. `postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable` (or `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DATABASE`, `PG_SSLMODE`) |
+| `DATABASE_URL` | PostgreSQL connection string, e.g. `postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable` (or `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DATABASE`, `PG_SSLMODE`). The role `autoai` and password `change-me` are placeholders: create that role first, or use an existing one. |
 | `WS_PORT` | Listen port, default 8765 |
 | `WS_STATIC_DIR` | Web static directory (point it at `dist/web` in development) |
 | `WS_PROJECT_ROOT` | Workspace root (defaults to the current directory) |
