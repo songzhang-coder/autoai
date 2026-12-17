@@ -1,0 +1,762 @@
+{
+  "scenario": "skill_tool_then_compact",
+  "turns": [
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "upgrade gateway",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "upgrade gateway",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu1",
+                    "input": {
+                      "skill": "deploy"
+                    },
+                    "name": "Skill",
+                    "startedAt": "$STARTED_AT",
+                    "title": "deploy",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu1",
+                    "input": {
+                      "skill": "deploy"
+                    },
+                    "name": "Skill",
+                    "startedAt": "$STARTED_AT",
+                    "title": "deploy",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "executing_tools",
+            "toolName": "Skill"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                    "durationMs": "$DURATION_MS",
+                    "tool_use_id": "tu1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                    "durationMs": "$DURATION_MS",
+                    "tool_use_id": "tu1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "loaded",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "loaded",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "loaded",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "upgrade gateway",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "upgrade gateway",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "$DEFAULT_PROMPT\n\nAvailable skills (use the Skill tool to load full instructions):\n- deploy: 用于升级测试环境模块\nLoading a skill returns its entry document plus the whole skill directory: the file list, with small text files inlined. Skill files ship with the plugin, outside this working directory — reach them as \"$AUTOAI_SKILL_DIR_<SKILL>/<relative path>\" (name upper-cased, non-alphanumeric becomes _), or via AUTOAI_PLUGIN_ROOT_<PLUGIN> / AUTOAI_PLUGIN_ROOTS, instead of a path relative to the working directory.\n\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        },
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "upgrade gateway",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "ID": "tu1",
+                  "Input": {
+                    "skill": "deploy"
+                  },
+                  "Name": "Skill",
+                  "Type": "tool_use"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Content": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                  "ToolUseID": "tu1",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "<same>",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t2",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "phase": "compacting"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "fromIndex": 4,
+            "messages": [
+              {
+                "content": "Conversation compacted",
+                "message": {
+                  "content": [
+                    {
+                      "text": "Conversation compacted",
+                      "type": "text"
+                    }
+                  ],
+                  "role": "user"
+                },
+                "type": "system"
+              },
+              {
+                "message": {
+                  "content": [
+                    {
+                      "text": "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.\n\nSummary:\ncompacted summary",
+                      "type": "text"
+                    }
+                  ],
+                  "role": "user"
+                },
+                "type": "user"
+              },
+              {
+                "isMeta": true,
+                "message": {
+                  "content": [
+                    {
+                      "text": "Restored invoked skills after compact:\n\n# skill deploy ($WS/autoai-plugins/deploy/skills/deploy/SKILL.md)\nBase directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                      "type": "text"
+                    }
+                  ],
+                  "role": "user"
+                },
+                "type": "user"
+              }
+            ]
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t2",
+          "type": "context.checkpoint"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "compacted ack",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "compacted ack",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "compacted ack",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "/compact",
+      "requests": [
+        {
+          "kind": "compact",
+          "maxTokens": 20000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "upgrade gateway",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "ID": "tu1",
+                  "Input": {
+                    "skill": "deploy"
+                  },
+                  "Name": "Skill",
+                  "Type": "tool_use"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Content": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                  "ToolUseID": "tu1",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "loaded",
+                  "Type": "text"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "CRITICAL: Respond with TEXT ONLY. Do NOT call any tools.\n\n- Do NOT use Read, Bash, Grep, Glob, Edit, Write, or ANY other tool.\n- You already have all the context you need in the conversation above.\n- Tool calls will be REJECTED and will waste your only turn — you will fail the task.\n- Your entire response must be plain text: an <analysis> block followed by a <summary> block.\n\nYour task is to create a detailed summary of the conversation so far, paying close attention to the user's explicit requests and your previous actions.\nThis summary should be thorough in capturing technical details, code patterns, and architectural decisions that would be essential for continuing development work without losing context.\n\nBefore providing your final summary, wrap your analysis in <analysis> tags to organize your thoughts and ensure you've covered all necessary points. In your analysis process:\n\n1. Chronologically analyze each message and section of the conversation. For each section thoroughly identify:\n   - The user's explicit requests and intents\n   - Your approach to addressing the user's requests\n   - Key decisions, technical concepts and code patterns\n   - Specific details like:\n     - file names\n     - full code snippets\n     - function signatures\n     - file edits\n   - Errors that you ran into and how you fixed them\n   - Pay special attention to specific user feedback that you received, especially if the user told you to do something differently.\n2. Double-check for technical accuracy and completeness, addressing each required element thoroughly.\n\nYour summary should include the following sections:\n\n1. Primary Request and Intent: Capture all of the user's explicit requests and intents in detail\n2. Key Technical Concepts: List all important technical concepts, technologies, and frameworks discussed.\n3. Files and Code Sections: Enumerate specific files and code sections examined, modified, or created. Pay special attention to the most recent messages and include full code snippets where applicable and include a summary of why this file read or edit is important.\n4. Errors and fixes: List all errors that you ran into, and how you fixed them. Pay special attention to specific user feedback that you received, especially if the user told you to do something differently.\n5. Problem Solving: Document problems solved and any ongoing troubleshooting efforts.\n6. All user messages: List ALL user messages that are not tool results. These are critical for understanding the users' feedback and changing intent.\n7. Pending Tasks: Outline any pending tasks that you have explicitly been asked to work on.\n8. Current Work: Describe in detail precisely what was being worked on immediately before this summary request, paying special attention to the most recent messages from both user and assistant. Include file names and code snippets where applicable.\n9. Optional Next Step: List the next step that you will take that is related to the most recent work you were doing. IMPORTANT: ensure that this step is DIRECTLY in line with the user's most recent explicit requests, and the task you were working on immediately before this summary request. If your last task was concluded, then only list next steps if they are explicitly in line with the users request. Do not start on tangential requests or really old requests that were already completed without confirming with the user first.\n                       If there is a next step, include direct quotes from the most recent conversation showing exactly what task you were working on and where you left off. This should be verbatim to ensure there's no drift in task interpretation.\n\nHere's an example of how your output should be structured:\n\n<example>\n<analysis>\n[Your thought process, ensuring all points are covered thoroughly and accurately]\n</analysis>\n\n<summary>\n1. Primary Request and Intent:\n   [Detailed description]\n\n2. Key Technical Concepts:\n   - [Concept 1]\n   - [Concept 2]\n   - [...]\n\n3. Files and Code Sections:\n   - [File Name 1]\n      - [Summary of why this file is important]\n      - [Summary of the changes made to this file, if any]\n      - [Important Code Snippet]\n   - [File Name 2]\n      - [Important Code Snippet]\n   - [...]\n\n4. Errors and fixes:\n    - [Detailed description of error 1]:\n      - [How you fixed the error]\n      - [User feedback on the error if any]\n    - [...]\n\n5. Problem Solving:\n   [Description of solved problems and ongoing troubleshooting]\n\n6. All user messages:\n    - [Detailed non tool use user message]\n    - [...]\n\n7. Pending Tasks:\n   - [Task 1]\n   - [Task 2]\n   - [...]\n\n8. Current Work:\n   [Precise description of current work]\n\n9. Optional Next Step:\n   [Optional Next step to take]\n\n</summary>\n</example>\n\nPlease provide your summary based on the conversation so far, following this structure and ensuring precision and thoroughness in your response.\n\nThere may be additional summarization instructions provided in the included context. If so, remember to follow these instructions when creating the above summary.\n\n\nREMINDER: Do NOT call any tools. Respond with plain text only — an <analysis> block followed by a <summary> block. Tool calls will be rejected and you will fail the task.",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ]
+        },
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.\n\nSummary:\ncompacted summary",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "Restored invoked skills after compact:\n\n# skill deploy ($WS/autoai-plugins/deploy/skills/deploy/SKILL.md)\nBase directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "<same>",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t3",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 5,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "go on",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 5,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "go on",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 6,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "going",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 6,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "going",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t3",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "going",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t3",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "go on",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.\n\nSummary:\ncompacted summary",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "Restored invoked skills after compact:\n\n# skill deploy ($WS/autoai-plugins/deploy/skills/deploy/SKILL.md)\nBase directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "compacted ack",
+                  "Type": "text"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "go on",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "<same>",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    }
+  ]
+}

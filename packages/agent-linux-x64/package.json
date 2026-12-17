@@ -1,0 +1,22 @@
+{
+  "name": "@auto-ai/agent-linux-x64",
+  "version": "1.0.0",
+  "description": "agent standalone binary for Linux x64",
+  "maintainers": [
+    {
+      "name": "Auto AI"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "agent",
+    "agent-go"
+  ],
+  "preferUnplugged": true,
+  "license": "MIT"
+}

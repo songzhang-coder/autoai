@@ -1,0 +1,533 @@
+{
+  "scenario": "cancel_during_tools",
+  "turns": [
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "hi",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "hi",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu1",
+                    "input": {
+                      "command": "sleep 30"
+                    },
+                    "name": "Bash",
+                    "startedAt": "$STARTED_AT",
+                    "title": "sleep 30",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu1",
+                    "input": {
+                      "command": "sleep 30"
+                    },
+                    "name": "Bash",
+                    "startedAt": "$STARTED_AT",
+                    "title": "sleep 30",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "executing_tools",
+            "toolName": "Bash"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "durationMs": "$DURATION_MS",
+                    "tool_use_id": "tu1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "durationMs": "$DURATION_MS",
+                    "tool_use_id": "tu1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "fresh",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "fresh",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "fresh",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "hi",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "hi",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "$DEFAULT_PROMPT\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        },
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "hi",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "ID": "tu1",
+                  "Input": {
+                    "command": "sleep 30"
+                  },
+                  "Name": "Bash",
+                  "Type": "tool_use"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "ToolUseID": "tu1",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "<same>",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t2",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "again",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "again",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 5,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "unscripted",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 5,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "unscripted",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "unscripted",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t2",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "again",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "hi",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "ID": "tu1",
+                  "Input": {
+                    "command": "sleep 30"
+                  },
+                  "Name": "Bash",
+                  "Type": "tool_use"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "ToolUseID": "tu1",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "fresh",
+                  "Type": "text"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "again",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "<same>",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    }
+  ]
+}

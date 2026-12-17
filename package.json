@@ -1,0 +1,28 @@
+{
+  "name": "@auto-ai/agent-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "autoai agent workspace — Go gateway, skills, and web workbench.",
+  "type": "module",
+  "packageManager": "bun@1.3.11",
+  "engines": {
+    "bun": ">=1.3.11"
+  },
+  "scripts": {
+    "build:web": "bun run ./scripts/build-web.ts",
+    "build:server": "bun run ./scripts/build-server.ts",
+    "build:runtime": "bash ./scripts/publish-runtime-artifact.sh",
+    "deploy": "bun run ./scripts/deploy.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/bun": "^1.3.11",
+    "typescript": "^6.0.2"
+  },
+  "workspaces": [
+    "packages/agent",
+    "packages/plugin-contract",
+    "apps/web"
+  ],
+  "license": "MIT"
+}

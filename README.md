@@ -1,0 +1,191 @@
+<h1 align="center">autoai</h1>
+
+<p align="center">
+  <strong>WebSocket Agent 服务 · 多模型 · 远程 MCP · Go AgentLoop</strong>
+</p>
+
+---
+
+## 快速开始
+
+```bash
+bun install
+cp env.example .env          # 至少 DATABASE_URL；WS_STATIC_DIR 默认 ./dist/web
+createdb autoai              # 或按 DATABASE_URL 建库
+bun run build:web
+bun run build:server
+set -a && source .env && set +a
+./dist/server/agent-go
+```
+
+默认 `http://127.0.0.1:8765/`，WebSocket `/ws`。未配置 `GITLAB_*` 时网关与工作台即可运行（无插件商店页签）。本机/远程执行面为无头 `autoai-runtime`（浏览器「终端」抽屉添加本机或 SSH）。
+
+**登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时也可设 `WS_LOCAL_LOGIN=1`，用库里已有 `web_sessions.token` 访问 `/api/auth/local/login?token=…`。
+
+**Cursor 基座：** Cursor CLI（`agent` / `cursor-agent`）需本机自行安装；未安装时仍可走 openai/anthropic 等 AgentLoop，仅 `cursor` 协议会话不可用。本仓库不附带 Cursor 二进制。详见 [docs/cursor-acp.md](docs/cursor-acp.md)。
+
+**执行面：** 无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。
+
+变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)。
+
+---
+
+## 目录
+
+- [简介](#简介)
+- [模型提供商](#模型提供商)
+- [环境要求](#环境要求)
+- [构建](#构建)
+- [运行](#运行)
+- [项目结构](#项目结构)
+- [技术栈](#技术栈)
+- [贡献](#贡献)
+- [许可证](#许可证)
+
+---
+
+## 简介
+
+autoai 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行时：前端通过 `/ws` 连接会话；openai/anthropic 等走进程内 **AgentLoop**，cursor 协议走 **Cursor ACP**。
+
+本仓库特点：
+
+- **无遥测上报**：OpenTelemetry / GrowthBook / Sentry 等出站链路已剔除或桩实现
+- **可配置护栏**：可按部署需求调整系统提示与权限策略
+- **双基座**：AgentLoop（内置工具 + skills + 远程 MCP）与 Cursor ACP
+
+---
+
+## 模型提供商
+
+在个人中心「服务商」中配置协议与凭据（openai / anthropic / cursor 等）。会话选中服务商后由网关注入环境变量。
+
+### Cursor ACP 基座
+
+协议类型选 `cursor` 时，由 Go 直连 `agent acp`。详见 [docs/cursor-acp.md](docs/cursor-acp.md)。
+
+---
+
+## 环境要求
+
+**维护者（源码构建）**
+
+- [Bun](https://bun.sh) >= 1.3.11（构建脚本与前端）
+- Go 1.25+（与 `apps/server/go.mod` 一致）
+- Rust 1.77+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH）
+- PostgreSQL 14+（Go 服务持久化层；首次启动自动迁移）
+
+### PostgreSQL 配置
+
+Go 服务使用 PostgreSQL 作为唯一持久化后端（`agent` + `taskindex` 两个 schema）：
+
+```env
+DATABASE_URL=postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable
+```
+
+或使用拆分变量：`PG_HOST`、`PG_PORT`、`PG_USER`、`PG_PASSWORD`、`PG_DATABASE`、`PG_SSLMODE`。
+
+数据库相关测试需设置 `TEST_DATABASE_URL` 或 `DATABASE_URL`。
+
+---
+
+## 构建
+
+```bash
+git clone https://github.com/songzhang-coder/autoai.git
+cd auto-ai
+bun install
+```
+
+| 命令 | 产物 | 说明 |
+|---|---|---|
+| `bun run build:web` | `dist/web/` | Web 工作台 |
+| `bun run build:server` | `dist/server/agent-go` | 本机平台网关二进制 |
+| `bun run build:runtime` | `apps/runtime/target/release/autoai-runtime` | 无头执行端（再拷到 `AUTOAI_RUNTIME_ARTIFACTS`） |
+
+产物统一落在 `dist/` 下。网关按 `WS_STATIC_DIR` 读前端静态目录；配置模板见 `apps/server/internal/install/env.example`。
+
+将跨平台 runtime 二进制放到 `{WS_AGENTS_ROOT}/runtime-artifacts/`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名 `autoai-runtime-{os}-{arch}`（Windows 加 `.exe`，Android 为 `autoai-runtime-android-arm64`），供安装脚本下载。当前平台一键产出：`bun run build:runtime`。Android 交叉编译：`scripts/build-runtime-android.sh`。
+
+平台云桌面镜像（银河麒麟 V10，**可选**，需私有构建机与桌面版 ISO）：
+`DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-HWE-Release-20250430-X86_64.iso bash scripts/build-kylin-desktop.sh`。
+公共路径见 `images/kylin-desktop/`。用户侧 Linux 按需桌面仍用 `images/user-desktop`（`build-user-desktop.sh`）。未部署不影响本机/SSH runtime。
+
+---
+
+## 运行
+
+```bash
+# Go 网关二进制
+./dist/server/agent-go
+
+# 或源码直接跑
+go -C apps/server run ./cmd/agent
+```
+
+### 常用环境变量
+
+| 变量 | 说明 |
+|---|---|
+| `WS_PORT` | 监听端口，默认 8765 |
+| `WS_STATIC_DIR` | 前端静态目录（开发时指向 `dist/web`） |
+| `WS_PROJECT_ROOT` | 工作区根目录（默认当前目录） |
+| `WS_AGENTS_ROOT` | Agent 数据（默认 `<工作区>/.ws-agents`） |
+| `DATABASE_URL` | PostgreSQL 连接串 |
+| `WS_LOCAL_LOGIN` | `1` 时开放本地 token 登录（联调） |
+| `GOOGLE_CLIENT_*` / `SSO_OIDC_*` | 见 [env.example](env.example) |
+
+### 空机验收（Google 登录 · 无 GitLab / 无 Cursor CLI / 不配 SSO）
+
+1. Google Cloud Console 建 OAuth 客户端（Web），授权回调：`{AUTH_PUBLIC_URL}/api/auth/google/callback`
+2. `createdb autoai`，`cp env.example .env`，填：
+   - `DATABASE_URL`
+   - `AUTH_PUBLIC_URL`（浏览器实际访问的源，如 `https://autoai.example.com` 或本机 `http://127.0.0.1:8765`）
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
+   - `GOOGLE_REDIRECT_URL`（与 Console 回调完全一致；本机可省略，默认用 `PublicOrigin`）
+   - **不要**设 `SSO_OIDC_*`（登录页只出现 Google）
+3. `bun install && bun run build:web && bun run build:server && bun run build:runtime`
+4. `set -a && source .env && set +a && ./dist/server/agent-go`
+5. 打开站点 → Google 登录 → 进工作台；`GET /api/auth/providers` 应含 `google`、无企业 SSO
+6. 「终端」抽屉添加本机 → 按安装命令跑 runtime → 设备上线
+
+---
+
+## 项目结构
+
+```
+apps/server/cmd/agent/     # Go 网关入口
+apps/server/internal/
+  agentloop/               # 进程内 AgentLoop（openai/anthropic）
+  channel/                 # WS / Channel / Cursor 同步
+  runner/                  # Cursor ACP 与 ACP 传输
+apps/web/                  # 工作台前端（唯一 UI）
+apps/runtime/              # 无头执行端 autoai-runtime
+.plugins/                  # 插件仓库的本地克隆（git 忽略）
+packages/agent/            # 发布主包（CLI）
+scripts/                   # 构建脚本（build:web / build:server / build:runtime）
+```
+
+---
+
+## 技术栈
+
+| | |
+|---|---|
+| **运行时** | Go 网关二进制（分发）/ Bun（前端与构建脚本） |
+| **语言** | Go、TypeScript（前端） |
+| **协议** | WebSocket、远程 MCP、Cursor ACP |
+| **UI** | React（工作台） |
+| **API** | 用户配置的 openai / anthropic / cursor 等服务商 |
+
+---
+
+## 贡献
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题见 [SECURITY.md](SECURITY.md)。行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+---
+
+## 许可证
+
+见 [LICENSE](LICENSE)（MIT）。

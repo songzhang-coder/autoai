@@ -1,0 +1,47 @@
+{
+  "name": "{{NAME}}",
+  "version": "{{VERSION}}",
+  "description": "{{DESCRIPTION}}",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "{{DISPLAY_NAME}}"
+  },
+  "autoai": {
+    "apiVersion": "3",
+    "runtime": {
+      "actions": {
+        "listItems": {
+          "command": {
+            "default": ["python3", "scripts/list_items.py"],
+            "windows": ["python", "scripts/list_items.py"]
+          },
+          "description": "会话字段的选项"
+        },
+        "selectItem": {
+          "command": {
+            "default": ["python3", "scripts/select_item.py"],
+            "windows": ["python", "scripts/select_item.py"]
+          },
+          "description": "选中一项时写入会话环境"
+        },
+        "run": {
+          "command": {
+            "default": ["python3", "scripts/run.py"],
+            "windows": ["python", "scripts/run.py"]
+          },
+          "timeoutMs": 120000,
+          "view": "main",
+          "description": "处理 {{NAME}}.run 事件"
+        },
+        "saveSettings": {
+          "command": {
+            "default": ["python3", "scripts/save_settings.py"],
+            "windows": ["python", "scripts/save_settings.py"],
+            "android": ["bash", "scripts/save_settings.sh"]
+          },
+          "description": "插件设置保存"
+        }
+      }
+    }
+  }
+}

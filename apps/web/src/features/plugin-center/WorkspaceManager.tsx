@@ -1,0 +1,529 @@
+/**
+ * 远控设置：工作环境列表与管理（添加本机/云桌面、改名/解绑、打开远控）。
+ * 助手绑定环境在新建/助手设置里选择；此处只维护账号下的机器列表。
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  createCloudTerminal,
+  createLocalTerminal,
+  ensureDesktop,
+  listTerminals,
+  openRemoteTerminal,
+  renameTerminal,
+  toast,
+  unbindTerminal,
+  updateTerminalRuntime,
+} from './plugin-sdk'
+import { useConfirm } from './ConfirmDialog'
+import { DeskFleetPanel } from './DeskFleetPanel'
+import { Linkify } from './Linkify'
+import { Modal } from './Modal'
+
+type TerminalRow = {
+  id: string
+  label: string
+  displayName: string
+  os: string
+  kind: string
+  hostname: string
+  provisionedBy: string
+  platformFlavor: string
+  online: boolean
+  workspaceOk: boolean
+  capabilities: string[]
+  lastSeen: string
+  version: string
+  latestVersion: string
+  updateAvailable: boolean
+}
+
+type InstallCmds = { windows: string; mac: string; linux: string; android: string }
+
+const INSTALL_ORDER: Array<{ key: keyof InstallCmds; label: string }> = [
+  { key: 'windows', label: 'Windows' },
+  { key: 'mac', label: 'macOS' },
+  { key: 'linux', label: 'Linux' },
+  { key: 'android', label: 'Android（App）' },
+]
+
+function canOpenRemote(row: TerminalRow): boolean {
+  if (!row.online && row.provisionedBy !== 'platform') return false
+  if (row.workspaceOk) return true
+  return row.capabilities.includes('rc2') || row.provisionedBy === 'platform'
+}
+
+function canEnableDesktop(row: TerminalRow): boolean {
+  // 平台云桌面已是基准镜像；「启用/更新桌面」只给用户侧 Linux runtime。
+  if (row.provisionedBy === 'platform') return false
+  if (!row.online || !row.workspaceOk) return false
+  if (!row.capabilities.includes('desktop')) return false
+  const os = row.os.toLowerCase()
+  return os.includes('linux') || os === ''
+}
+
+type WorkspaceManagerProps = {
+  category: string
+  title: string
+  description: string
+}
+
+export function WorkspaceManager({ category, title, description }: WorkspaceManagerProps) {
+  const confirm = useConfirm()
+  const [rows, setRows] = useState<TerminalRow[]>([])
+  const [seeding, setSeeding] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [menuId, setMenuId] = useState('')
+  const [renameId, setRenameId] = useState('')
+  const [renameValue, setRenameValue] = useState('')
+  const [installOpen, setInstallOpen] = useState(false)
+  const [installCmds, setInstallCmds] = useState<InstallCmds>({
+    windows: '',
+    mac: '',
+    linux: '',
+    android: '',
+  })
+  const [addOpen, setAddOpen] = useState(false)
+
+  const refresh = useCallback(async () => {
+    const res = await listTerminals()
+    setSeeding(res.seeding === true)
+    setRows(
+      (res.terminals || []).map((row) => ({
+        id: String(row.id || '').trim(),
+        label: String(row.label || row.displayName || row.id || '').trim(),
+        displayName: String(row.displayName || row.label || row.id || '').trim(),
+        os: String(row.os || '').trim(),
+        kind: String(row.kind || '').trim(),
+        hostname: String(row.hostname || '').trim(),
+        provisionedBy: String(row.provisionedBy || '').trim(),
+        platformFlavor: String((row as { platformFlavor?: string }).platformFlavor || '').trim().toLowerCase(),
+        online: row.online === true,
+        workspaceOk: row.workspaceOk === true,
+        capabilities: Array.isArray(row.capabilities)
+          ? row.capabilities.map((c) => String(c || '').trim()).filter(Boolean)
+          : [],
+        lastSeen: String(row.lastSeen || '').trim(),
+        version: String(row.version || '').trim(),
+        latestVersion: String(row.latestVersion || '').trim(),
+        updateAvailable: row.updateAvailable === true,
+      })),
+    )
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    void refresh()
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refresh])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void refresh().catch(() => undefined)
+    }, seeding ? 2000 : 5000)
+    return () => window.clearInterval(timer)
+  }, [refresh, seeding])
+
+  const hasUbuntuCloud = useMemo(
+    () =>
+      rows.some(
+        (row) =>
+          row.provisionedBy === 'platform' &&
+          (row.platformFlavor === 'ubuntu' || row.platformFlavor === ''),
+      ),
+    [rows],
+  )
+
+  async function openRemote(row: TerminalRow) {
+    if (!canOpenRemote(row)) {
+      toast('请先让该设备在线', 'error')
+      return
+    }
+    try {
+      await openRemoteTerminal(row.id, row.displayName)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error')
+    }
+  }
+
+  async function onEnableDesktop(row: TerminalRow) {
+    setBusy(true)
+    setError('')
+    try {
+      const force = row.capabilities.includes('rc2')
+      const out = await ensureDesktop(row.id, force ? { force: true } : undefined)
+      if (!out.rc2 && !force) {
+        toast(out.message || '启用桌面未成功', 'error')
+        return
+      }
+      toast(out.message || (force ? '桌面组件已更新' : '桌面已就绪'), 'success')
+      await refresh()
+      if (!force) await openRemote(row)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onUpdateRuntime(row: TerminalRow) {
+    if (!row.online) {
+      toast('设备离线，无法更新', 'error')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setMenuId('')
+    try {
+      await updateTerminalRuntime(row.id)
+      toast(
+        row.latestVersion
+          ? `已通知客户端升级到 ${row.latestVersion}`
+          : '已通知客户端升级',
+        'success',
+      )
+      await refresh()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onUnbind(row: TerminalRow) {
+    const ok = await confirm({
+      title: '解绑工作环境',
+      message:
+        row.provisionedBy === 'platform'
+          ? `解绑并拆除云桌面「${row.displayName}」？`
+          : `从账号移除「${row.displayName}」？本机将清理安装。`,
+      confirmLabel: '解绑',
+    })
+    if (!ok) return
+    setBusy(true)
+    setError('')
+    try {
+      await unbindTerminal(row.id)
+      toast('已解绑工作环境', 'success')
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      void refresh().catch(() => undefined)
+    } finally {
+      setBusy(false)
+      setMenuId('')
+    }
+  }
+
+  async function submitRename() {
+    const id = renameId.trim()
+    const name = renameValue.trim()
+    if (!id || !name) {
+      toast('请输入工作环境名称', 'error')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await renameTerminal(id, name)
+      toast('已改名', 'success')
+      setRenameId('')
+      setRenameValue('')
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function addLocal() {
+    setAddOpen(false)
+    setBusy(true)
+    setError('')
+    try {
+      const res = await createLocalTerminal()
+      setInstallCmds(res.installCmds)
+      setInstallOpen(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function addCloud() {
+    setAddOpen(false)
+    if (hasUbuntuCloud) return
+    setBusy(true)
+    setError('')
+    try {
+      await createCloudTerminal('ubuntu')
+      toast('Ubuntu 云桌面已就绪', 'success')
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      void refresh().catch(() => undefined)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function copyCmd(cmd: string, label: string) {
+    const text = cmd.trim()
+    if (!text) {
+      toast('命令为空', 'error')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(text)
+      toast(`已复制 ${label} 安装命令`, 'success')
+    } catch {
+      toast('复制失败，请手动选中命令', 'error')
+    }
+  }
+
+  return (
+    <div className="pc-setting is-modified">
+      <div className="pc-setting-title">
+        <span className="pc-setting-category">{category}: </span>
+        {title}
+      </div>
+      {description ? (
+        <div className="pc-setting-desc">
+          <Linkify text={description} />
+        </div>
+      ) : null}
+      <div className="pc-setting-control">
+        <div className="pc-workspace-toolbar">
+          <button
+            type="button"
+            className="pc-btn is-sm"
+            disabled={busy || loading}
+            onClick={() => setAddOpen((v) => !v)}
+          >
+            添加环境
+          </button>
+          {addOpen ? (
+            <div className="pc-workspace-add-menu">
+              <button type="button" className="pc-btn is-sm is-ghost" disabled={busy} onClick={() => void addLocal()}>
+                添加本机
+              </button>
+              <button
+                type="button"
+                className="pc-btn is-sm is-ghost"
+                disabled={busy || hasUbuntuCloud}
+                onClick={() => void addCloud()}
+              >
+                {hasUbuntuCloud ? '已有 Ubuntu 云桌面' : '新建 Ubuntu 云桌面'}
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {loading && !rows.length ? <p className="pc-setting-hint">加载中…</p> : null}
+        {seeding && !rows.length ? (
+          <p className="pc-setting-hint">正在准备云桌面…首次登录会自动创建一台。</p>
+        ) : null}
+        {!loading && !rows.length && !seeding ? (
+          <p className="pc-setting-hint">还没有工作环境。点「添加环境」新建云桌面或添加本机，再去新建助手时选择。</p>
+        ) : null}
+        {rows.length ? (
+          <ul className="pc-list pc-workspace-list">
+            {rows.map((row) => (
+              <li key={row.id} className="pc-list-row pc-workspace-row">
+                <span
+                  className={'pc-workspace-dot' + (row.online ? ' is-on' : '')}
+                  title={row.online ? '在线' : '离线'}
+                  aria-label={row.online ? '在线' : '离线'}
+                />
+                <span className="pc-list-label">
+                  <strong>{row.displayName}</strong>
+                  {row.os ? <span className="pc-workspace-meta">{row.os}</span> : null}
+                  {row.version ? (
+                    <span className="pc-workspace-meta" title={row.latestVersion ? `网关 ${row.latestVersion}` : undefined}>
+                      v{row.version}
+                      {row.updateAvailable ? ' · 可更新' : ''}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="pc-list-actions">
+                  {canOpenRemote(row) ? (
+                    <button
+                      type="button"
+                      className="pc-btn is-sm is-ghost"
+                      disabled={busy}
+                      onClick={() => void openRemote(row)}
+                    >
+                      打开远控
+                    </button>
+                  ) : null}
+                  {row.updateAvailable && row.online ? (
+                    <button
+                      type="button"
+                      className="pc-btn is-sm is-ghost"
+                      disabled={busy}
+                      onClick={() => void onUpdateRuntime(row)}
+                    >
+                      更新
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="pc-btn is-sm is-ghost"
+                    disabled={busy}
+                    onClick={() => setMenuId(menuId === row.id ? '' : row.id)}
+                  >
+                    更多
+                  </button>
+                </span>
+                {menuId === row.id ? (
+                  <div className="pc-workspace-menu">
+                    <button
+                      type="button"
+                      className="pc-btn is-sm is-ghost"
+                      onClick={() => {
+                        setMenuId('')
+                        setRenameId(row.id)
+                        setRenameValue(row.displayName)
+                      }}
+                    >
+                      改名
+                    </button>
+                    {canEnableDesktop(row) ? (
+                      <button
+                        type="button"
+                        className="pc-btn is-sm is-ghost"
+                        disabled={busy}
+                        onClick={() => {
+                          setMenuId('')
+                          void onEnableDesktop(row)
+                        }}
+                      >
+                        {row.capabilities.includes('rc2') ? '更新桌面组件' : '启用桌面远控'}
+                      </button>
+                    ) : null}
+                    {row.online ? (
+                      <button
+                        type="button"
+                        className="pc-btn is-sm is-ghost"
+                        disabled={busy}
+                        onClick={() => void onUpdateRuntime(row)}
+                      >
+                        {row.updateAvailable
+                          ? `更新到 ${row.latestVersion || '最新'}`
+                          : '检查更新'}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="pc-btn is-sm is-ghost is-danger-ghost"
+                      disabled={busy}
+                      onClick={() => void onUnbind(row)}
+                    >
+                      解绑
+                    </button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {error ? (
+        <p className="pc-setting-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {renameId ? (
+        <Modal
+          title="改名工作环境"
+          onClose={() => {
+            if (busy) return
+            setRenameId('')
+            setRenameValue('')
+          }}
+          locked={busy}
+          footer={
+            <>
+              <button
+                type="button"
+                className="pc-btn is-ghost"
+                disabled={busy}
+                onClick={() => {
+                  setRenameId('')
+                  setRenameValue('')
+                }}
+              >
+                取消
+              </button>
+              <button type="button" className="pc-btn is-primary" disabled={busy} onClick={() => void submitRename()}>
+                {busy ? '保存中…' : '保存'}
+              </button>
+            </>
+          }
+        >
+          <label className="pc-field">
+            <span className="pc-field-label">名称</span>
+            <input
+              className="pc-input"
+              autoFocus
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void submitRename()
+                }
+              }}
+            />
+          </label>
+        </Modal>
+      ) : null}
+
+      {installOpen ? (
+        <Modal
+          title="添加本机"
+          onClose={() => setInstallOpen(false)}
+          footer={
+            <button type="button" className="pc-btn is-primary" onClick={() => setInstallOpen(false)}>
+              关闭
+            </button>
+          }
+        >
+          <p className="pc-field-desc">
+            复制对应系统命令，在目标机执行后上线。Android 请安装 AutoAI App（设置里开远控），上线后只作远控调试。
+          </p>
+          <div className="pc-workspace-install">
+            {INSTALL_ORDER.map((row) => (
+              <div className="pc-workspace-install-block" key={row.key}>
+                <div className="pc-workspace-install-head">
+                  <span>{row.label}</span>
+                  <button
+                    type="button"
+                    className="pc-btn is-sm is-ghost"
+                    onClick={() => void copyCmd(installCmds[row.key], row.label)}
+                  >
+                    复制
+                  </button>
+                </div>
+                <pre className="pc-workspace-install-cmd">{installCmds[row.key]}</pre>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      ) : null}
+      <DeskFleetPanel />
+    </div>
+  )
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "name": "ComputerListApps",
+    "action": "listApps",
+    "readOnly": true,
+    "description": "List visible windows on a workspace (optional deviceId from ListTerminals; default session-bound). Use the returned name/window as ComputerGetState app=. Includes synthetic app desktop for full-screen overview.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "ComputerGetState",
+    "action": "getState",
+    "readOnly": true,
+    "description": "Dump accessibility tree + screenshot for one app (optional deviceId from ListTerminals; default session-bound). Set app to a ListApps name (e.g. Terminal). Use app=desktop only for full-screen overview. Tree lines are [eN] role title=...; screenshotWidth/screenshotHeight are the click pixel space for ComputerAct x,y.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "description": "window name, window id from listApps, or desktop for full screen"
+        }
+      },
+      "required": [
+        "app"
+      ]
+    }
+  },
+  {
+    "name": "ComputerAct",
+    "action": "act",
+    "readOnly": false,
+    "description": "Run GUI steps on a workspace (optional deviceId from ListTerminals; default session-bound). click uses x,y in the ComputerGetState screenshot pixel space (screenshotWidth x screenshotHeight), or elementIndex; type/setValue/selectText use elementIndex (optional x,y click first); pressKey uses key (Back, Return, Escape, ctrl+c); scroll uses direction plus screenshot x,y on the list (Android finger-swipes there; down shows items below); drag uses x,y endpoint. Max 20 steps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "description": "app name or bundleId from ListApps"
+        },
+        "steps": {
+          "type": "array",
+          "description": "Ordered steps (max 20).",
+          "maxItems": 20,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "click"
+                  },
+                  "x": {
+                    "type": "number",
+                    "description": "x in ComputerGetState screenshot pixels (0..screenshotWidth)"
+                  },
+                  "y": {
+                    "type": "number",
+                    "description": "y in ComputerGetState screenshot pixels (0..screenshotHeight)"
+                  }
+                },
+                "required": [
+                  "action",
+                  "x",
+                  "y"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "click"
+                  },
+                  "elementIndex": {
+                    "type": "string",
+                    "description": "control index from GetState, e.g. e12"
+                  },
+                  "x": {
+                    "type": "number",
+                    "description": "optional screenshot pixel x; when set with y, click here instead of the element center"
+                  },
+                  "y": {
+                    "type": "number",
+                    "description": "optional screenshot pixel y"
+                  }
+                },
+                "required": [
+                  "action",
+                  "elementIndex"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "type"
+                  },
+                  "elementIndex": {
+                    "type": "string",
+                    "description": "control index from GetState"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "text to type"
+                  }
+                },
+                "required": [
+                  "action",
+                  "elementIndex",
+                  "text"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "setValue"
+                  },
+                  "elementIndex": {
+                    "type": "string",
+                    "description": "control index from GetState"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "value to set"
+                  }
+                },
+                "required": [
+                  "action",
+                  "elementIndex",
+                  "text"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "selectText"
+                  },
+                  "elementIndex": {
+                    "type": "string",
+                    "description": "control index from GetState"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "suffix": {
+                    "type": "string"
+                  },
+                  "selection": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "cursor_before",
+                      "cursor_after"
+                    ]
+                  }
+                },
+                "required": [
+                  "action",
+                  "elementIndex"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "pressKey"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "e.g. Back, Return, Escape, ctrl+c"
+                  }
+                },
+                "required": [
+                  "action",
+                  "key"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "scroll"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "pages": {
+                    "type": "number",
+                    "description": "default 1"
+                  },
+                  "x": {
+                    "type": "number",
+                    "description": "screenshot pixel x on the list (Android finger-swipes here)"
+                  },
+                  "y": {
+                    "type": "number",
+                    "description": "screenshot pixel y on the list"
+                  }
+                },
+                "required": [
+                  "action",
+                  "direction"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "const": "drag"
+                  },
+                  "x": {
+                    "type": "number",
+                    "description": "drag end x"
+                  },
+                  "y": {
+                    "type": "number",
+                    "description": "drag end y"
+                  }
+                },
+                "required": [
+                  "action",
+                  "x",
+                  "y"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "app",
+        "steps"
+      ]
+    }
+  }
+]

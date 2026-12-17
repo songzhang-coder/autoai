@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoAI</string>
+    <string name="remote_input_service_desc">AutoAI 远控键鼠：用于在无 root 设备上点击与滑动。</string>
+</resources>

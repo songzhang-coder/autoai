@@ -1,0 +1,164 @@
+{
+  "scenario": "model_error",
+  "turns": [
+    {
+      "error": "upstream 500",
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "hi",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "hi",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "system",
+            "message": {
+              "content": "upstream 500",
+              "message": {
+                "content": [
+                  {
+                    "text": "upstream 500",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "subtype": "error",
+              "type": "system"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "system",
+            "message": {
+              "content": "upstream 500",
+              "message": {
+                "content": [
+                  {
+                    "text": "upstream 500",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "subtype": "error",
+              "type": "system"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "reason": "model_error",
+            "resultText": "upstream 500",
+            "status": "failed"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "hi",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "hi",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "$DEFAULT_PROMPT\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    }
+  ]
+}

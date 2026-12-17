@@ -1,0 +1,28 @@
+{
+  "apiVersion": "3",
+  "commands": [
+    {
+      "id": "{{NAME}}",
+      "description": "{{DESCRIPTION}}"
+    }
+  ],
+  "views": [
+    {
+      "id": "main",
+      "title": "{{DISPLAY_NAME}}",
+      "order": 50,
+      "content": { "entry": "./ui/page.html" },
+      "watchEnvKeys": ["{{PREFIX}}_ITEM"]
+    }
+  ],
+  "on": [
+    { "event": "{{NAME}}.run", "action": "run", "title": "{{DISPLAY_NAME}}" }
+  ],
+  "env": {
+    "schema": "./env.schema.json"
+  },
+  "settings": {
+    "keys": ["{{PREFIX}}_TOKEN"],
+    "action": "saveSettings"
+  }
+}

@@ -1,0 +1,26 @@
+---
+name: {{NAME}}
+description: >-
+  {{DESCRIPTION}}
+---
+
+# {{DISPLAY_NAME}}
+
+## Activation
+
+- **命中词**：…
+- 激活首行：`[SKILL:{{NAME}}]`。
+
+## 会话环境
+
+- `{{PREFIX}}_ITEM`：用户在会话底栏「{{DISPLAY_NAME}}」选中的项，出现在 Session environment 段。
+
+## 执行
+
+调 autoai-host 的 `Emit`：
+
+```json
+{ "event": "{{NAME}}.run", "payload": { "query": "用户要查的内容" } }
+```
+
+返回 `{ "result": { "query", "item", "answer" } }`，把 `answer` 告诉用户。`Emit` 报错时把错误原文告诉用户（如「先在插件设置里填写 Token」）。

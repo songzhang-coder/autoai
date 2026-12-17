@@ -1,0 +1,9 @@
+/**
+ * SPA 基础布局：#root 占满视口；工作台加载态/错误态浮层。
+ */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}

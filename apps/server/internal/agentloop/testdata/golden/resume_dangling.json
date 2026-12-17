@@ -1,0 +1,256 @@
+{
+  "scenario": "resume_dangling",
+  "turns": [
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "Tool call did not complete; no result was recorded.",
+                    "durationMs": "$DURATION_MS",
+                    "is_error": true,
+                    "tool_use_id": "old1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "Tool call did not complete; no result was recorded.",
+                    "durationMs": "$DURATION_MS",
+                    "is_error": true,
+                    "tool_use_id": "old1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "new question",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "new question",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "answer",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "answer",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "answer",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "new question",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "earlier",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "running",
+                  "Type": "text"
+                },
+                {
+                  "ID": "old1",
+                  "Input": {
+                    "command": "sleep 100"
+                  },
+                  "Name": "Bash",
+                  "Type": "tool_use"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Content": "Tool call did not complete; no result was recorded.",
+                  "IsError": true,
+                  "ToolUseID": "old1",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "new question",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "$DEFAULT_PROMPT\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@auto-ai/agent",
+  "version": "1.0.0",
+  "description": "autoai Agent 网关 CLI（WebSocket，独立二进制，无需 Bun）",
+  "type": "module",
+  "maintainers": [
+    {
+      "name": "Auto AI"
+    }
+  ],
+  "bin": {
+    "agent": "bin/agent.js"
+  },
+  "files": [
+    "bin/agent.js",
+    "lib/launcher-env.js",
+    "dist",
+    "README.md",
+    "LICENSE",
+    ".env.example"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "optionalDependencies": {
+    "@auto-ai/agent-linux-x64": "1.0.0"
+  },
+  "license": "MIT"
+}

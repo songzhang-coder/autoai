@@ -1,0 +1,9 @@
+SET search_path TO agent;
+
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'running';
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS next_wake_at TEXT NOT NULL DEFAULT '';
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS wake_text TEXT NOT NULL DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS idx_bots_due ON bots (status, next_wake_at);
+
+DROP TABLE IF EXISTS session_wakes;

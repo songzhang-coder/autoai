@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""动作 selectItem（会话字段 action）：用户选中一项时执行。
+
+入参 {"value": 选中项的 id, "item": 选中项原始对象}；清空选择时 value 为空串。
+用 envPatch.session 写会话字段的 envKey，写入后会话条刷新、模型下一轮在 Session environment 里看到。
+"""
+
+from autoai_action import Reply, run
+
+
+def handle(req):
+    value = str(req["input"].get("value") or "")
+    return Reply({"item": value}, session_env={"{{PREFIX}}_ITEM": value})
+
+
+run(handle)

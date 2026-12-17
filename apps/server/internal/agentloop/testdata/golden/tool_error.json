@@ -1,0 +1,455 @@
+{
+  "scenario": "tool_error",
+  "turns": [
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "break things",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "break things",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu1",
+                    "input": {
+                      "file_path": "missing.txt"
+                    },
+                    "name": "Read",
+                    "startedAt": "$STARTED_AT",
+                    "title": "missing.txt",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu1",
+                    "input": {
+                      "file_path": "missing.txt"
+                    },
+                    "name": "Read",
+                    "startedAt": "$STARTED_AT",
+                    "title": "missing.txt",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu2",
+                    "name": "NoSuchTool",
+                    "startedAt": "$STARTED_AT",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "tool_use",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "id": "tu2",
+                    "name": "NoSuchTool",
+                    "startedAt": "$STARTED_AT",
+                    "type": "tool_use"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "executing_tools",
+            "toolName": "Read"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "stat $WS/missing.txt: no such file or directory\nWorking directory: .. Use the Glob tool to locate the path.",
+                    "durationMs": "$DURATION_MS",
+                    "is_error": true,
+                    "tool_use_id": "tu1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 3,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "stat $WS/missing.txt: no such file or directory\nWorking directory: .. Use the Glob tool to locate the path.",
+                    "durationMs": "$DURATION_MS",
+                    "is_error": true,
+                    "tool_use_id": "tu1",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "unknown tool: NoSuchTool",
+                    "durationMs": "$DURATION_MS",
+                    "is_error": true,
+                    "tool_use_id": "tu2",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 4,
+            "itemId": "$UUID",
+            "itemKind": "tool_result",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "content": "unknown tool: NoSuchTool",
+                    "durationMs": "$DURATION_MS",
+                    "is_error": true,
+                    "tool_use_id": "tu2",
+                    "type": "tool_result"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 5,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "both failed",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 5,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "both failed",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "both failed",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "break things",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "break things",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "$DEFAULT_PROMPT\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        },
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "break things",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "ID": "tu1",
+                  "Input": {
+                    "file_path": "missing.txt"
+                  },
+                  "Name": "Read",
+                  "Type": "tool_use"
+                },
+                {
+                  "ID": "tu2",
+                  "Name": "NoSuchTool",
+                  "Type": "tool_use"
+                }
+              ],
+              "Role": "assistant"
+            },
+            {
+              "Content": [
+                {
+                  "Content": "stat $WS/missing.txt: no such file or directory\nWorking directory: .. Use the Glob tool to locate the path.",
+                  "IsError": true,
+                  "ToolUseID": "tu1",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Content": "unknown tool: NoSuchTool",
+                  "IsError": true,
+                  "ToolUseID": "tu2",
+                  "Type": "tool_result"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "<same>",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "scenario": "slash_skill",
+  "turns": [
+    {
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "<command-message>deploy</command-message>\n<command-name>/deploy</command-name>\n<command-args>gateway</command-args>",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "<command-message>deploy</command-message>\n<command-name>/deploy</command-name>\n<command-args>gateway</command-args>",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "isMeta": true,
+              "message": {
+                "content": [
+                  {
+                    "text": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n\n\nArguments:\ngateway",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 1,
+            "itemId": "$UUID",
+            "itemKind": "user",
+            "message": {
+              "isMeta": true,
+              "message": {
+                "content": [
+                  {
+                    "text": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n\n\nArguments:\ngateway",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "type": "user"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "calling_model"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "phase": "streaming"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "deploying",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 2,
+            "itemId": "$UUID",
+            "itemKind": "assistant",
+            "message": {
+              "message": {
+                "content": [
+                  {
+                    "text": "deploying",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              },
+              "type": "assistant"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "resultText": "deploying",
+            "status": "resolved"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "/deploy gateway",
+      "requests": [
+        {
+          "kind": "main",
+          "maxTokens": 32000,
+          "messages": [
+            {
+              "Content": [
+                {
+                  "Text": "<command-message>deploy</command-message>\n<command-name>/deploy</command-name>\n<command-args>gateway</command-args>",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            },
+            {
+              "Content": [
+                {
+                  "Text": "Base directory for this skill: $WS/autoai-plugins/deploy/skills/deploy\n\n---\nname: deploy\ndescription: 用于升级测试环境模块\n---\n# Deploy\nrun the upgrade script\n\n\nSkill files (relative to the base directory above):\n- SKILL.md (97 B)\n\n\nArguments:\ngateway",
+                  "Type": "text"
+                }
+              ],
+              "Role": "user"
+            }
+          ],
+          "system": "$DEFAULT_PROMPT\n\nAvailable skills (use the Skill tool to load full instructions):\n- deploy: 用于升级测试环境模块\nLoading a skill returns its entry document plus the whole skill directory: the file list, with small text files inlined. Skill files ship with the plugin, outside this working directory — reach them as \"$AUTOAI_SKILL_DIR_<SKILL>/<relative path>\" (name upper-cased, non-alphanumeric becomes _), or via AUTOAI_PLUGIN_ROOT_<PLUGIN> / AUTOAI_PLUGIN_ROOTS, instead of a path relative to the working directory.\n\n\n# Session rules\nSession environment (composer selections; also in tool env). Treat these as the current selections:\nCWD=$WS\n\n# Environment\nWorking directory: .\nThis path is inside the session-bound workspace. Tool paths resolve relative to it; git clone and file edits land here.\nToday: $DATE\n\n# Working environments\nSession-bound workspace is not set yet.\nRemote GUI/browser on another workspace: pass that row's id as deviceId to Computer* / OpenUrl / Browser*; omit deviceId to use the session-bound workspace. Call ListTerminals for live online/caps.\nNo known workspaces yet.\n",
+          "tools": "Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,NotebookEdit"
+        }
+      ]
+    }
+  ]
+}

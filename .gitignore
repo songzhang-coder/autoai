@@ -1,0 +1,65 @@
+node_modules/
+.env
+.env.*
+env_bak
+.npmrc
+.publish-state/
+
+# 编译产物（根目录；勿写 agent 以免忽略 packages/agent/）
+/dist
+/agent
+/agent-dev
+/dist.tar
+*.tgz
+
+# 本机误放的网关二进制
+apps/server/agent
+apps/server/agent.exe
+apps/server/dist/
+
+# 平台子包内的 standalone 二进制
+packages/*/agent
+packages/*/agent.exe
+
+# 主包：build-agent-payload 时生成，不入库
+packages/agent/dist/
+packages/agent/lib/
+packages/agent/LICENSE
+packages/agent/plugins-runtime/
+
+.ws-agents/
+/session/
+# Claude / Cursor 本机会话配置
+.claude/
+.cursor/
+
+# Runtime / 云桌面构建产物
+apps/runtime/target/
+images/user-desktop/autoai-runtime
+images/kylin-desktop/autoai-runtime
+packages/agent-linux-x64/agent-go
+packages/agent-linux-x64/agent-runner
+
+# macOS 资源分叉副本
+**/._*
+
+# Rust 构建产物（根目录 target/，勿入库）
+/target/
+
+# local self-test data
+.local-autoai/
+
+# E2E / 临时调试产物
+.pw-profile/
+tmp/
+.auto/test/runs/
+
+__pycache__/
+
+# 插件仓库的本地克隆
+/.plugins/
+
+# 本机钉死的网关证书，不要提交
+apps/mobile/assets/*.pem
+apps/mobile/android/app/src/main/res/raw/gateway
+.DS_Store

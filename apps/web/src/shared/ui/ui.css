@@ -1,0 +1,1520 @@
+/*
+ * shared/ui 设计系统 primitives，基于 --ds-* tokens。
+ *
+ * 硬规则：业务 CSS（workbench-*.css / login.css 等）只控制布局
+ * （宽高、margin、flex、定位），禁止覆盖控件基础视觉：
+ * border-radius / border-color / box-shadow / focus 色。
+ * 密度差异用组件 size（md / sm / compact / icon），不用另写圆角。
+ */
+
+/* —— Button（Cursor Agents：胶囊 / 黑主 / 白次） —— */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  border-radius: var(--ds-radius-pill);
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 550;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.ds-btn:hover:not(:disabled) {
+  background: var(--ds-item-hover);
+}
+
+.ds-btn:focus-visible {
+  outline: 2px solid var(--ds-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.ds-btn:disabled,
+.ds-btn.is-loading {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ds-btn-primary {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+  box-shadow: none;
+}
+
+.ds-btn-primary:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+  border-color: var(--ds-accent-hover);
+  box-shadow: none;
+}
+
+/* 近黑主操作：与 primary 同形 */
+.ds-btn-ink {
+  background: var(--ds-ink);
+  border-color: var(--ds-ink);
+  color: var(--ds-on-accent);
+  box-shadow: none;
+}
+
+.ds-btn-ink:hover:not(:disabled) {
+  background: var(--ds-ink-soft);
+  border-color: var(--ds-ink-soft);
+}
+
+.ds-btn-danger {
+  color: var(--ds-danger);
+  border-color: rgba(220, 38, 38, 0.28);
+  background: var(--ds-bg);
+}
+
+.ds-btn-danger:hover:not(:disabled) {
+  background: var(--ds-danger-soft);
+  border-color: var(--ds-danger);
+}
+
+.ds-btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ds-secondary);
+}
+
+.ds-btn-ghost:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ds-text);
+}
+
+.ds-btn-sm {
+  min-height: 30px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.ds-btn-compact {
+  min-height: 26px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.ds-btn-icon {
+  width: var(--ds-icon-btn, 28px);
+  height: var(--ds-icon-btn, 28px);
+  min-height: var(--ds-icon-btn, 28px);
+  padding: 0;
+  flex: 0 0 var(--ds-icon-btn, 28px);
+  border-radius: var(--ds-radius-xs);
+}
+
+.ds-btn-icon .codicon {
+  font-size: var(--ds-icon-md);
+  width: var(--ds-icon-md);
+  height: var(--ds-icon-md);
+  line-height: 1;
+  color: inherit;
+}
+
+.ds-btn-toolbar {
+  border: 1px solid var(--ds-border);
+  background: var(--ds-bg);
+  color: var(--ds-secondary);
+}
+
+.ds-btn-toolbar:hover:not(:disabled) {
+  background: var(--ds-item-hover);
+  color: var(--ds-text);
+}
+
+.ds-btn-on-dark {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ds-on-accent);
+}
+
+.ds-btn-on-dark:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--ds-on-accent);
+}
+
+.ds-btn-on-dark-solid {
+  border-color: var(--ds-bg);
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+}
+
+.ds-btn-on-dark-solid:hover:not(:disabled) {
+  background: var(--ds-bg-elev);
+  color: var(--ds-ink);
+}
+
+.ds-btn.is-active,
+.ds-btn[aria-pressed='true'],
+.ds-btn[aria-selected='true'] {
+  color: var(--ds-text);
+  background: var(--ds-item-active);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* —— Modal（对齐 OpenAI Codex DialogLayout） —— */
+body.ds-modal-open {
+  overflow: hidden;
+}
+
+.ds-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ds-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.ds-modal.is-open {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.ds-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  /* Codex electron overlay ≈ #00000022 */
+  background: rgba(0, 0, 0, 0.13);
+}
+
+.ds-modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 92vw);
+  max-height: min(90vh, 780px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Codex: bg/90 + blur + rounded-3xl + ring 0.5 */
+  background: color-mix(in srgb, var(--ds-bg) 92%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 0.5px solid var(--ds-border);
+  border-radius: 24px;
+  box-shadow: var(--ds-shadow-lg);
+  transform: translateY(6px);
+  transition: transform 160ms ease;
+  overflow: hidden;
+}
+
+.ds-modal.is-open .ds-modal-dialog {
+  transform: translateY(0);
+}
+
+.ds-modal-dialog-lg {
+  width: min(600px, 92vw);
+}
+
+.ds-modal-dialog-xl {
+  width: min(800px, 92vw);
+  height: min(90vh, 820px);
+}
+
+.ds-modal-dialog-sm {
+  width: min(420px, 92vw);
+}
+
+/* 设置：标准居中弹窗（遮罩 + 标题/关闭 + 内容） */
+.host-settings-modal .host-settings-dialog,
+.ds-modal-dialog.host-settings-dialog {
+  width: min(960px, 92vw);
+  height: min(80vh, 720px);
+  max-height: min(80vh, 720px);
+}
+
+.host-settings-modal .ds-modal-panel {
+  padding: 12px 20px 0;
+  gap: 0;
+  height: 100%;
+}
+
+.host-settings-modal .ds-modal-header {
+  padding: 4px 36px 12px 0;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.host-settings-modal .ds-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ds-text);
+}
+
+.host-settings-body .pc-toolbar {
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+/* 设置弹窗共用：顶部居中悬浮搜索 */
+.host-settings-body .pc-search,
+.host-bot-settings .pc-search {
+  position: relative;
+  display: block;
+  width: 240px;
+  min-width: 160px;
+}
+
+.host-settings-body .pc-search-float,
+.host-bot-settings .pc-search-float {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+.host-settings-body .pc-search-icon,
+.host-bot-settings .pc-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ds-muted);
+  pointer-events: none;
+}
+
+.host-settings-body .pc-search-input.pc-input,
+.host-bot-settings .pc-search-input.pc-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 10px 5px 30px;
+  border: 1px solid var(--ds-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ds-text);
+  background: color-mix(in srgb, var(--ds-bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.host-settings-body .pc-search-input.pc-input:focus,
+.host-bot-settings .pc-search-input.pc-input:focus {
+  outline: none;
+  border-color: var(--ds-ink, var(--ds-text));
+}
+
+.ds-modal-body.host-settings-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+  margin: 0 -20px;
+}
+
+.host-settings-body .pc-app {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.host-settings-body .pc-body {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.host-settings-body .pc-body.is-settings {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.host-settings-body .pc-settings-body {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+/* Codex DialogClose：absolute top-4 right-4 rounded p-1 */
+.ds-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: color-mix(in srgb, var(--ds-text) 80%, transparent);
+  line-height: 0;
+}
+
+.ds-modal-close:hover:not(:disabled) {
+  border: none;
+  background: var(--ds-item-hover);
+  color: var(--ds-text);
+}
+
+/* Codex：DialogPanel + 统一 px-5 py-5，header/body/footer 不再各自加 chrome */
+.ds-modal-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  flex: 1;
+  padding: 20px;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+/* Codex DialogHeader：flex-col items-start gap-1 */
+.ds-modal-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 28px 0 0;
+  flex-shrink: 0;
+}
+
+.ds-modal-title {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ds-text);
+}
+
+.ds-modal-meta {
+  margin: 0;
+  font-size: var(--ds-font-base);
+  font-weight: 400;
+  color: var(--ds-muted);
+  line-height: 1.45;
+}
+
+.ds-modal-meta.is-prewrap {
+  white-space: pre-wrap;
+}
+
+.ds-modal-body {
+  padding: 0;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.ds-modal-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ds-modal-body::-webkit-scrollbar-thumb {
+  background: var(--ds-border-strong);
+  border-radius: var(--ds-radius-pill);
+}
+
+/* Codex DialogFooter：justify-end gap-3，无分割条 */
+.ds-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.ds-modal-foot .ds-btn {
+  min-height: 32px;
+  padding: 6px 16px;
+  font-size: var(--ds-font-base);
+}
+
+/* —— FormRow / Input —— */
+.ds-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.ds-form-row label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+
+.ds-form-row input,
+.ds-form-row textarea,
+.ds-form-row select,
+.ds-input {
+  width: 100%;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  background: var(--ds-bg);
+  color: var(--ds-text);
+}
+
+.ds-input-sm {
+  box-sizing: border-box;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: var(--ds-font-sm);
+  line-height: 1.3;
+}
+
+/* 无边框轻量输入：用于 Composer 模型 / plain Combobox 等内嵌触发器 */
+.ds-input-plain {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ds-form-row input:focus,
+.ds-form-row textarea:focus,
+.ds-form-row select:focus,
+.ds-input:focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 1px var(--ds-focus-ring);
+}
+
+.ds-input.ds-input-plain:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.ds-form-row textarea,
+.ds-textarea {
+  min-height: 80px;
+  line-height: 1.5;
+}
+
+.ds-form-row input:read-only,
+.ds-input:read-only {
+  background: var(--ds-item-hover);
+  color: var(--ds-secondary);
+}
+
+.ds-form-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ds-muted);
+  line-height: 1.4;
+}
+
+.ds-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+/* —— Toast stack —— */
+.ds-toast-stack {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 11000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(90vw, 360px);
+  pointer-events: none;
+}
+
+.ds-toast-item {
+  padding: 10px 14px;
+  border-radius: var(--ds-radius);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ds-on-accent);
+  background: var(--ds-text);
+  box-shadow: var(--ds-shadow-md);
+  animation: ds-toast-in 0.22s ease;
+}
+
+@keyframes ds-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* —— EmptyState —— */
+.ds-empty {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  color: var(--ds-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ds-empty.is-block {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+}
+
+.ds-empty.is-error {
+  color: var(--ds-danger);
+}
+
+.ds-empty.is-action {
+  cursor: pointer;
+  color: var(--ds-accent);
+}
+
+.ds-empty.is-action:hover {
+  text-decoration: underline;
+}
+
+/* —— PanelState / Loading —— */
+.ds-panel-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--ds-muted);
+  font-size: 13px;
+}
+
+.ds-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ds-border);
+  border-top-color: var(--ds-accent);
+  border-radius: 50%;
+  animation: ds-spin 0.7s linear infinite;
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 权限弹窗输入块 */
+.ds-pre-block {
+  background: var(--ds-bg-subtle);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  padding: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 240px;
+  overflow: auto;
+  color: var(--ds-text);
+  margin: 0;
+}
+
+/* —— Checkbox / Radio —— */
+.ds-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.ds-check-input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--ds-accent);
+}
+
+.ds-check-label {
+  line-height: 1.3;
+}
+
+/* —— Badge / Chip —— */
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--ds-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--ds-bg-subtle);
+  color: var(--ds-secondary);
+}
+
+.ds-badge.is-md {
+  padding: 2px 9px;
+  font-size: 12px;
+}
+
+.ds-badge--accent {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+}
+
+.ds-badge--success {
+  background: var(--ds-ok-soft);
+  color: var(--ds-ok);
+}
+
+.ds-badge--warn {
+  background: var(--ds-warn-soft);
+  color: var(--ds-warn);
+}
+
+.ds-badge--danger {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
+}
+
+.ds-badge--muted {
+  background: var(--ds-bg-subtle);
+  color: var(--ds-muted);
+}
+
+.ds-badge--info {
+  background: var(--ds-ok-soft);
+  color: var(--ds-ok);
+}
+
+.ds-badge--onDark {
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ds-on-accent);
+}
+
+/* —— Combobox / Dropdown / ContextMenu / Drawer —— */
+.ds-combobox {
+  position: relative;
+  min-width: 0;
+}
+
+/* 展开时抬高本控件层叠，避免同表单后续字段盖住下拉列表 */
+.ds-combobox.is-open {
+  z-index: 40;
+}
+
+.ds-combobox.has-clear .ds-input {
+  padding-right: 28px;
+}
+
+/* 无边框图标+文本：Composer meta 等轻量触发器 */
+.ds-combobox--plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--ds-muted);
+}
+
+.ds-combobox-leading {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-icon);
+}
+
+.ds-combobox-leading svg,
+.ds-combobox-leading .codicon {
+  width: var(--ds-icon-sm);
+  height: var(--ds-icon-sm);
+  font-size: var(--ds-icon-sm);
+  line-height: 1;
+}
+
+.ds-combobox-plain-grow {
+  display: inline-grid;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.ds-combobox-plain-grow::after {
+  content: attr(data-value) ' ';
+  grid-area: 1 / 1;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: pre;
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ds-combobox--plain .ds-input,
+.ds-combobox--plain .ds-input.ds-input-sm {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  /* 覆盖表单控件固有 min-width，宽度交给 plain-grow 镜像文案 */
+  min-width: 0;
+  max-width: none;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--ds-muted);
+  text-overflow: clip;
+}
+
+.ds-combobox--plain .ds-input::placeholder {
+  color: var(--ds-muted);
+}
+
+.ds-combobox--plain .ds-input:hover:not(:disabled),
+.ds-combobox--plain .ds-input:focus {
+  color: var(--ds-text);
+}
+
+.ds-combobox--plain .ds-combobox-panel {
+  min-width: max(220px, 100%);
+  left: 0;
+  right: auto;
+}
+
+.ds-combobox-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  z-index: 1;
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px !important;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ds-muted);
+  transform: translateY(-50%);
+}
+
+.ds-combobox-clear:hover:not(:disabled) {
+  background: var(--ds-item-hover);
+  color: var(--ds-text);
+}
+
+.ds-combobox-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 220px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-bg);
+  box-shadow: var(--ds-shadow-md);
+  overflow: hidden;
+}
+
+.ds-combobox--placement-top .ds-combobox-panel {
+  top: auto;
+  bottom: calc(100% + 4px);
+  z-index: var(--ds-z-dropdown, 10000);
+}
+
+.ds-combobox-list {
+  max-height: 240px;
+  overflow: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.ds-combobox--placement-top .ds-combobox-list {
+  max-height: min(220px, 32vh);
+}
+
+.ds-combobox--sm .ds-combobox-list {
+  max-height: min(220px, 40vh);
+  font-size: var(--ds-font-sm);
+}
+
+.ds-combobox--sm .ds-combobox-option {
+  padding: 6px 10px;
+  font-size: var(--ds-font-sm);
+}
+
+.ds-combobox-option {
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ds-combobox-option.is-active,
+.ds-combobox-option:hover {
+  background: var(--ds-item-hover);
+}
+
+.ds-combobox-empty {
+  padding: 8px 12px;
+}
+
+.ds-combobox-footer {
+  border-top: 1px solid var(--ds-border);
+  padding: 4px;
+}
+
+.ds-dropdown {
+  position: fixed;
+  z-index: var(--ds-z-dropdown);
+  min-width: 180px;
+  max-width: min(360px, 90vw);
+  max-height: min(360px, 70vh);
+  overflow: auto;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-bg);
+  box-shadow: var(--ds-shadow-lg);
+  padding: 4px 0;
+}
+
+.ds-dropdown-item .ds-list-item {
+  pointer-events: none;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+}
+
+.ds-dropdown-item .ds-list-item.is-active {
+  background: transparent;
+}
+
+.ds-dropdown-item {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--ds-text);
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.ds-dropdown-item:hover:not(:disabled) {
+  background: var(--ds-item-hover);
+}
+
+.ds-dropdown-item.is-danger {
+  color: var(--ds-danger);
+}
+
+.ds-dropdown-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ds-dropdown-footer {
+  border-top: 1px solid var(--ds-border);
+  padding: 8px 12px;
+}
+
+/* —— EditorTab（Repo / 终端 / 会话顶栏页签共用） —— */
+.ds-editor-tabs {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  gap: 0;
+  height: 100%;
+  border-bottom: 1px solid var(--ds-border);
+  background: transparent;
+}
+
+.ds-editor-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 4px;
+  max-width: 200px;
+  height: auto;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0 4px 0 12px;
+  border: none;
+  border-right: 1px solid var(--ds-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ds-text-soft);
+  font-size: var(--ds-font-sm);
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ds-editor-tab:hover:not(.is-active) {
+  background: var(--ds-item-hover);
+  color: var(--ds-text);
+}
+
+.ds-editor-tab.is-active {
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font-weight: 600;
+  /* 白底 header 上不用粗黑下划线，靠字重区分激活 */
+  box-shadow: none;
+}
+
+.ds-editor-tab-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* —— ListItem —— */
+.ds-list-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ds-list-item:hover:not(:disabled) {
+  background: var(--ds-item-hover);
+}
+
+.ds-list-item.is-active,
+.ds-list-item[aria-current='true'] {
+  background: var(--ds-item-active);
+  color: var(--ds-text);
+}
+
+.ds-list-item:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ds-list-item:focus-visible {
+  outline: 2px solid var(--ds-ink);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.ds-list-item-compact {
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 0;
+}
+
+.ds-list-item-leading {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds-list-item-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-list-item-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ds-list-item-meta {
+  font-size: 11px;
+  color: var(--ds-muted);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-list-item.is-active .ds-list-item-meta {
+  color: var(--ds-accent);
+  opacity: 0.85;
+}
+
+.ds-list-item-trailing {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* —— Confirm —— */
+.ds-confirm-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ds-secondary);
+  white-space: pre-wrap;
+}
+
+/* —— Choice —— */
+.ds-choice-message {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ds-secondary);
+}
+
+.ds-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-choice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--ds-border) 70%, transparent);
+  background: var(--ds-bg, #fff);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.ds-choice-option:hover {
+  border-color: color-mix(in srgb, var(--ds-text) 28%, transparent);
+}
+
+.ds-choice-option.is-selected {
+  border-color: var(--ds-text);
+  background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-bg, #fff));
+}
+
+.ds-choice-option-radio {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--ds-text) 35%, transparent);
+  box-sizing: border-box;
+}
+
+.ds-choice-option.is-selected .ds-choice-option-radio {
+  border-color: var(--ds-text);
+  box-shadow: inset 0 0 0 3px var(--ds-text);
+}
+
+.ds-choice-option-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-choice-option-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ds-text);
+}
+
+.ds-choice-option-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ds-muted, var(--ds-secondary));
+}
+
+/* —— 目录选择对话框（系统「选择文件夹」风格） —— */
+.ds-dir-dialog {
+  width: min(760px, 94vw);
+  height: min(80vh, 560px);
+}
+
+.ds-dir-modal .ds-modal-body.ds-dir-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ds-dir-modal .ds-modal-foot {
+  flex-wrap: nowrap;
+}
+
+.ds-dir-picked {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ds-muted);
+}
+
+.ds-dir {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  outline: none;
+}
+
+.ds-dir-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ds-dir-nav {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--ds-radius-sm, 6px);
+  background: transparent;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.ds-dir-nav:hover:not(:disabled) {
+  background: var(--ds-item-hover);
+}
+
+.ds-dir-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ds-dir-crumbs,
+.ds-dir-pathinput {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm, 6px);
+  background: var(--ds-bg);
+}
+
+.ds-dir-crumbs {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  overflow-x: auto;
+  white-space: nowrap;
+  cursor: text;
+  scrollbar-width: none;
+}
+
+.ds-dir-crumb-wrap {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ds-dir-sep {
+  color: var(--ds-muted);
+}
+
+.ds-dir-crumb {
+  border: 0;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: transparent;
+  color: var(--ds-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ds-dir-crumb:hover {
+  background: var(--ds-item-hover);
+}
+
+.ds-dir-crumb.is-last {
+  font-weight: 600;
+}
+
+.ds-dir-pathinput {
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ds-text);
+  outline: none;
+}
+
+.ds-dir-pathinput:focus,
+.ds-dir-newinput:focus {
+  border-color: var(--ds-ink, var(--ds-text));
+}
+
+.ds-dir-pathinput.is-bad,
+.ds-dir-newinput.is-bad {
+  border-color: var(--ds-danger);
+}
+
+.ds-dir-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ds-dir-tree {
+  flex: none;
+  width: 240px;
+  overflow: auto;
+  padding: 4px 0;
+  border-right: 1px solid var(--ds-border);
+  background: var(--ds-bg-subtle, transparent);
+}
+
+.ds-dir-trow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding-right: 8px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ds-text);
+}
+
+.ds-dir-trow:hover {
+  background: var(--ds-item-hover);
+}
+
+.ds-dir-trow.is-current {
+  background: var(--ds-item-active);
+  font-weight: 600;
+}
+
+.ds-dir-twist {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-muted);
+}
+
+.ds-dir-twist.is-leaf {
+  visibility: hidden;
+}
+
+.ds-dir-icon {
+  flex: none;
+  color: var(--ds-muted);
+}
+
+.ds-dir-tname,
+.ds-dir-rname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-dir-list {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-dir-listhead {
+  flex: none;
+  position: sticky;
+  top: 0;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--ds-border);
+  background: var(--ds-bg);
+  font-size: 12px;
+  color: var(--ds-muted);
+}
+
+.ds-dir-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  cursor: default;
+  user-select: none;
+  font-size: 13px;
+  color: var(--ds-text);
+}
+
+.ds-dir-row:hover {
+  background: var(--ds-item-hover);
+}
+
+.ds-dir-row.is-picked {
+  background: var(--ds-item-active);
+}
+
+.ds-dir-row.is-creating {
+  cursor: text;
+}
+
+.ds-dir-newinput {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid var(--ds-border);
+  border-radius: 4px;
+  background: var(--ds-bg);
+  font: inherit;
+  font-size: 13px;
+  color: var(--ds-text);
+  outline: none;
+}
+
+.ds-dir-err {
+  flex: none;
+  font-size: 12px;
+  color: var(--ds-danger);
+}
+
+.ds-dir-empty {
+  padding: 16px 12px;
+  font-size: 12.5px;
+  color: var(--ds-muted);
+}
+
+.ds-dir-empty.is-error {
+  color: var(--ds-danger);
+}
+
+.ds-dir-retry {
+  margin-left: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* —— Tooltip —— */
+.ds-tooltip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.ds-tooltip-bubble {
+  z-index: 100000;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-ink);
+  color: var(--ds-bg);
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: var(--ds-shadow-md);
+  pointer-events: none;
+  white-space: normal;
+}
+
+.ds-tooltip-bubble.is-fixed {
+  position: fixed;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ds-tooltip-bubble.is-fixed.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ChoiceDialog / 设置项：跟通用 Modal 同一套壳，只抬 z-index */
+.settings-item-modal {
+  z-index: 10060;
+}
+.settings-item-modal .ds-modal-foot .ds-btn-danger {
+  margin-right: auto;
+}
+.settings-item-modal-card {
+  width: min(520px, 92vw);
+  height: auto;
+  max-height: min(85vh, 720px);
+}
+.ds-modal-body.settings-item-modal-body,
+.settings-item-modal-body {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}

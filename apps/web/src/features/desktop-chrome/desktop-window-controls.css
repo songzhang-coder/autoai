@@ -1,0 +1,33 @@
+.desktop-window-controls {
+  display: flex;
+  align-self: stretch;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.desktop-window-btn {
+  width: 46px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ds-text);
+  cursor: default;
+}
+
+.desktop-window-btn:hover {
+  background: var(--ds-item-hover);
+}
+
+.desktop-window-btn.is-close:hover {
+  background: #e81123;
+  color: var(--ds-on-accent);
+}
+
+.desktop-window-btn .codicon {
+  font-size: 16px;
+}

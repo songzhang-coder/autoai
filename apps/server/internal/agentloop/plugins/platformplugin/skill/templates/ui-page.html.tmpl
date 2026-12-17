@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>{{DISPLAY_NAME}}</title>
+  <style>
+    html, body { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #f7f7f5; }
+    main { padding: 16px; }
+    pre { white-space: pre-wrap; background: #fff; padding: 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h3>会话环境</h3>
+    <pre id="env">等待上下文…</pre>
+    <h3>调用</h3>
+    <pre id="calls"></pre>
+  </main>
+  <script src="plugin-sdk.js"></script>
+  <script>
+    const sdk = window.AutoaiPluginSDK
+    const calls = document.getElementById('calls')
+    const show = (row) => { calls.textContent = JSON.stringify(row, null, 2) + '\n' + calls.textContent }
+    sdk.onContext((ctx) => {
+      document.getElementById('env').textContent = JSON.stringify(ctx.env, null, 2)
+    })
+    sdk.listCalls().then((rows) => rows.forEach(show))
+    sdk.onCall((ev) => { if (ev.phase !== 'progress') show(ev) })
+  </script>
+</body>
+</html>

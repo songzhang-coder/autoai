@@ -1,0 +1,17 @@
+autoai
+Copyright (c) 2026 Auto AI
+
+This product includes software developed by Auto AI and third parties.
+
+Third-party licenses applicable to dependencies are those of the respective
+packages declared in:
+
+- `apps/server/go.mod` (Go gateway)
+- `apps/runtime/Cargo.toml` (headless runtime)
+- `apps/web/package.json` and the Bun workspace root `package.json` (Web workbench)
+
+How to regenerate license inventories: see `docs/licenses/README.md`.
+
+This repository does not redistribute Cursor CLI or other proprietary agent
+binaries; install those separately under their own terms if you use the cursor
+protocol backend.

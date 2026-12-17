@@ -1,0 +1,91 @@
+{
+  "scenario": "compact_empty",
+  "turns": [
+    {
+      "error": "Not enough messages to compact.",
+      "events": [
+        {
+          "data": {
+            "sessionId": "s-golden"
+          },
+          "kind": "snapshot",
+          "run": "main",
+          "turn": "t1",
+          "type": "session.snapshot"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "system",
+            "message": {
+              "content": "Not enough messages to compact.",
+              "message": {
+                "content": [
+                  {
+                    "text": "Not enough messages to compact.",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "subtype": "error",
+              "type": "system"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.started"
+        },
+        {
+          "data": {
+            "index": 0,
+            "itemId": "$UUID",
+            "itemKind": "system",
+            "message": {
+              "content": "Not enough messages to compact.",
+              "message": {
+                "content": [
+                  {
+                    "text": "Not enough messages to compact.",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "subtype": "error",
+              "type": "system"
+            }
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "item.completed"
+        },
+        {
+          "data": {
+            "phase": "idle"
+          },
+          "kind": "delta",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.progress"
+        },
+        {
+          "data": {
+            "reason": "compact",
+            "resultText": "Not enough messages to compact.",
+            "status": "failed"
+          },
+          "kind": "terminal",
+          "run": "main",
+          "turn": "t1",
+          "type": "turn.terminal"
+        }
+      ],
+      "input": "/compact",
+      "requests": []
+    }
+  ]
+}

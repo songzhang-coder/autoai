@@ -1,0 +1,241 @@
+package config
+
+import (
+	"fmt"
+	"net"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// Config 描述 Go 服务启动时需要的全部基础配置。
+type Config struct {
+	Port        int
+	ListenHost  string
+	AgentsRoot  string
+	StaticDir   string
+	DownloadDir string
+	DatabaseURL string
+	LogLevel    string
+	TLS         TLS
+	// LoopbackPort 对外 TLS 时，本机明文回环监听端口（本机 agentloop host MCP 用）。
+	LoopbackPort int
+	// HTTPOrigin 终端回调网关的明文 HTTP origin（AUTOAI_HTTP_ORIGIN）；安装写入，会话直读。
+	// 与 AUTH_PUBLIC_URL（浏览器 HTTPS）分开。空则回退 LoopbackHTTPOrigin。
+	HTTPOrigin string
+	// PluginOrigin 插件页面独立源（WS_PLUGIN_ORIGIN），与主站不同源；生产由反向代理的独立 server_name 指向本服务。
+	PluginOrigin string
+	// PluginPort 网关直接对外时为插件源额外监听的端口（WS_PLUGIN_PORT），协议与主端口一致。
+	PluginPort int
+	// GitLabURL / GitLabAdminToken 插件 GitLab：管理员令牌只用来给平台用户开账号。
+	GitLabURL        string
+	GitLabAdminToken string
+	// GitLabPluginGroup 插件群组（GITLAB_PLUGIN_GROUP），每个插件是群组下的一个仓库。
+	GitLabPluginGroup string
+	// PluginMaintainers 开账号时以 Maintainer 身份加入插件群组的账号（PLUGIN_MAINTAINERS）。
+	PluginMaintainers []string
+	// DefaultModel 平台默认模型（LLM_PROVIDER / LLM_BASE_URL / LLM_MODEL / LLM_API_KEY / LLM_AUTH_TOKEN）：会话未选模型服务商时使用。
+	DefaultModel Model
+	// DesktopIdleStopHours 云桌面空闲多久后自动停止（AUTOAI_DESKTOP_IDLE_STOP_HOURS，默认 12，0 关闭）。
+	DesktopIdleStopHours int
+}
+
+// Model 一个模型端点：协议（openai / anthropic / cursor）、地址、模型与凭据。
+type Model struct {
+	Protocol  string
+	BaseURL   string
+	Model     string
+	APIKey    string
+	AuthToken string
+}
+
+// Load 从环境变量读取服务配置，并为本地开发提供确定性的默认值。
+func Load() Config {
+	root := absPath(firstNonEmpty(os.Getenv("WS_AGENTS_ROOT"), ".ws-agents"))
+	// 前端静态目录外置：必须配置 WS_STATIC_DIR（本机开发常指向仓库 dist/web）。
+	staticDir := absPath(strings.TrimSpace(os.Getenv("WS_STATIC_DIR")))
+	downloadDir := absPath(strings.TrimSpace(os.Getenv("WS_DOWNLOAD_DIR")))
+	databaseURL := buildDatabaseURL()
+	port := parsePort(os.Getenv("WS_PORT"), 8765)
+	return Config{
+		Port:               port,
+		ListenHost:         strings.TrimSpace(os.Getenv("WS_LISTEN")),
+		AgentsRoot:         root,
+		StaticDir:          staticDir,
+		DownloadDir:        downloadDir,
+		DatabaseURL:        databaseURL,
+		LogLevel:           firstNonEmpty(os.Getenv("LOG_LEVEL"), "info"),
+		TLS:                loadTLS(),
+		LoopbackPort:       parsePort(os.Getenv("WS_LOOPBACK_PORT"), 8765),
+		HTTPOrigin:         strings.TrimRight(strings.TrimSpace(os.Getenv("AUTOAI_HTTP_ORIGIN")), "/"),
+		PluginOrigin:       strings.TrimRight(strings.TrimSpace(os.Getenv("WS_PLUGIN_ORIGIN")), "/"),
+		PluginPort:        parsePort(os.Getenv("WS_PLUGIN_PORT"), 0),
+		DesktopIdleStopHours: parseNonNegativeInt(os.Getenv("AUTOAI_DESKTOP_IDLE_STOP_HOURS"), 12),
+		GitLabURL:         strings.TrimRight(strings.TrimSpace(os.Getenv("GITLAB_URL")), "/"),
+		GitLabAdminToken:   strings.TrimSpace(os.Getenv("GITLAB_ADMIN_TOKEN")),
+		GitLabPluginGroup:  strings.Trim(firstNonEmpty(os.Getenv("GITLAB_PLUGIN_GROUP"), "autoai-plugins"), "/ "),
+		PluginMaintainers:  splitCSV(os.Getenv("PLUGIN_MAINTAINERS")),
+		DefaultModel: Model{
+			Protocol:  strings.ToLower(strings.TrimSpace(os.Getenv("LLM_PROVIDER"))),
+			BaseURL:   strings.TrimSpace(os.Getenv("LLM_BASE_URL")),
+			Model:     strings.TrimSpace(os.Getenv("LLM_MODEL")),
+			APIKey:    strings.TrimSpace(os.Getenv("LLM_API_KEY")),
+			AuthToken: strings.TrimSpace(os.Getenv("LLM_AUTH_TOKEN")),
+		},
+	}
+}
+
+func inList(list []string, userID string) bool {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
+		return false
+	}
+	for _, item := range list {
+		if strings.EqualFold(item, userID) {
+			return true
+		}
+	}
+	return false
+}
+
+// splitCSV 按逗号拆分环境变量列表，去掉空白项。
+func splitCSV(raw string) []string {
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		out = append(out, part)
+	}
+	return out
+}
+
+// Addr 返回 HTTP 监听地址。WS_LISTEN 为空时绑定全部网卡。
+func (c Config) Addr() string {
+	port := strconv.Itoa(c.Port)
+	host := strings.TrimSpace(c.ListenHost)
+	if host == "" {
+		return ":" + port
+	}
+	return net.JoinHostPort(host, port)
+}
+
+// LoopbackHTTPOrigin 本机进程访问网关的 origin。
+// 对外开 TLS 时不能把 http:// 指到 TLS 端口（本机 host MCP 会连不上），改走 127.0.0.1 明文回环。
+func (c Config) LoopbackHTTPOrigin() string {
+	if c.TLS.Enabled {
+		p := c.LoopbackPort
+		if p <= 0 {
+			p = 8765
+		}
+		return fmt.Sprintf("http://127.0.0.1:%d", p)
+	}
+	p := c.Port
+	if p <= 0 {
+		p = 8765
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d", p)
+}
+
+// GuestHTTPOrigin 终端（cursor-agent / 插件脚本）回调网关的 origin：读 AUTOAI_HTTP_ORIGIN，空则回退回环。
+func (c Config) GuestHTTPOrigin() string {
+	if o := strings.TrimRight(strings.TrimSpace(c.HTTPOrigin), "/"); o != "" {
+		return o
+	}
+	return c.LoopbackHTTPOrigin()
+}
+
+// GuestHTTPOriginHost 返回 GuestHTTPOrigin 的主机名（无端口）；解析失败返回空。
+func (c Config) GuestHTTPOriginHost() string {
+	raw := strings.TrimSpace(c.GuestHTTPOrigin())
+	if raw == "" {
+		return ""
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "http://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
+}
+
+// absPath 将运行时路径固定为绝对路径，避免服务重启目录变化后读写到另一套会话数据。
+func absPath(path string) string {
+	path = strings.TrimSpace(path)
+	if path == "" || filepath.IsAbs(path) {
+		return path
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return path
+	}
+	return abs
+}
+
+// firstNonEmpty 返回第一个非空字符串，用于集中处理配置默认值。
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
+}
+
+// isTruthy 解析 1/true/yes/on 之类的开关值。
+func isTruthy(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
+// buildDatabaseURL 从 DATABASE_URL 或 PG_* 环境变量组装 PostgreSQL 连接串。
+func buildDatabaseURL() string {
+	if url := strings.TrimSpace(os.Getenv("DATABASE_URL")); url != "" {
+		return url
+	}
+	host := firstNonEmpty(os.Getenv("PG_HOST"), "127.0.0.1")
+	port := firstNonEmpty(os.Getenv("PG_PORT"), "5432")
+	user := firstNonEmpty(os.Getenv("PG_USER"), "autoai")
+	password := os.Getenv("PG_PASSWORD")
+	database := firstNonEmpty(os.Getenv("PG_DATABASE"), "autoai")
+	sslmode := firstNonEmpty(os.Getenv("PG_SSLMODE"), "disable")
+	if password != "" {
+		return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", user, password, host, port, database, sslmode)
+	}
+	return fmt.Sprintf("postgres://%s@%s:%s/%s?sslmode=%s", user, host, port, database, sslmode)
+}
+
+// parsePort 将端口环境变量转换为监听端口，空值使用默认端口。
+func parseNonNegativeInt(raw string, fallback int) int {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		return fallback
+	}
+	return n
+}
+
+func parsePort(raw string, fallback int) int {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return fallback
+	}
+	port, err := strconv.Atoi(raw)
+	if err != nil || port <= 0 {
+		return fallback
+	}
+	return port
+}

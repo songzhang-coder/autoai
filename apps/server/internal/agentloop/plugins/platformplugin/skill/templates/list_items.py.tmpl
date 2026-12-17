@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""动作 listItems（会话字段 content.action）：返回下拉选项 {"items": [{id, label}]}。
+
+外部接口的地址与鉴权写在这里：从 req["env"] 读本插件的键（密钥为明文）。
+"""
+
+from autoai_action import ActionError, run
+
+
+def handle(req):
+    token = req["env"].get("{{PREFIX}}_TOKEN", "")
+    if not token:
+        raise ActionError("先在插件设置里填写 Token")
+    items = [
+        {"id": "alpha", "label": "Alpha"},
+        {"id": "beta", "label": "Beta"},
+    ]
+    return {"items": items}
+
+
+run(handle)

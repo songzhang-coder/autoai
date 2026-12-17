@@ -1,0 +1,14 @@
+{
+  "name": "@auto-ai/plugin-contract",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/generated.ts"
+  },
+  "files": [
+    "schemas",
+    "src/generated.ts"
+  ],
+  "license": "MIT"
+}

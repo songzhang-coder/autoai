@@ -1,0 +1,3 @@
+# 全仓库统一 LF，去掉 Windows CRLF 特化导致的假脏文件。
+* text=auto eol=lf
+*.{png,jpg,jpeg,gif,webp,ico,ttf,woff,woff2,eot,otf,exe,dll,so,dylib,zip,7z,gz,tgz,bz2,xz,wasm,bin,dmg,pkg,app} binary

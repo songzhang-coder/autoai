@@ -1,0 +1,28 @@
+{
+  "name": "@auto-ai/agent-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "build:watch": "vite build --watch",
+    "build:autoai-host": "vite build --config vite.autoai-host.config.ts"
+  },
+  "dependencies": {
+    "@vscode/codicons": "^0.0.45",
+    "marked": "^18.0.6",
+    "qrcode": "^1.5.4",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "react-router-dom": "7.18.1"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.8.3",
+    "vite": "6.4.3"
+  },
+  "license": "MIT"
+}

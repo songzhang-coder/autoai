@@ -1,0 +1,685 @@
+package desktop
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"autoai/agent/internal/access"
+	"autoai/agent/internal/auth"
+	"autoai/agent/internal/common/httpx"
+)
+
+// registerUserDeviceRoutes 用户自建 runtime 设备与安装/下载面。
+func (m *Module) registerUserDeviceRoutes(mux *http.ServeMux) {
+	access.Handle(m.ctx, mux, "/api/runtime/devices", access.Kinds(access.Web), m.handleUserDevices)
+	access.Handle(m.ctx, mux, "/api/runtime/devices/", access.Kinds(access.Web), m.handleUserDeviceByID)
+	access.Handle(m.ctx, mux, "/api/runtime/devices/ssh", access.Kinds(access.Web), m.handleUserDeviceSSH)
+	access.HandlePublic(mux, "/api/runtime/install.sh", m.handleInstallSH)
+	access.HandlePublic(mux, "/api/runtime/install.ps1", m.handleInstallPS1)
+	access.HandlePublic(mux, "/api/runtime/download", m.handleRuntimeDownload)
+	access.HandlePublic(mux, "/api/runtime/version", m.handleRuntimeVersion)
+}
+
+// handleUserDevices GET 列表 / POST 创建本机设备并返回安装命令。
+func (m *Module) handleUserDevices(w http.ResponseWriter, r *http.Request) {
+	userID, err := auth.ResolveWebUser(r)
+	if err != nil || strings.TrimSpace(userID) == "" {
+		httpx.Error(w, http.StatusUnauthorized, errors.New("unauthorized"))
+		return
+	}
+	if m.mgr == nil {
+		httpx.Error(w, http.StatusInternalServerError, errors.New("runtime manager is required"))
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		rows, err := m.mgr.ListUserDevices(userID)
+		if err != nil {
+			httpx.Error(w, http.StatusInternalServerError, err)
+			return
+		}
+		items := make([]map[string]any, 0, len(rows))
+		for _, row := range rows {
+			items = append(items, userDevicePublicMap(userID, row, auth.PublicOrigin(r), false))
+		}
+		httpx.Success(w, map[string]any{"devices": items})
+	case http.MethodPost:
+		var body struct {
+			Label  string `json:"label"`
+			OSHint string `json:"osHint"`
+		}
+		if err := httpx.DecodeJSON(r, &body); err != nil {
+			httpx.Error(w, http.StatusBadRequest, err)
+			return
+		}
+		rec, err := m.mgr.CreateUserDevice(userID, body.Label, body.OSHint)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, err)
+			return
+		}
+		httpx.Success(w, userDevicePublicMap(userID, rec, auth.PublicOrigin(r), true))
+	default:
+		httpx.Error(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+	}
+}
+
+// handleUserDeviceSSH POST 添加 SSH 主机：签发设备并返回安装命令（用户在目标机自行执行，不代存密钥）。
+func (m *Module) handleUserDeviceSSH(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		httpx.Error(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+		return
+	}
+	userID, err := auth.ResolveWebUser(r)
+	if err != nil || strings.TrimSpace(userID) == "" {
+		httpx.Error(w, http.StatusUnauthorized, errors.New("unauthorized"))
+		return
+	}
+	if m.mgr == nil {
+		httpx.Error(w, http.StatusInternalServerError, errors.New("runtime manager is required"))
+		return
+	}
+	var body struct {
+		Label  string `json:"label"`
+		OSHint string `json:"osHint"`
+		Host   string `json:"host"`
+		Port   int    `json:"port"`
+		User   string `json:"user"`
+	}
+	if err := httpx.DecodeJSON(r, &body); err != nil {
+		httpx.Error(w, http.StatusBadRequest, err)
+		return
+	}
+	rec, err := m.mgr.CreateUserDeviceSSH(userID, body.Label, body.OSHint, body.Host, body.Port, body.User)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, err)
+		return
+	}
+	httpx.Success(w, userDevicePublicMap(userID, rec, auth.PublicOrigin(r), true))
+}
+
+// handleUserDeviceByID DELETE 吊销；POST .../provision 重新下发安装命令（不代跑 SSH）。
+func (m *Module) handleUserDeviceByID(w http.ResponseWriter, r *http.Request) {
+	userID, err := auth.ResolveWebUser(r)
+	if err != nil || strings.TrimSpace(userID) == "" {
+		httpx.Error(w, http.StatusUnauthorized, errors.New("unauthorized"))
+		return
+	}
+	if m.mgr == nil {
+		httpx.Error(w, http.StatusInternalServerError, errors.New("runtime manager is required"))
+		return
+	}
+	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/runtime/devices/"), "/")
+	if rest == "" || rest == "ssh" {
+		httpx.Error(w, http.StatusNotFound, errors.New("not found"))
+		return
+	}
+	parts := strings.Split(rest, "/")
+	deviceID := parts[0]
+	if len(parts) == 2 && parts[1] == "provision" && r.Method == http.MethodPost {
+		rec, err := m.mgr.GetUserDevice(userID, deviceID)
+		if err != nil {
+			status := http.StatusNotFound
+			if !errors.Is(err, errUserDeviceNotFound) {
+				status = http.StatusBadRequest
+			}
+			httpx.Error(w, status, err)
+			return
+		}
+		httpx.Success(w, userDevicePublicMap(userID, rec, auth.PublicOrigin(r), true))
+		return
+	}
+	if len(parts) != 1 || r.Method != http.MethodDelete {
+		httpx.Error(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
+		return
+	}
+	if err := m.mgr.DeleteUserDevice(userID, deviceID); err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, errUserDeviceNotFound) {
+			status = http.StatusNotFound
+		}
+		httpx.Error(w, status, err)
+		return
+	}
+	httpx.Success(w, map[string]any{"ok": true})
+}
+
+func userDevicePublicMap(userID string, rec UserDeviceRecord, origin string, includeToken bool) map[string]any {
+	cmds := InstallCommands(origin, userID, rec.Token)
+	out := map[string]any{
+		"label":       rec.Label,
+		"osHint":      rec.OSHint,
+		"createdAt":   rec.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"),
+		"installCmd":  InstallCommand(origin, userID, rec.Token, rec.OSHint),
+		"installCmds": cmds,
+		"hasSSH":      rec.SSHHost != "",
+		"sshHost":     rec.SSHHost,
+		"sshPort":     rec.SSHPort,
+		"sshUser":     rec.SSHUser,
+	}
+	if id := strings.TrimSpace(rec.DeviceID); id != "" && !IsEnrollDeviceID(id) {
+		out["deviceId"] = id
+	}
+	if includeToken {
+		out["token"] = rec.Token
+	}
+	return out
+}
+
+// resolveInstallPeer 用 query token+userId 定位设备；安装脚本公开，凭令牌自证。
+func (m *Module) resolveInstallPeer(r *http.Request) (userID string, rec UserDeviceRecord, err error) {
+	token := strings.TrimSpace(r.URL.Query().Get("token"))
+	if token == "" {
+		return "", UserDeviceRecord{}, errors.New("token is required")
+	}
+	if m.mgr == nil || m.mgr.userDevices == nil {
+		return "", UserDeviceRecord{}, errors.New("runtime manager unavailable")
+	}
+	// 安装脚本不带 Cookie；扫用户目录成本高，要求 query 带 userId（页面生成的命令会带上）。
+	userID = strings.TrimSpace(r.URL.Query().Get("userId"))
+	if userID == "" {
+		return "", UserDeviceRecord{}, errors.New("userId is required")
+	}
+	rec, err = m.mgr.GetUserDeviceByToken(userID, token)
+	if err != nil {
+		return "", UserDeviceRecord{}, err
+	}
+	return userID, rec, nil
+}
+
+func (m *Module) handleInstallSH(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	userID, rec, err := m.resolveInstallPeer(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	origin := auth.PublicOrigin(r)
+	wsURL := runtimeWSURL(origin, userID)
+	script := renderInstallSH(origin, wsURL, rec.Token)
+	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = io.WriteString(w, script)
+}
+
+func (m *Module) handleInstallPS1(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	userID, rec, err := m.resolveInstallPeer(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	origin := auth.PublicOrigin(r)
+	wsURL := runtimeWSURL(origin, userID)
+	script := renderInstallPS1(origin, wsURL, rec.Token)
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = io.WriteString(w, script)
+}
+
+func (m *Module) handleRuntimeDownload(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	// 下载可用令牌或登录 Cookie；令牌路径便于 install 脚本拉取。
+	token := strings.TrimSpace(r.URL.Query().Get("token"))
+	if token != "" {
+		if _, _, err := m.resolveInstallPeer(r); err != nil {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+	} else {
+		if _, err := auth.ResolveWebUser(r); err != nil {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+	}
+	osName := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("os")))
+	arch := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("arch")))
+	path, err := m.mgr.RuntimeArtifactPath(osName, arch)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"autoai-runtime\"")
+	w.Header().Set("Cache-Control", "no-store")
+	if man, ok := LoadRuntimeManifest(path); ok {
+		if man.Version != "" {
+			w.Header().Set("X-AutoAI-Runtime-Version", man.Version)
+		}
+		if man.SHA256 != "" {
+			w.Header().Set("X-AutoAI-Runtime-SHA256", man.SHA256)
+		}
+	}
+	http.ServeFile(w, r, path)
+}
+
+// handleRuntimeVersion 返回网关期望的 runtime 版本（优先 sidecar semver；无清单时回落 mtime/size）。
+func (m *Module) handleRuntimeVersion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	osName := strings.TrimSpace(r.URL.Query().Get("os"))
+	arch := strings.TrimSpace(r.URL.Query().Get("arch"))
+	out := map[string]any{"ok": true, "clientKind": "autoai-runtime", "version": ""}
+	if m.mgr != nil && osName != "" && arch != "" {
+		if path, man, st, err := m.mgr.RuntimeLatestFor(osName, arch); err == nil {
+			out["artifact"] = filepath.Base(path)
+			out["size"] = st.Size()
+			out["mtime"] = st.ModTime().UTC().Format(time.RFC3339)
+			if man.Version != "" {
+				out["version"] = man.Version
+			}
+			if man.SHA256 != "" {
+				out["sha256"] = man.SHA256
+			}
+			if man.PublishedAt != "" {
+				out["publishedAt"] = man.PublishedAt
+			} else if man.Size > 0 {
+				out["size"] = man.Size
+			}
+		}
+	}
+	// 扁平 JSON（勿套 data）：runtime 自更新按顶层 version/sha256 解析；旧客户端不能先升版再修解析。
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+func runtimeWSURL(origin, userID string) string {
+	origin = strings.TrimRight(strings.TrimSpace(origin), "/")
+	u := strings.Replace(origin, "https://", "wss://", 1)
+	u = strings.Replace(u, "http://", "ws://", 1)
+	return fmt.Sprintf("%s/ws/device?userId=%s", u, userID)
+}
+
+// RuntimeArtifactPath 解析制品路径：autoai-runtime-{os}-{arch}[.exe]。
+func (m *Manager) RuntimeArtifactPath(osName, arch string) (string, error) {
+	osName, arch, err := normalizeRuntimePlatform(osName, arch)
+	if err != nil {
+		return "", err
+	}
+	dir := strings.TrimSpace(m.artifactsDir)
+	if dir == "" {
+		return "", errors.New("runtime artifacts directory not configured")
+	}
+	name := "autoai-runtime-" + osName + "-" + arch
+	if osName == "windows" {
+		name += ".exe"
+	}
+	path := filepath.Join(dir, name)
+	if st, err := os.Stat(path); err != nil || st.IsDir() {
+		return "", fmt.Errorf("runtime binary not found for %s/%s (place %s under %s)", osName, arch, name, dir)
+	}
+	return path, nil
+}
+
+func normalizeRuntimePlatform(osName, arch string) (string, string, error) {
+	osName = strings.ToLower(strings.TrimSpace(osName))
+	arch = strings.ToLower(strings.TrimSpace(arch))
+	switch osName {
+	case "darwin", "macos", "mac":
+		osName = "darwin"
+	case "linux":
+		osName = "linux"
+	case "android":
+		osName = "android"
+	case "windows", "win32", "win":
+		osName = "windows"
+	default:
+		return "", "", fmt.Errorf("unsupported os: %s", osName)
+	}
+	switch arch {
+	case "amd64", "x86_64", "x64":
+		arch = "x64"
+	case "arm64", "aarch64":
+		arch = "arm64"
+	default:
+		return "", "", fmt.Errorf("unsupported arch: %s", arch)
+	}
+	return osName, arch, nil
+}
+
+func renderInstallSH(origin, wsURL, token string) string {
+	return fmt.Sprintf(`#!/usr/bin/env bash
+set -euo pipefail
+ORIGIN=%q
+WS_URL=%q
+TOKEN=%q
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+ARCH="$(uname -m)"
+# Termux 的 uname -s 是 Linux；用 uname -o / TERMUX_VERSION / getprop 认 Android。
+UNAME_O="$(uname -o 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+if [ "$UNAME_O" = "android" ] || [ -n "${TERMUX_VERSION:-}" ] || [ -x /system/bin/getprop ]; then
+  OS_NAME=android
+else
+  case "$OS" in
+    darwin) OS_NAME=darwin ;;
+    linux) OS_NAME=linux ;;
+    *) echo "autoai-runtime: unsupported OS $OS" >&2; exit 1 ;;
+  esac
+fi
+case "$ARCH" in
+  x86_64|amd64) ARCH_NAME=x64 ;;
+  arm64|aarch64) ARCH_NAME=arm64 ;;
+  *) echo "autoai-runtime: unsupported arch $ARCH" >&2; exit 1 ;;
+esac
+DIR="${HOME}/.autoai"
+mkdir -p "${DIR}"
+# Linux 本机听说依赖 ALSA：安装脚本装好 libasound，再下二进制。
+if [ "$OS_NAME" = "linux" ]; then
+  if ! ldconfig -p 2>/dev/null | grep -q 'libasound\.so\.2'; then
+    echo "autoai-runtime: installing ALSA (libasound) for audio…"
+    if command -v apt-get >/dev/null 2>&1; then
+      sudo apt-get update -qq
+      sudo apt-get install -y -qq libasound2t64 2>/dev/null || sudo apt-get install -y -qq libasound2
+    elif command -v dnf >/dev/null 2>&1; then
+      sudo dnf install -y alsa-lib
+    elif command -v yum >/dev/null 2>&1; then
+      sudo yum install -y alsa-lib
+    elif command -v pacman >/dev/null 2>&1; then
+      sudo pacman -Sy --noconfirm alsa-lib
+    elif command -v zypper >/dev/null 2>&1; then
+      sudo zypper install -y alsa
+    else
+      echo "autoai-runtime: 请先安装 libasound.so.2（包名多为 libasound2 / alsa-lib）" >&2
+      exit 1
+    fi
+  fi
+fi
+echo "autoai-runtime: downloading ${OS_NAME}-${ARCH_NAME}…"
+USER_ID="$(printf %%s "${WS_URL}" | sed -n 's/.*userId=//p')"
+CURL=(curl -fsSL)
+# 自签证书网关：探测失败则改用 -k
+if ! curl -fsSIL "${ORIGIN}/api/runtime/version" >/dev/null 2>&1; then
+  CURL=(curl -kfsSL)
+fi
+TMP_BIN="$(mktemp)"
+"${CURL[@]}" "${ORIGIN}/api/runtime/download?os=${OS_NAME}&arch=${ARCH_NAME}&token=${TOKEN}&userId=${USER_ID}" -o "${TMP_BIN}"
+chmod +x "${TMP_BIN}"
+if command -v xattr >/dev/null 2>&1; then
+  xattr -d com.apple.quarantine "${TMP_BIN}" 2>/dev/null || true
+fi
+VER="$("${CURL[@]}" "${ORIGIN}/api/runtime/version?os=${OS_NAME}&arch=${ARCH_NAME}" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+VER="${VER:-0.0.0}"
+cat > "${DIR}/config.json" <<EOF
+{
+  "url": "${WS_URL}",
+  "token": "${TOKEN}",
+  "workspaceRoot": "${HOME}"
+}
+EOF
+chmod 600 "${DIR}/config.json"
+if [ "$(uname -s)" = "Darwin" ]; then
+  # 先停掉旧常驻，避免占用同一 .app 干扰授权检测
+  launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
+  pkill -f 'AutoAI Runtime.app/Contents/MacOS/autoai-runtime' 2>/dev/null || true
+  sleep 0.4
+  # 装到 /Applications，TCC 列表更稳定；~/.autoai 只放配置
+  APP="/Applications/AutoAI Runtime.app"
+  rm -rf "${APP}" "${DIR}/AutoAI Runtime.app"
+  mkdir -p "${APP}/Contents/MacOS"
+  mv -f "${TMP_BIN}" "${APP}/Contents/MacOS/autoai-runtime"
+  chmod +x "${APP}/Contents/MacOS/autoai-runtime"
+  cat > "${APP}/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.autoai.runtime</string>
+  <key>CFBundleName</key><string>autoai-runtime</string>
+  <key>CFBundleDisplayName</key><string>AutoAI Runtime</string>
+  <key>CFBundleExecutable</key><string>autoai-runtime</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>${VER}</string>
+  <key>CFBundleShortVersionString</key><string>${VER}</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>远控需要录制屏幕画面</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>远控需要辅助功能权限以操作本机</string>
+</dict></plist>
+PL
+  BIN="${APP}/Contents/MacOS/autoai-runtime"
+  if command -v codesign >/dev/null 2>&1; then
+    codesign --force --deep --sign - --identifier com.autoai.runtime "${APP}" 2>/dev/null || true
+  fi
+  LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+  if [ -x "${LSREGISTER}" ]; then
+    "${LSREGISTER}" -f "${APP}" 2>/dev/null || true
+  fi
+  # 经 open 启 .app（勿用 open -W：CLI .app 会立刻退出导致等不到）；引导读 /dev/tty
+  pause() { read -r -p "$1" _ </dev/tty || true; }
+  run_app() {
+    open -n "${APP}" --args "$@" >/dev/null 2>&1 || true
+  }
+  wait_status() {
+    local kind="$1" i
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do
+      if [ -f "${DIR}/rc-status-${kind}" ]; then
+        return 0
+      fi
+      sleep 0.1
+    done
+    return 1
+  }
+  check_perm() {
+    # $1=ax|screen  必须经 open 检测（直接跑二进制会误用「终端/Cursor」的授权）
+    local kind="$1"
+    pkill -f 'AutoAI Runtime.app/Contents/MacOS/autoai-runtime' 2>/dev/null || true
+    sleep 0.5
+    rm -f "${DIR}/rc-status-${kind}"
+    run_app "--check-rc-${kind}"
+    wait_status "${kind}" || true
+    [ "$(cat "${DIR}/rc-status-${kind}" 2>/dev/null || true)" = ok ]
+  }
+  guide_perm() {
+    # $1=标题 $2=grant flag $3=ax|screen $4=设置路径说明 $5=tccutil service
+    local title="$1" grant="$2" kind="$3" where="$4" tcc="$5"
+    echo ""
+    echo "======== ${title} ========"
+    echo "将弹出系统授权框：点「打开系统设置」，进入 ${where}。"
+    echo "请只操作「AutoAI Runtime」（路径应类似 /Applications/AutoAI Runtime.app）。"
+    echo "列表没有时：点左下角「+」，选中该 App 添加后再打开开关。"
+    echo "有多个同名项：旧的先删掉或全部打开；不要选「终端」或 Cursor。"
+    echo "开关显示已开仍失败：先关掉再打开一次，然后回到这里按回车。"
+    pause "准备好后按回车开始… "
+    # 清掉本 Bundle 旧账，避免「开关开着但 API 仍拒绝」
+    tccutil reset "${tcc}" com.autoai.runtime 2>/dev/null || true
+    sleep 0.3
+    # 只拉起系统授权框；用户在框内点「打开系统设置」进入对应页
+    run_app "${grant}"
+    sleep 1
+    local i
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      if check_perm "${kind}"; then
+        echo "✓ ${title} 已就绪"
+        return 0
+      fi
+      echo "当前检测结果：$(cat "${DIR}/rc-status-${kind}" 2>/dev/null || echo 无)（须为 ok）"
+      pause "尚未检测到授权，处理完后按回车再检测… "
+    done
+    echo "⚠ ${title} 仍未就绪，先继续安装；远控相关能力可能不可用。"
+  }
+  echo "autoai-runtime: 远控授权共 2 步，将逐项引导"
+  guide_perm "第 1/2 步：辅助功能" "--grant-rc-ax" "ax" "隐私与安全性 → 辅助功能" "Accessibility"
+  guide_perm "第 2/2 步：屏幕录制" "--grant-rc-screen" "screen" "隐私与安全性 → 屏幕录制" "ScreenCapture"
+  PLIST="${HOME}/Library/LaunchAgents/com.autoai.runtime.plist"
+  mkdir -p "$(dirname "$PLIST")"
+  cat > "$PLIST" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.autoai.runtime</string>
+  <key>ProgramArguments</key><array>
+    <string>${BIN}</string>
+  </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>AUTOAI_CONFIG</key><string>${DIR}/config.json</string>
+    <key>HOME</key><string>${HOME}</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>${DIR}/runtime.log</string>
+  <key>StandardErrorPath</key><string>${DIR}/runtime.log</string>
+</dict></plist>
+PL
+  launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null || launchctl load -w "$PLIST"
+  echo "autoai-runtime: LaunchAgent loaded"
+elif [ "$OS_NAME" = "android" ]; then
+  mkdir -p "${DIR}/bin"
+  BIN="${DIR}/bin/autoai-runtime"
+  if [ -f "${DIR}/runtime.pid" ]; then
+    kill "$(cat "${DIR}/runtime.pid")" 2>/dev/null || true
+  fi
+  pkill -f "${DIR}/bin/autoai-runtime" 2>/dev/null || true
+  mv -f "${TMP_BIN}" "${BIN}"
+  chmod +x "${BIN}"
+  if command -v termux-wake-lock >/dev/null 2>&1; then
+    termux-wake-lock
+  fi
+  PREFIX_BIN=""
+  if [ -n "${PREFIX:-}" ]; then
+    PREFIX_BIN="${PREFIX}/bin:"
+  fi
+  nohup env AUTOAI_CONFIG="${DIR}/config.json" HOME="${HOME}" PREFIX="${PREFIX:-}" PATH="${PREFIX_BIN}${PATH}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
+  echo $! > "${DIR}/runtime.pid"
+  BOOT="${HOME}/.termux/boot"
+  mkdir -p "${BOOT}"
+  cat > "${BOOT}/autoai-runtime" <<BOOTSH
+#!/data/data/com.termux/files/usr/bin/sh
+command -v termux-wake-lock >/dev/null && termux-wake-lock
+exec env AUTOAI_CONFIG="${DIR}/config.json" HOME="${HOME}" PREFIX="${PREFIX:-}" PATH="${PREFIX_BIN}${PATH}" "${BIN}" >>"${DIR}/runtime.log" 2>&1
+BOOTSH
+  chmod +x "${BOOT}/autoai-runtime"
+  echo "autoai-runtime: started"
+else
+  mkdir -p "${DIR}/bin"
+  BIN="${DIR}/bin/autoai-runtime"
+  mv -f "${TMP_BIN}" "${BIN}"
+  chmod +x "${BIN}"
+  # 停掉旧常驻，确保加载新二进制（覆盖文件不影响运行中进程）
+  systemctl --user stop autoai-runtime.service 2>/dev/null || true
+  if [ -f "${DIR}/runtime.pid" ]; then
+    kill "$(cat "${DIR}/runtime.pid")" 2>/dev/null || true
+  fi
+  pkill -f "${DIR}/bin/autoai-runtime" 2>/dev/null || true
+  sleep 0.4
+  UNIT="${HOME}/.config/systemd/user/autoai-runtime.service"
+  mkdir -p "$(dirname "$UNIT")"
+  UID_NUM="$(id -u)"
+  DISPLAY_ENV=""
+  UNSET_ENV="UnsetEnvironment=DISPLAY SSH_CONNECTION SSH_TTY"
+  case "${DISPLAY:-}" in
+    :[0-9]*|unix:*)
+      DISPLAY_ENV="Environment=DISPLAY=${DISPLAY}"
+      UNSET_ENV="UnsetEnvironment=SSH_CONNECTION SSH_TTY"
+      ;;
+  esac
+  cat > "$UNIT" <<UN
+[Unit]
+Description=autoai runtime
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=${BIN}
+Environment=AUTOAI_CONFIG=${DIR}/config.json
+Environment=HOME=${HOME}
+Environment=XDG_RUNTIME_DIR=/run/user/${UID_NUM}
+${DISPLAY_ENV}
+${UNSET_ENV}
+Restart=always
+RestartSec=3
+StandardOutput=append:${DIR}/runtime.log
+StandardError=append:${DIR}/runtime.log
+
+[Install]
+WantedBy=default.target
+UN
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID_NUM}}"
+  if command -v loginctl >/dev/null 2>&1; then
+    loginctl enable-linger "${UID_NUM}" 2>/dev/null || loginctl enable-linger "$(id -un)" 2>/dev/null || true
+  fi
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -S "${XDG_RUNTIME_DIR}/systemd/private" ] && break
+    sleep 0.2
+  done
+  systemctl --user daemon-reload 2>/dev/null || true
+  started=""
+  if loginctl show-user "${UID_NUM}" -p Linger 2>/dev/null | grep -q 'Linger=yes'; then
+    if systemctl --user enable autoai-runtime.service 2>/dev/null; then
+      systemctl --user restart autoai-runtime.service 2>/dev/null || systemctl --user start autoai-runtime.service 2>/dev/null
+      started=systemd
+    fi
+  fi
+  if [ -z "${started}" ]; then
+    systemctl --user disable --now autoai-runtime.service 2>/dev/null || true
+    nohup env DISPLAY= AUTOAI_CONFIG="${DIR}/config.json" HOME="${HOME}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
+    echo $! > "${DIR}/runtime.pid"
+  fi
+  echo "autoai-runtime: started"
+fi
+echo "autoai-runtime: installing done — check the terminals drawer in the browser"
+`, origin, wsURL, token)
+}
+
+func renderInstallPS1(origin, wsURL, token string) string {
+	// ASCII only；不用 @"..."@（curl|iex 会弄坏 here-string 终止符）。
+	return fmt.Sprintf(`$ErrorActionPreference = "Stop"
+$Origin = %q
+$WsUrl = %q
+$Token = %q
+$Arch = if ($env:PROCESSOR_ARCHITECTURE -match "ARM") { "arm64" } else { "x64" }
+$Dir = Join-Path $env:LOCALAPPDATA "autoai"
+$BinDir = Join-Path $Dir "bin"
+$Bin = Join-Path $BinDir "autoai-runtime.exe"
+New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
+$userId = ([Uri]$WsUrl).Query.TrimStart("?") -split "&" | Where-Object { $_ -like "userId=*" } | ForEach-Object { $_.Substring(7) }
+$Uri = "$Origin/api/runtime/download?os=windows&arch=$Arch&token=$Token&userId=$userId"
+Write-Host "autoai-runtime: downloading windows-$Arch..."
+$startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\autoai-runtime.cmd"
+Remove-Item -Force -ErrorAction SilentlyContinue $startup
+Get-Process -Name "autoai-runtime" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 1
+$Tmp = Join-Path $BinDir "autoai-runtime.exe.new"
+curl.exe -kfsSL $Uri -o $Tmp
+if (-not (Test-Path -LiteralPath $Tmp) -or ((Get-Item -LiteralPath $Tmp).Length -lt 1000000)) { throw "download failed: bad size" }
+Move-Item -Force -LiteralPath $Tmp -Destination $Bin
+$configPath = Join-Path $Dir "config.json"
+# 无 BOM：PS 5.1 UTF8 带 BOM 会导致 runtime 读配置失败秒退
+$json = [ordered]@{ url = $WsUrl; token = $Token; workspaceRoot = $env:USERPROFILE } | ConvertTo-Json
+[System.IO.File]::WriteAllText($configPath, $json, [System.Text.UTF8Encoding]::new($false))
+$wrapper = Join-Path $Dir "run.cmd"
+Set-Content -Path $wrapper -Encoding ASCII -Value @('@echo off', "set AUTOAI_CONFIG=$configPath", "set HOME=$env:USERPROFILE", ('"' + $Bin + '"'))
+try { Copy-Item -Force $wrapper $startup } catch { Write-Host "autoai-runtime: startup shortcut skipped" }
+$env:AUTOAI_CONFIG = $configPath
+$env:HOME = $env:USERPROFILE
+$OutLog = Join-Path $Dir "runtime.out.log"
+$ErrLog = Join-Path $Dir "runtime.err.log"
+Remove-Item -Force -ErrorAction SilentlyContinue $OutLog, $ErrLog
+Start-Process -FilePath $Bin -WorkingDirectory $Dir -WindowStyle Hidden -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
+Start-Sleep -Seconds 2
+if (-not (Get-Process -Name "autoai-runtime" -ErrorAction SilentlyContinue)) {
+  Write-Host "autoai-runtime: process exited; err log:"
+  if (Test-Path -LiteralPath $ErrLog) { Get-Content -LiteralPath $ErrLog -Encoding UTF8 }
+  throw "autoai-runtime failed to stay running"
+}
+Write-Host "autoai-runtime: installing done - binary $((Get-Item -LiteralPath $Bin).Length) bytes"
+if (Test-Path -LiteralPath $ErrLog) { Get-Content -LiteralPath $ErrLog -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 5 }
+`, origin, wsURL, token)
+}

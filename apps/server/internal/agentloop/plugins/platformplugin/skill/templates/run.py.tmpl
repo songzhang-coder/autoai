@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""动作 run：订阅 {{NAME}}.run 事件（ui.json on）。
+
+模型经 autoai-host 的 Emit 发 {"event": "{{NAME}}.run", "payload": {"query": "…"}}，
+payload 即 req["input"]，返回值即 Emit 的 result。动作绑定 view main，调用过程推给该页签。
+"""
+
+from autoai_action import ActionError, progress, run
+
+
+def handle(req):
+    query = str(req["input"].get("query") or "").strip()
+    if not query:
+        raise ActionError("query 不能为空")
+    item = req["env"].get("{{PREFIX}}_ITEM", "")
+    progress("running")
+    return {"query": query, "item": item, "answer": "处理结果"}
+
+
+run(handle)

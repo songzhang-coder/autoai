@@ -1,0 +1,78 @@
+[package]
+name = "autoai-runtime"
+version = "1.1.37"
+description = "autoai 执行目标运行时：runtime.exec / fs / pty / proc / search / rc / computer 数据面"
+authors = ["Auto AI"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "autoai_runtime"
+
+[[bin]]
+name = "autoai-runtime"
+path = "src/bin/autoai-runtime.rs"
+required-features = ["headless"]
+
+[features]
+# 无头二进制：跨平台出站 /ws/device；远控后端按目标 OS 条件编译（Linux 需另开 x11）。
+headless = ["dep:tokio", "dep:tokio-tungstenite", "dep:futures-util", "dep:rustls", "dep:webrtc", "dep:bytes", "dep:tokio-util"]
+x11 = ["dep:x11rb"]
+# 本机声卡（cpal）。桌面商店制品与云桌面均打开；Linux 安装脚本会装好 libasound2。
+audio = ["dep:cpal"]
+linux-audio = ["audio"]
+
+[dependencies]
+base64 = "0.22"
+# 本机 CDP WebSocket（ws://127.0.0.1，无需 TLS）
+tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
+globset = "0.4"
+grep-regex = "0.1"
+grep-searcher = "0.1"
+ignore = "0.4"
+jpeg-encoder = "0.6"
+openh264 = { version = "0.9", features = ["source"] }
+portable-pty = "0.8"
+serde_json = "1"
+sha2 = "0.10"
+cpal = { version = "0.15", optional = true }
+x11rb = { version = "0.13", optional = true, features = ["xtest"] }
+futures-util = { version = "0.3", optional = true }
+tokio = { version = "1", features = ["full"], optional = true }
+# 连接时跳过证书校验（自签网关）；不用 native-tls/SChannel（Windows 上 danger_accept 无效）。
+tokio-tungstenite = { version = "0.26", optional = true, features = ["rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", optional = true, default-features = false, features = ["aws-lc-rs", "std"] }
+webrtc = { version = "0.12", optional = true }
+bytes = { version = "1", optional = true }
+tokio-util = { version = "0.7", optional = true, features = ["rt"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+png = "0.17"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-cf = "0.11"
+screencapturekit = { version = "11", features = ["macos_14_0"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_System_ProcessStatus",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# portable-pty → serial-unix → termios 0.2 不认 android；与 linux 共用 bionic termios。
+[patch.crates-io]
+termios = { path = "third_party/termios" }
