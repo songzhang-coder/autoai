@@ -53,9 +53,9 @@ Build the headless runtime (optional, for local or SSH execution hosts) with `bu
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string, e.g. `postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable` (or `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DATABASE`, `PG_SSLMODE`). The role `autoai` and password `change-me` are placeholders: create that role first, or use an existing one. |
 | `WS_PORT` | Listen port, default 8765 |
+| `WS_LISTEN` | Listen host / IP; empty binds all interfaces, `127.0.0.1` listens on loopback only |
 | `WS_STATIC_DIR` | Web static directory (point it at `dist/web` in development) |
-| `WS_PROJECT_ROOT` | Workspace root (defaults to the current directory) |
-| `WS_AGENTS_ROOT` | Agent data directory (defaults to `<workspace>/.ws-agents`) |
+| `WS_AGENTS_ROOT` | Agent data directory (defaults to `.ws-agents` under the current directory) |
 | `WS_LOCAL_LOGIN` | `1` enables local token login for development |
 | `GOOGLE_CLIENT_*` / `SSO_OIDC_*` | Login providers, see [env.example](env.example) |
 

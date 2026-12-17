@@ -142,9 +142,9 @@ WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server
 | 变量 | 说明 |
 |---|---|
 | `WS_PORT` | 监听端口，默认 8765 |
+| `WS_LISTEN` | 监听的主机 / IP；留空绑定全部网卡，设为 `127.0.0.1` 则只监听本机回环 |
 | `WS_STATIC_DIR` | 前端静态目录（开发时指向 `dist/web`） |
-| `WS_PROJECT_ROOT` | 工作区根目录（默认当前目录） |
-| `WS_AGENTS_ROOT` | Agent 数据（默认 `<工作区>/.ws-agents`） |
+| `WS_AGENTS_ROOT` | Agent 数据（默认当前目录下的 `.ws-agents`） |
 | `DATABASE_URL` | PostgreSQL 连接串 |
 | `WS_LOCAL_LOGIN` | `1` 时开放本地 token 登录（联调） |
 | `GOOGLE_CLIENT_*` / `SSO_OIDC_*` | 见 [env.example](env.example) |
