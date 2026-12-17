@@ -1,0 +1,88 @@
+<h1 align="center">autoai</h1>
+
+<p align="center">
+  <strong>WebSocket agent server · multiple model providers · remote MCP · Go AgentLoop</strong>
+</p>
+
+<p align="center"><a href="README.md">简体中文</a> · English</p>
+
+---
+
+autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`). The web workbench connects to sessions over `/ws`. Sessions that use openai/anthropic and similar providers run in the in-process **AgentLoop**; sessions that use the `cursor` protocol go through **Cursor ACP**.
+
+- **No telemetry**: outbound OpenTelemetry / GrowthBook / Sentry paths have been removed or stubbed.
+- **Configurable guardrails**: system prompts and permission policies can be adjusted per deployment.
+- **Two backends**: AgentLoop (built-in tools + skills + remote MCP) and Cursor ACP.
+
+## Requirements
+
+- [Bun](https://bun.sh) >= 1.3.11 (build scripts and web frontend)
+- Go 1.25+ (see `apps/server/go.mod`)
+- Rust 1.77+ (only needed to build `autoai-runtime`)
+- PostgreSQL 14+ (migrations run automatically on first start)
+
+## Clone, build, and run
+
+```bash
+git clone https://github.com/songzhang-coder/autoai.git
+cd autoai
+bun install
+cp env.example .env          # at least DATABASE_URL; WS_STATIC_DIR defaults to ./dist/web
+createdb autoai              # or create the database named in DATABASE_URL
+bun run build:web            # -> dist/web/
+bun run build:server         # -> dist/server/agent-go
+set -a && source .env && set +a
+./dist/server/agent-go
+```
+
+By default the server listens on `http://127.0.0.1:8765/`, with the WebSocket endpoint at `/ws`. To run from source instead of the binary:
+
+```bash
+go -C apps/server run ./cmd/agent
+```
+
+Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime`. See [docs/runtime-host.md](docs/runtime-host.md).
+
+## Configuration notes
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string, e.g. `postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable` (or `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DATABASE`, `PG_SSLMODE`) |
+| `WS_PORT` | Listen port, default 8765 |
+| `WS_STATIC_DIR` | Web static directory (point it at `dist/web` in development) |
+| `WS_PROJECT_ROOT` | Workspace root (defaults to the current directory) |
+| `WS_AGENTS_ROOT` | Agent data directory (defaults to `<workspace>/.ws-agents`) |
+| `WS_LOCAL_LOGIN` | `1` enables local token login for development |
+| `GOOGLE_CLIENT_*` / `SSO_OIDC_*` | Login providers, see [env.example](env.example) |
+
+- **Login:** the default acceptance path uses Google (`GOOGLE_CLIENT_*`, see [docs/google-login.md](docs/google-login.md)). Enterprise OIDC is optional ([docs/sso-oidc.md](docs/sso-oidc.md)). Without Google, you can set `WS_LOCAL_LOGIN=1` and open `/api/auth/local/login?token=…` with an existing `web_sessions.token` from the database.
+- **Plugin store:** optional. Without `GITLAB_*` the gateway and workbench still run (the plugin store tab is hidden).
+- **Cursor backend:** the Cursor CLI (`agent` / `cursor-agent`) must be installed separately. Without it, openai/anthropic AgentLoop sessions still work; only `cursor` protocol sessions are unavailable. This repository does not bundle Cursor binaries. See [docs/cursor-acp.md](docs/cursor-acp.md).
+- **Model providers** are configured in the personal center under "Providers" (openai / anthropic / cursor, etc.).
+
+Database-backed tests need `TEST_DATABASE_URL` or `DATABASE_URL`.
+
+## Project layout
+
+```
+apps/server/cmd/agent/     # Go gateway entry point
+apps/server/internal/
+  agentloop/               # in-process AgentLoop (openai/anthropic)
+  channel/                 # WS / Channel / Cursor sync
+  runner/                  # Cursor ACP and ACP transport
+apps/web/                  # web workbench (the only UI)
+apps/runtime/              # headless runtime autoai-runtime
+.plugins/                  # local clone of the plugin repository (git-ignored)
+packages/agent/            # main published package (CLI)
+scripts/                   # build scripts (build:web / build:server / build:runtime)
+```
+
+Most documentation under [docs/](docs/) is written in Chinese.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md). Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party components: [NOTICE](NOTICE), [docs/licenses](docs/licenses/README.md).
+
+## License
+
+See [LICENSE](LICENSE) (MIT).

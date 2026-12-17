@@ -151,7 +151,7 @@ func TestEnsureBoundHealsOrphanRepoCWD(t *testing.T) {
 	}
 	if err := s.UpsertSessionOverrideEnv(ctx, user, sid, map[string]string{
 		kernel.KeySessionKeepalive: "1",
-		kernel.KeyCWD:              "aidr",
+		kernel.KeyCWD:              "demo-app",
 		"WS_GIT_REPO":              "",
 	}); err != nil {
 		t.Fatal(err)
@@ -192,8 +192,8 @@ func TestEnsureBoundResetsCWDToBotHome(t *testing.T) {
 	}
 	if err := s.UpsertSessionOverrideEnv(ctx, user, sid, map[string]string{
 		kernel.KeySessionKeepalive: "1",
-		kernel.KeyCWD:              "aidr",
-		"WS_GIT_REPO":              "aidr",
+		kernel.KeyCWD:              "demo-app",
+		"WS_GIT_REPO":              "demo-app",
 	}); err != nil {
 		t.Fatal(err)
 	}

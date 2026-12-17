@@ -32,7 +32,7 @@ func TestIdleStopDue(t *testing.T) {
 func TestUserIDFromWorkspaceSource(t *testing.T) {
 	cases := map[string]string{
 		"/opt/autoai/data/.ws-agents/users/g_4acbcdb99a0a1737":            "g_4acbcdb99a0a1737",
-		"/opt/autoai/data/.ws-agents/users/v-xupengfei/":                  "v-xupengfei",
+		"/opt/autoai/data/.ws-agents/users/v-demo-user/":                  "v-demo-user",
 		"/opt/autoai/data/.ws-agents/users/g_4acbcdb99a0a1737/desk-kylin": "g_4acbcdb99a0a1737",
 		"/opt/autoai/data/other":                                          "",
 	}

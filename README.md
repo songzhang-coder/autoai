@@ -4,6 +4,8 @@
   <strong>WebSocket Agent 服务 · 多模型 · 远程 MCP · Go AgentLoop</strong>
 </p>
 
+<p align="center">简体中文 · <a href="README.en.md">English</a></p>
+
 ---
 
 ## 快速开始

@@ -146,7 +146,7 @@ func TestInspectAndWriteUseSessionCWD(t *testing.T) {
 
 func TestWriteSkillsPinsBotSkills(t *testing.T) {
 	root := t.TempDir()
-	cwd := filepath.Join(root, "aidr")
+	cwd := filepath.Join(root, "demo-app")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
 		t.Fatal(err)
 	}

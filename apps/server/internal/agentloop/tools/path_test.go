@@ -18,8 +18,8 @@ func TestWorkspaceSkillsRel(t *testing.T) {
 		{".autoai/skills/foo/SKILL.md", "", ".autoai/skills/foo/SKILL.md", true},
 		{"./.autoai/skills/foo", "", ".autoai/skills/foo", true},
 		{".autoai/skills", "", ".autoai/skills", true},
-		{"aidr/.autoai/skills/bar/SKILL.md", "", ".autoai/skills/bar/SKILL.md", true},
-		{"/home/autoai/aidr/.autoai/skills/x/SKILL.md", "", ".autoai/skills/x/SKILL.md", true},
+		{"demo-app/.autoai/skills/bar/SKILL.md", "", ".autoai/skills/bar/SKILL.md", true},
+		{"/home/autoai/demo-app/.autoai/skills/x/SKILL.md", "", ".autoai/skills/x/SKILL.md", true},
 		{"src/main.go", "", "", false},
 		{".autoai/bots/b1/MEMORY.md", "", "", false},
 		{".autoai/skills/foo/SKILL.md", "b1", ".autoai/bots/b1/skills/foo/SKILL.md", true},
@@ -37,7 +37,7 @@ func TestWorkspaceSkillsRel(t *testing.T) {
 
 func TestResolvePathPinsWorkspaceSkills(t *testing.T) {
 	t.Parallel()
-	cwd := filepath.Join(string(filepath.Separator), "home", "autoai", "aidr")
+	cwd := filepath.Join(string(filepath.Separator), "home", "autoai", "demo-app")
 	got, err := resolvePath(cwd, ".autoai/skills/ship/SKILL.md", "")
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +90,7 @@ func TestResolvePathPinsBotTree(t *testing.T) {
 func TestResolveReadPathPinsWorkspaceSkills(t *testing.T) {
 	t.Parallel()
 	tc := &Context{
-		CWD: filepath.Join(string(filepath.Separator), "home", "autoai", "aidr"),
+		CWD: filepath.Join(string(filepath.Separator), "home", "autoai", "demo-app"),
 		Env: map[string]string{kernel.KeyMemory: kernel.MemoryPath("/home/autoai", "b1")},
 	}
 	got, fail := resolveReadPath(tc, ".autoai/skills/a/SKILL.md")
