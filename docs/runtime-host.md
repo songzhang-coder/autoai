@@ -13,9 +13,9 @@ UI 在浏览器（`apps/web`）与 Flutter 客户端（`apps/mobile`，Android �
 | 路径 | 做法 |
 |---|---|
 | 平台内置 Linux（Ubuntu） | 镜像 `autoai/user-desktop`；新用户首次登录自动创建（`desktop.OnUserReady` → `SeedPlatformDesktop`）；也可「新建 Ubuntu 云桌面」→ `POST /api/runtime/terminals`（`provisionedBy=platform`）→ `linuxhost` 经 `DeskProvisioner` 在本机或物理机 Worker 上创建容器并绑定；之后只 start/stop，网关重启与空闲都保留；解绑才删除，解绑后用按钮再建。云桌**不挂宿主 docker.sock**，桌内 Docker 用 rootless DinD；Browser* 走 device WS CDP，不再映射宿主 CDP 口 |
-| 本机 | 终端抽屉「添加本机」→ 复制安装命令 → 本机终端粘贴 |
+| 本机 | 还没有助手时，在「新建助手」弹窗点「添加本机」；已有助手时，打开该助手的设置 →「插件设置」→「远控」→「添加环境」→「添加本机」→ 复制安装命令 → 本机终端粘贴 |
 | Android（App） | 安装 `apps/mobile` APK → 登录 → 设置开启远控（内嵌 runtime）。上线后只作远控调试机（rc2 画面），不能切成工作空间。聊天与 Web 共用助手 bot 主会话 |
-| SSH 主机 | 「添加 SSH 主机」→ 复制安装命令 → 在目标机自行执行（不代存 SSH 密钥）。Linux 安装会 `loginctl enable-linger`，SSH 断开后 runtime 仍常驻 |
+| SSH 主机 | 同样用「添加本机」→ 复制 Linux 安装命令 → 在目标机自行执行（不代存 SSH 密钥）。Linux 安装会 `loginctl enable-linger`，SSH 断开后 runtime 仍常驻 |
 
 工作环境模块（`desktop`）只认已上线的 client 设备；**不起容器**。内置容器由独立宿主包负责，经装配层在 Ensure 前拉起。
 

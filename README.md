@@ -22,7 +22,7 @@ set -a && source .env && set +a
 ./dist/server/agent-go
 ```
 
-默认监听 8765 端口并绑定全部网卡，本机打开 `http://127.0.0.1:8765/`；WebSocket `/ws`。只想监听本机回环时设 `WS_LISTEN=127.0.0.1`。未配置 `GITLAB_*` 时网关与工作台即可运行（无插件商店页签）。本机/远程执行面为无头 `autoai-runtime`（浏览器「终端」抽屉添加本机或 SSH）。
+默认监听 8765 端口并绑定全部网卡，本机打开 `http://127.0.0.1:8765/`；WebSocket `/ws`。只想监听本机回环时设 `WS_LISTEN=127.0.0.1`。未配置 `GITLAB_*` 时网关与工作台即可运行（无插件商店页签）。本机/远程执行面为无头 `autoai-runtime`（还没有助手时，在「新建助手」弹窗点「添加本机」；已有助手时，打开该助手的设置 →「插件设置」→「远控」→「添加环境」→「添加本机」；SSH 主机在目标机上执行同一条安装命令）。
 
 **登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时可用本地登录：网关首次启动完成迁移后，在库里写入一条登录态（不传 `token` 时接口默认用 `local-dev`），再设 `WS_LOCAL_LOGIN=1` 启动网关，浏览器打开 `http://127.0.0.1:8765/api/auth/local/login` 即可进入工作台：
 
@@ -172,7 +172,7 @@ WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server
 3. `bun install && bun run build:web && bun run build:server && bun run build:runtime`
 4. `set -a && source .env && set +a && ./dist/server/agent-go`
 5. 打开站点 → Google 登录 → 进工作台；`GET /api/auth/providers` 应含 `google`、无企业 SSO
-6. 「终端」抽屉添加本机 → 按安装命令跑 runtime → 设备上线
+6. 还没有助手时，在「新建助手」弹窗点「添加本机」；已有助手时，打开该助手的设置 →「插件设置」→「远控」→「添加环境」→「添加本机」→ 按安装命令跑 runtime → 设备上线
 
 ---
 

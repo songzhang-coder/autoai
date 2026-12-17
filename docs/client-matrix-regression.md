@@ -24,9 +24,9 @@ autoai-runtime（exec/fs/pty/rc/computer）
 | ID | 验证点 | 通过标准 |
 |---|---|---|
 | R0 | `bun run build:web` / `build:server` | 构建成功 |
-| R1 | 浏览器登录 → 终端抽屉有Linux 工作环境 | 可绑定、会话工具可用 |
+| R1 | 浏览器登录 → 工作环境列表（「新建助手」弹窗，或助手设置 →「插件设置」→「远控」）有 Linux 工作环境 | 可绑定、会话工具可用 |
 | R2 | 「添加本机」→ 复制命令 → 安装 runtime | 终端变在线，可绑定 |
-| R3 | 「添加 SSH 主机」→ 复制命令到目标机执行 | Linux 主机上线并可绑定 |
+| R3 | 「添加本机」→ 复制 Linux 命令到 SSH 目标机执行 | Linux 主机上线并可绑定 |
 | R4 | Linux 工作环境远控 | `/ws/rc` 可看可操作 |
 | R5 | 本机 macOS/Windows 远控（已装 runtime） | 上报 `rc2` 后远控可用 |
 | R6 | 插件动作 / PTY / 文件 | 绑本机或Linux 工作环境后跑通 |

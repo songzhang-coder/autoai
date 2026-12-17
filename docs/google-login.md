@@ -29,4 +29,4 @@ GOOGLE_REDIRECT_URL=https://autoai.example.com/api/auth/google/callback
 1. 重启网关加载环境变量
 2. `GET /api/auth/providers` → 含 `{"id":"google",…}`，无 `sso`
 3. 浏览器打开站点 → 点 Google → 选账号 → 回到工作台且会话有效
-4. （可选）「终端」添加本机 → 安装 runtime → 设备上线
+4. （可选）还没有助手时，在「新建助手」弹窗点「添加本机」；已有助手时，打开该助手的设置 →「插件设置」→「远控」→「添加环境」→「添加本机」→ 安装 runtime → 设备上线
