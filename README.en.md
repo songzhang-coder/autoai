@@ -47,6 +47,22 @@ WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server
 
 Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime` and copies it to `{WS_AGENTS_ROOT}/runtime-artifacts` (or `AUTOAI_RUNTIME_ARTIFACTS`) as `autoai-runtime-<os>-<arch>`. The "Add local machine" install command downloads the runtime from that directory, so run `bun run build:runtime` before using it; until then the download returns 404 and the install command stops and prints the reason from the gateway, for example `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`. Without Docker, a local machine running the runtime is the work environment to use. See [docs/runtime-host.md](docs/runtime-host.md).
 
+**Cloud desktop image (optional):** This repository does not publish the cloud desktop image, and there is no registry to pull it from. When the gateway creates an Ubuntu cloud desktop, it uses `autoai/user-desktop:latest` from the local Docker. Without that image, creation fails and suggests using "添加本机" (Add local machine). To use the Ubuntu cloud desktop, run this from the repository root on the amd64 Linux machine whose Docker the gateway uses:
+
+```bash
+bash scripts/build-user-desktop.sh --local
+```
+
+It uses the local Docker to compile `apps/runtime` inside an `ubuntu:22.04` container (Rust does not need to be installed on the host), then builds the image from `images/user-desktop/Dockerfile`. The image stays on that machine; the script does not push it. The remote build still works: `DEPLOY_HOST=deploy.example.com bash scripts/build-user-desktop.sh` builds over SSH on the remote machine.
+
+The Kylin V10 cloud desktop image `autoai/kylin-desktop:latest` is a separate optional path, and the files in this repository are not enough to build it on their own: you need a Kylin desktop edition ISO, from which the script imports the root filesystem. That build runs over SSH on the machine named by `DEPLOY_HOST`, which must have Docker:
+
+```bash
+DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-HWE-Release-20250430-X86_64.iso bash scripts/build-kylin-desktop.sh
+```
+
+The related files are in `images/kylin-desktop/`. If you do not build any cloud desktop image, use "添加本机" (Add local machine) to connect a machine that runs autoai-runtime; local and SSH runtimes work without it.
+
 ## Configuration notes
 
 | Variable | Purpose |
