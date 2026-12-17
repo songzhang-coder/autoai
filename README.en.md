@@ -59,7 +59,7 @@ Build the headless runtime (optional, for local or SSH execution hosts) with `bu
 | `WS_LOCAL_LOGIN` | `1` enables local token login for development |
 | `GOOGLE_CLIENT_*` / `SSO_OIDC_*` | Login providers, see [env.example](env.example) |
 
-- **Login:** the default acceptance path uses Google (`GOOGLE_CLIENT_*`, see [docs/google-login.md](docs/google-login.md)). Enterprise OIDC is optional ([docs/sso-oidc.md](docs/sso-oidc.md)). Without Google, you can use local login: after the gateway has started once and run its migrations, insert a login row (the endpoint uses `local-dev` when `token` is omitted), restart the gateway with `WS_LOCAL_LOGIN=1`, and open `http://127.0.0.1:8765/api/auth/local/login` in the browser:
+- **Login:** the default acceptance path uses Google (`GOOGLE_CLIENT_*`, see [docs/google-login.md](docs/google-login.md)). Enterprise OIDC is optional ([docs/sso-oidc.md](docs/sso-oidc.md)). Without Google, you can use local login: after the gateway has started once and run its migrations, insert a login row (the endpoint uses `local-dev` when `token` is omitted), restart the gateway with `WS_LOCAL_LOGIN=1`, and open `http://127.0.0.1:8765/`. The login page shows **本地登录（仅本机开发）** (local login, local development only); click it to enter the workbench. You can also open `http://127.0.0.1:8765/api/auth/local/login` directly:
 
 ```bash
 psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provider, expires_at) VALUES ('local-dev', 'local', 'local', NOW() + INTERVAL '30 days') ON CONFLICT (token) DO UPDATE SET expires_at = EXCLUDED.expires_at;"
