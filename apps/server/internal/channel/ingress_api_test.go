@@ -278,10 +278,26 @@ func TestListenRestarts(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go mod.keepListen(ctx, listenKey{user: "u", plugin: "p"}, listenWanted{action: "listen", session: "s1"})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		mod.keepListen(ctx, listenKey{user: "u", plugin: "p"}, listenWanted{action: "listen", session: "s1"})
+	}()
 	<-starts
 	<-starts
 	cancel()
+	// 等监听循环退出再恢复 listenRestartWait；否则 cleanup 的写入与循环里的读取构成数据竞争。
+	deadline := time.After(2 * time.Second)
+	for {
+		select {
+		case <-done:
+			return
+		case <-starts:
+			// 循环可能正卡在向 starts 发送，排空以免它看不到取消。
+		case <-deadline:
+			t.Fatal("keepListen did not return after cancel")
+		}
+	}
 }
 
 func TestKeepListenCancelWaitsForProcessExit(t *testing.T) {

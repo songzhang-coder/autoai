@@ -422,6 +422,29 @@ func TestSteerQueueFlushesWhenJobEnds(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+	// 队列清空时补发的那一轮仍在后台跑，会往 AgentsRoot 写工作区文件、往库里写状态；
+	// 不等它结束，TempDir 清理会因目录非空失败，或 goroutine 撞上已关闭的库。
+	waitSteerFlushSettled(t, m, sid)
+}
+
+// waitSteerFlushSettled 等到 Steer 泵退出且补发的 prompt 工人结束。
+func waitSteerFlushSettled(t *testing.T, m *Manager, sid string) {
+	t.Helper()
+	sid = NormalizeSessionID(sid)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		m.mu.RLock()
+		pumping := m.steerPumping[sid]
+		pending := len(m.pendingSteers[sid])
+		m.mu.RUnlock()
+		if !pumping && pending == 0 && !m.sessionHasActivePromptJob(sid) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("flushed steer prompt did not settle: pumping=%v pending=%d", pumping, pending)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func TestHandleSessionMessageWakeDoesNotSteer(t *testing.T) {
