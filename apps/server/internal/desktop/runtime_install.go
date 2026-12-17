@@ -634,7 +634,7 @@ UN
   fi
   echo "autoai-runtime: started"
 fi
-echo "autoai-runtime: installing done — check the terminals drawer in the browser"
+echo "autoai-runtime: installing done — the machine should now appear online in the work environment list in the browser"
 `, origin, wsURL, token)
 }
 
