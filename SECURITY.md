@@ -6,11 +6,11 @@
 
 ## 如何报告
 
-请通过本仓库托管平台的 **Private vulnerability reporting / Security Advisories** 提交报告（GitHub：仓库页 → Security → Advisories → Report a vulnerability）。
+本仓库目前未开通 GitHub 的 Private vulnerability reporting，请不要使用该入口提交报告。
 
-若平台未开通私密报告，请开一个 **不包含复现细节的** Issue，标题注明 `security`，维护者会给出私密跟进渠道。
+请改为开一个 Issue，标题注明 `security`，但**不要**在 Issue 中写入漏洞细节、复现步骤、利用方式或任何密钥。维护者会在该 Issue 中回复私密的跟进方式，届时再补充细节。
 
-报告时请尽量包含：
+通过私密渠道跟进时，请尽量包含：
 
 - 影响的组件（网关 / Web / runtime）
 - 复现步骤与环境
