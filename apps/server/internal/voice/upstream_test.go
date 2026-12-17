@@ -1,6 +1,11 @@
 package voice
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+)
 
 func TestRealtimeDialURLAppendsModel(t *testing.T) {
 	got, err := realtimeDialURL("wss://203.0.113.46:8091/v1/realtime", "qwen3-omni")
@@ -33,6 +38,64 @@ func TestRealtimeDialURLHTTPSToWSS(t *testing.T) {
 	}
 	if got != "wss://gpu.example/v1/realtime?model=m1" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestFormatUpstreamErrorDuplexBusy(t *testing.T) {
+	err := formatUpstreamError(map[string]any{
+		"code":    "resource_exhausted",
+		"message": "duplex_session_capacity_exhausted: limit=1",
+	})
+	if !errors.Is(err, ErrDuplexBusy) {
+		t.Fatal(err)
+	}
+}
+
+func TestRetryWhileDuplexBusyThenConnects(t *testing.T) {
+	n := 0
+	got, err := retryWhileDuplexBusy(context.Background(), time.Second, time.Millisecond, func() (int, error) {
+		n++
+		if n < 3 {
+			return 0, ErrDuplexBusy
+		}
+		return 7, nil
+	})
+	if err != nil || got != 7 || n != 3 {
+		t.Fatalf("got=%d n=%d err=%v", got, n, err)
+	}
+}
+
+func TestRetryWhileDuplexBusyGivesUp(t *testing.T) {
+	n := 0
+	_, err := retryWhileDuplexBusy(context.Background(), 20*time.Millisecond, time.Millisecond, func() (int, error) {
+		n++
+		return 0, ErrDuplexBusy
+	})
+	if !errors.Is(err, ErrDuplexBusy) || n < 2 {
+		t.Fatalf("n=%d err=%v", n, err)
+	}
+}
+
+func TestRetryWhileDuplexBusyStopsOnOtherError(t *testing.T) {
+	n := 0
+	_, err := retryWhileDuplexBusy(context.Background(), time.Second, time.Millisecond, func() (int, error) {
+		n++
+		return 0, errors.New("boom")
+	})
+	if n != 1 || err == nil || err.Error() != "boom" {
+		t.Fatalf("n=%d err=%v", n, err)
+	}
+}
+
+func TestRetryWhileDuplexBusyHonorsCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := retryWhileDuplexBusy(ctx, time.Second, time.Millisecond, func() (int, error) {
+		t.Fatal("dialled after cancel")
+		return 0, nil
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
 	}
 }
 

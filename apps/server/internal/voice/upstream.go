@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -57,15 +58,57 @@ type ImageSession interface {
 	DeleteItem(id string) error
 }
 
+// ErrDuplexBusy 是上游拒绝第二路通话。旧连接关掉后，名额要等它退出才空出来。
+var ErrDuplexBusy = errors.New("语音通道已被占用（上游仅允许 1 路通话），请先挂断其它通话后重试")
+
+const (
+	// 与快模式 realtimeDriver.dial 同一预算：挂断后按间隔重拨，直到名额放开。
+	duplexBusyBudget = 40 * time.Second
+	duplexBusyGap    = 500 * time.Millisecond
+)
+
 // OpenUpstream 按协议打开上游。realtime-sts / openai-realtime / xai-realtime 走 Realtime WS；
 // stt-tts 当前复用同一 Realtime 形态（端点自行解释），无 baseUrl 时失败。
+// 名额仍被上一路占用时，在 duplexBusyBudget 内按间隔重拨。
 func OpenUpstream(ctx context.Context, cfg Config, cb UpstreamCallbacks) (Upstream, error) {
 	protocol := strings.ToLower(strings.TrimSpace(cfg.Protocol))
 	switch protocol {
 	case "realtime-sts", "openai-realtime", "xai-realtime", "stt-tts", "":
-		return openRealtimeUpstream(ctx, cfg, cb)
+		return retryWhileDuplexBusy(ctx, duplexBusyBudget, duplexBusyGap, func() (Upstream, error) {
+			return openRealtimeUpstream(ctx, cfg, cb)
+		})
 	default:
 		return nil, fmt.Errorf("unsupported realtime protocol %q", cfg.Protocol)
+	}
+}
+
+// retryWhileDuplexBusy 在唯一 duplex 名额还被上一路占用时重拨。其它错误原样返回。
+func retryWhileDuplexBusy[T any](ctx context.Context, budget, gap time.Duration, dial func() (T, error)) (T, error) {
+	var zero T
+	deadline := time.Now().Add(budget)
+	announced := false
+	for {
+		if err := ctx.Err(); err != nil {
+			return zero, err
+		}
+		got, err := dial()
+		if err == nil || !errors.Is(err, ErrDuplexBusy) {
+			return got, err
+		}
+		if !announced {
+			announced = true
+			slog.Info("realtime duplex busy, waiting for the previous call to release")
+		}
+		if !time.Now().Before(deadline) {
+			return zero, err
+		}
+		timer := time.NewTimer(gap)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return zero, ctx.Err()
+		case <-timer.C:
+		}
 	}
 }
 
@@ -115,7 +158,7 @@ func openRealtimeUpstream(ctx context.Context, cfg Config, cb UpstreamCallbacks)
 
 	// 握手同步完成：先吃 session.created / capacity 错误，再 session.update，失败不占死连接。
 	if err := awaitRealtimeEvent(conn, 8*time.Second, "session.created"); err != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 		return nil, err
 	}
 
@@ -155,11 +198,11 @@ func openRealtimeUpstream(ctx context.Context, cfg Config, cb UpstreamCallbacks)
 	}
 	_ = conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	if err := conn.WriteJSON(map[string]any{"type": "session.update", "session": sess}); err != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 		return nil, fmt.Errorf("session.update: %w", err)
 	}
 	if err := awaitRealtimeEvent(conn, 8*time.Second, "session.updated"); err != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 		return nil, err
 	}
 	_ = conn.SetReadDeadline(time.Time{})
@@ -250,7 +293,7 @@ func formatUpstreamError(raw any) error {
 	low := strings.ToLower(text)
 	switch {
 	case strings.Contains(low, "capacity_exhausted"), strings.Contains(low, "resource_exhausted"):
-		return errors.New("语音通道已被占用（上游仅允许 1 路通话），请先挂断其它通话后重试")
+		return ErrDuplexBusy
 	case strings.Contains(low, "server_vad_unavailable"):
 		return errors.New("上游未就绪 server_vad（请安装 vllm-omni[server-vad] 并重启）")
 	default:
@@ -564,8 +607,21 @@ func (u *realtimeUpstream) Close() {
 	u.conn = nil
 	u.mu.Unlock()
 	if conn != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 	}
+}
+
+// closeRealtimeSocket 先发关闭帧再断开 TCP，让上游把这一路 duplex 名额放出来。
+func closeRealtimeSocket(conn *websocket.Conn) {
+	if conn == nil {
+		return
+	}
+	_ = conn.WriteControl(
+		websocket.CloseMessage,
+		websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""),
+		time.Now().Add(time.Second),
+	)
+	_ = conn.Close()
 }
 
 func (u *realtimeUpstream) writeJSON(v any) error {

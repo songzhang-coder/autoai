@@ -76,7 +76,7 @@ func (d *realtimeDriver) dialOnce() error {
 	d.sessionReady = false
 	d.instructions = ""
 	if err := d.awaitType(8*time.Second, "session.created"); err != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 		d.conn = nil
 		return fmt.Errorf("上游 Realtime 未就绪: %w", err)
 	}
@@ -85,12 +85,12 @@ func (d *realtimeDriver) dialOnce() error {
 		"model":      d.model,
 	}
 	if err := d.writeJSON(map[string]any{"type": "session.update", "session": sess}); err != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 		d.conn = nil
 		return err
 	}
 	if err := d.awaitType(8*time.Second, "session.updated"); err != nil {
-		_ = conn.Close()
+		closeRealtimeSocket(conn)
 		d.conn = nil
 		return err
 	}
@@ -110,9 +110,21 @@ func (d *realtimeDriver) dropConn() {
 	d.sessionReady = false
 	d.instructions = ""
 	if d.conn != nil {
-		_ = d.conn.Close()
+		closeRealtimeSocket(d.conn)
 		d.conn = nil
 	}
+}
+
+func closeRealtimeSocket(conn *websocket.Conn) {
+	if conn == nil {
+		return
+	}
+	_ = conn.WriteControl(
+		websocket.CloseMessage,
+		websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""),
+		time.Now().Add(time.Second),
+	)
+	_ = conn.Close()
 }
 
 // Reopen 丢掉已超时/断开的 WS，重新拨号，供同一轮再 Append。
@@ -132,7 +144,7 @@ func (d *realtimeDriver) ensureSession(turn AppendTurn) error {
 	}
 	if d.sessionReady && inst != d.instructions {
 		if d.conn != nil {
-			_ = d.conn.Close()
+			closeRealtimeSocket(d.conn)
 			d.conn = nil
 		}
 		d.sessionReady = false
