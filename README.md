@@ -34,7 +34,7 @@ psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provide
 
 **Cursor 基座：** Cursor CLI（`agent` / `cursor-agent`）需本机自行安装；未安装时仍可走 openai/anthropic 等 AgentLoop，仅 `cursor` 协议会话不可用。本仓库不附带 Cursor 二进制。详见 [docs/cursor-acp.md](docs/cursor-acp.md)。
 
-**执行面：** 无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。
+**执行面：** 用 `bun run build:runtime` 构建无头 runtime（可选，用于本机或 SSH 执行主机）。它生成 `apps/runtime/target/release/autoai-runtime`，并复制到 `{WS_AGENTS_ROOT}/runtime-artifacts`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名为 `autoai-runtime-<os>-<arch>`。「添加本机」的安装命令从这个目录下载 runtime，所以使用前先运行 `bun run build:runtime`；在此之前下载返回 404，安装命令会停在 `curl: (22) The requested URL returned error: 404`。没有 Docker 时，运行 runtime 的本机就是可用的工作环境。无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。
 
 变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)。
 
