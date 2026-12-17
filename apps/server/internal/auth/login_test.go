@@ -224,3 +224,33 @@ func TestFinishBrowserLoginWebContinuesToWork(t *testing.T) {
 		t.Fatal("web login should not open desktop scheme")
 	}
 }
+
+func TestProvidersListsLocalLoginWhenEnabled(t *testing.T) {
+	t.Setenv("SSO_OIDC_CLIENT_ID", "")
+	t.Setenv("SSO_OIDC_ISSUER", "")
+	t.Setenv("GOOGLE_CLIENT_ID", "")
+	t.Setenv("GOOGLE_CLIENT_SECRET", "")
+	m := NewModule()
+	m.ctx = &app.AppContext{}
+	mux := http.NewServeMux()
+	if err := m.RegisterRoutes(mux); err != nil {
+		t.Fatal(err)
+	}
+	get := func() string {
+		req := httptest.NewRequest(http.MethodGet, "/api/auth/providers", nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("providers status %d", rec.Code)
+		}
+		return rec.Body.String()
+	}
+	t.Setenv("WS_LOCAL_LOGIN", "")
+	if body := get(); strings.Contains(body, `"local"`) {
+		t.Fatalf("local login listed while disabled: %s", body)
+	}
+	t.Setenv("WS_LOCAL_LOGIN", "1")
+	if body := get(); !strings.Contains(body, `"local"`) {
+		t.Fatalf("local login missing while WS_LOCAL_LOGIN=1: %s", body)
+	}
+}

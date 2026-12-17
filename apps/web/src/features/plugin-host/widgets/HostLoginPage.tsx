@@ -7,6 +7,7 @@ import {
   openDesktopApp,
   type AuthProviderId,
 } from '@/shared/auth'
+import { readLoginRedirectParam } from '@/shared/loginRedirect'
 import { isNativeHost, postNative } from '../native'
 import { DesktopWindowControls } from '@/features/desktop-chrome/DesktopWindowControls'
 import type { HostChatState } from './HostChat'
@@ -61,6 +62,7 @@ export function HostLoginPage({
     googleEnabledProp ?? (providers?.includes('google') ?? false)
   const ssoEnabled =
     ssoEnabledProp ?? (providers?.includes('sso') ?? false)
+  const localEnabled = providers?.includes('local') ?? false
   const heading = title || PRODUCT_NAME
   const shownError = String(error || offlineHint).trim()
   const desc =
@@ -81,7 +83,15 @@ export function HostLoginPage({
   const loginHint =
     loginMethods.length > 0
       ? `使用 ${loginMethods.join(' 或 ')} 账号登录`
-      : '当前未配置可用的登录方式'
+      : localEnabled
+        ? '已开启本机开发登录（WS_LOCAL_LOGIN=1）'
+        : '当前未配置可用的登录方式'
+  const localLoginHref = (() => {
+    const redirect = typeof window === 'undefined' ? '' : readLoginRedirectParam()
+    return redirect
+      ? `/api/auth/local/login?redirect=${encodeURIComponent(redirect)}`
+      : '/api/auth/local/login'
+  })()
 
   return (
     <div className="host-login-page">
@@ -133,6 +143,18 @@ export function HostLoginPage({
                 企业 SSO 登录
               </Button>
             ) : null}
+            {!nativeHost && localEnabled ? (
+              <a
+                className={
+                  ssoEnabled || googleEnabled
+                    ? 'host-login-secondary'
+                    : 'host-login-primary'
+                }
+                href={localLoginHref}
+              >
+                本地登录（仅本机开发）
+              </a>
+            ) : null}
             {!nativeHost && googleEnabled ? (
               <Button
                 variant={ssoEnabled ? 'default' : 'ink'}
@@ -158,7 +180,7 @@ export function HostLoginPage({
                 ? `将打开浏览器，使用 ${loginMethods.join(' 或 ')} 账号登录`
                 : '将打开浏览器完成登录'}
           </p>
-        ) : loginMethods.length === 0 ? (
+        ) : loginMethods.length === 0 || localEnabled ? (
           <p className="host-login-hint">{loginHint}</p>
         ) : null}
       </div>

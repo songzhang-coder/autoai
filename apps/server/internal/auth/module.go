@@ -110,6 +110,10 @@ func (m *Module) handleProviders(w http.ResponseWriter, r *http.Request) {
 	if googleConfigured() {
 		providers = append(providers, map[string]any{"id": ProviderGoogle, "label": "Google 账号"})
 	}
+	// 本机开发登录：WS_LOCAL_LOGIN=1 时登录页给出 /api/auth/local/login 入口。
+	if strings.TrimSpace(os.Getenv("WS_LOCAL_LOGIN")) == "1" {
+		providers = append(providers, map[string]any{"id": "local", "label": "本地登录"})
+	}
 	httpx.Success(w, map[string]any{"providers": providers})
 }
 

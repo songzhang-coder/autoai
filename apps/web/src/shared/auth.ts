@@ -27,7 +27,7 @@ export async function hydrateAuthUser(): Promise<AuthUser | null> {
   return null
 }
 
-export type AuthProviderId = 'sso' | 'google'
+export type AuthProviderId = 'sso' | 'google' | 'local'
 
 /** 已配置的登录方式。 */
 export async function fetchAuthProviders(): Promise<AuthProviderId[]> {
@@ -37,7 +37,7 @@ export async function fetchAuthProviders(): Promise<AuthProviderId[]> {
     const list = Array.isArray(data?.providers) ? data.providers : []
     const out: AuthProviderId[] = []
     for (const item of list) {
-      if (item?.id === 'sso' || item?.id === 'google') out.push(item.id)
+      if (item?.id === 'sso' || item?.id === 'google' || item?.id === 'local') out.push(item.id)
     }
     return out
   } catch {
