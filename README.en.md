@@ -39,7 +39,10 @@ set -a && source .env && set +a
 By default the server listens on `http://127.0.0.1:8765/`, with the WebSocket endpoint at `/ws`. To run from source instead of the binary:
 
 ```bash
-go -C apps/server run ./cmd/agent
+# Run this from the repository root. `go -C` changes the working directory to apps/server,
+# so turn the relative paths from env.example into absolute ones; otherwise WS_STATIC_DIR=./dist/web
+# resolves to apps/server/dist/web and the gateway fails to start.
+WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server run ./cmd/agent
 ```
 
 Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime`. See [docs/runtime-host.md](docs/runtime-host.md).

@@ -132,8 +132,9 @@ bun install
 # Go 网关二进制
 ./dist/server/agent-go
 
-# 或源码直接跑
-go -C apps/server run ./cmd/agent
+# 或源码直接跑（仍在仓库根目录执行）。go -C 会把工作目录切到 apps/server，
+# 所以把 env.example 里的相对路径改成绝对路径，否则 WS_STATIC_DIR=./dist/web 会指向 apps/server/dist/web 而启动失败
+WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server run ./cmd/agent
 ```
 
 ### 常用环境变量
