@@ -65,7 +65,7 @@ func TestEnsureSessionOverrideEnvAllowsAgentNameEvents(t *testing.T) {
 	s := NewFromDB(testdb.OpenDB(t))
 
 	const agent = "demo-agent"
-	const sessionID = "5e33d6c6-bf0a-4147-a346-30b302921a6e"
+	sessionID := "5e33d6c6-bf0a-4147-a346-" + strconv.FormatInt(time.Now().UnixNano(), 16)
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 
 	if err := s.EnsureSessionOverrideEnv(ctx, agent, sessionID); err != nil {
@@ -74,7 +74,7 @@ func TestEnsureSessionOverrideEnvAllowsAgentNameEvents(t *testing.T) {
 
 	payload := `{"agent_name":"demo","session_id":"` + sessionID + `","type":"conversation.delta"}`
 	if err := s.Exec(ctx, `INSERT INTO session_events (id, session_id, event_type, payload_json, created_at)
-		VALUES ($1, $2, $3, $4, $5)`, "evt-demo-1", sessionID, "conversation.delta", payload, now); err != nil {
+		VALUES ($1, $2, $3, $4, $5)`, "evt-demo-"+strconv.FormatInt(time.Now().UnixNano(), 36), sessionID, "conversation.delta", payload, now); err != nil {
 		t.Fatal(err)
 	}
 
@@ -176,18 +176,20 @@ func TestLatestChatWorkspaceDeviceSkipsDocker(t *testing.T) {
 	ctx := context.Background()
 	s := NewFromDB(testdb.OpenDB(t))
 	user := "inherit-skip-docker"
-	if err := s.EnsureSessionOverrideEnv(ctx, user, "sess-docker"); err != nil {
+	sessionDocker := "sess-docker-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	sessionLive := "sess-live-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	if err := s.EnsureSessionOverrideEnv(ctx, user, sessionDocker); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UpsertSessionOverrideEnv(ctx, user, "sess-docker", map[string]string{
+	if err := s.UpsertSessionOverrideEnv(ctx, user, sessionDocker, map[string]string{
 		"WS_WORKSPACE_DEVICE": "docker",
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.EnsureSessionOverrideEnv(ctx, user, "sess-live"); err != nil {
+	if err := s.EnsureSessionOverrideEnv(ctx, user, sessionLive); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UpsertSessionOverrideEnv(ctx, user, "sess-live", map[string]string{
+	if err := s.UpsertSessionOverrideEnv(ctx, user, sessionLive, map[string]string{
 		"WS_WORKSPACE_DEVICE":       "rt-1111222233334444",
 		"WS_WORKSPACE_DEVICE_LABEL": "Linux",
 	}); err != nil {
@@ -197,14 +199,14 @@ func TestLatestChatWorkspaceDeviceSkipsDocker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.BindBotSession(ctx, user, botDocker.ID, "sess-docker"); err != nil {
+	if _, err := s.BindBotSession(ctx, user, botDocker.ID, sessionDocker); err != nil {
 		t.Fatal(err)
 	}
 	botLive, err := s.InsertBot(ctx, user, "live助手")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.BindBotSession(ctx, user, botLive.ID, "sess-live"); err != nil {
+	if _, err := s.BindBotSession(ctx, user, botLive.ID, sessionLive); err != nil {
 		t.Fatal(err)
 	}
 	device, label, err := s.LatestChatWorkspaceDevice(ctx, user)

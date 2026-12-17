@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"strconv"
 	"testing"
+	"time"
 
 	"autoai/agent/internal/testdb"
 )
@@ -10,7 +12,7 @@ import (
 func TestInheritLegacyPluginsCopiesUserRowsOntoFirstBot(t *testing.T) {
 	s := NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
-	user := "inherit-legacy"
+	user := "inherit-legacy-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	files := map[string][]byte{".codex-plugin/plugin.json": []byte(`{"name":"demo"}`)}
 	if err := s.PutUserPlugin(ctx, user, UserPlugin{Name: "demo", Version: "1.2.0", Commit: "abc", AutoUpdate: true, Files: files}); err != nil {
 		t.Fatal(err)

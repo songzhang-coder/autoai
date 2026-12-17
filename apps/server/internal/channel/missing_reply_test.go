@@ -35,7 +35,7 @@ func TestSealOrphanACPToolsClearsActiveAndMarksError(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
 	user := "orphan-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-	sid := "sess-orphan"
+	sid := "sess-orphan" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestSpeakMissingReplyForAssistantUserTurn(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
 	user := "miss-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-	sid := "sess-miss"
+	sid := "sess-miss" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestSpeakMissingReplySkipsWhenAlreadyRepliedOrWake(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
 	user := "skip-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-	sid := "sess-skip"
+	sid := "sess-skip" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestSpeakMissingReplySurvivesTurnStreamResetAfterReply(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
 	user := "reset-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-	sid := "sess-reset-reply"
+	sid := "sess-reset-reply" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}

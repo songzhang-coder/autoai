@@ -32,12 +32,13 @@ func TestBuildRuntimeSpec(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	user := "kernel-runtime-" + t.Name()
 	ctx := context.Background()
-	if err := st.PatchUserEnv(ctx, user, map[string]any{"SVC_TOKEN": "t-1", "SVC_HOST": "h-1"}); err != nil {
+	botID := "bot-" + user
+	if err := st.PatchBotEnv(ctx, user, botID, map[string]any{"SVC_TOKEN": "t-1", "SVC_HOST": "h-1"}); err != nil {
 		t.Fatal(err)
 	}
 	k := New(st, st, testTerminals, config.Model{Protocol: "openai", BaseURL: "https://d.test/", Model: "d-1", APIKey: "dk"})
 	svc := runtimePlugin(t)
-	b := Bundle{User: user, Terminal: Terminal{ID: "win-01", OS: "windows", Workspace: `C:\ws`}, Plugins: []Plugin{svc}}
+	b := Bundle{User: user, BotID: botID, Terminal: Terminal{ID: "win-01", OS: "windows", Workspace: `C:\ws`}, Plugins: []Plugin{svc}}
 	spec, err := k.BuildRuntimeSpec(ctx, b, map[string]string{"SVC_PICK": "a", KeyModelAPIKey: "leak"}, map[string]string{"AUTOAI_HTTP_ORIGIN": "http://gw"})
 	if err != nil {
 		t.Fatal(err)

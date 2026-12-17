@@ -1,6 +1,8 @@
 package runtimepkg
 
 import (
+	"autoai/agent/internal/agentloop/plugins"
+	"autoai/agent/internal/plugingit"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -27,7 +29,8 @@ func newTerminalEventModule(t *testing.T, st *store.Store, user string, online .
 		desk:   desktoptest.NewLocalDesktop(user, workspaceRoot(user)),
 		online: online,
 	}
-	m := newTestModule(stub)
+	// 与 cmd/agent 一样把 store 交给插件 git 服务；rows 为空时 TerminalReady 对齐插件会空指针。
+	m := NewModule(stub, plugingit.New(st, "", "", "", nil), nil)
 	if err := m.Init(&app.AppContext{
 		Store: st, Config: config.Config{AgentsRoot: testAgentsRoot, HTTPOrigin: "http://gw.test"},
 	}); err != nil {
@@ -250,7 +253,7 @@ func TestTerminalEventsSerialized(t *testing.T) {
 		m.dispatchTerminalEvent(user, user, "rt-queue000000001", kernel.EventTerminalReady, input, "")
 	}
 
-	logPath := filepath.Join(workspaceRoot(user), "autoai-plugins", "termqueue", "runs.log")
+	logPath := filepath.Join(workspaceRoot(user), plugins.PluginCloneDir(user, "termqueue"), "runs.log")
 	deadline := time.Now().Add(15 * time.Second)
 	var lines []string
 	for time.Now().Before(deadline) {

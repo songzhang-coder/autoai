@@ -2,6 +2,7 @@ package channel
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
@@ -23,7 +24,7 @@ func TestBotEternalEligibleSkipsFastMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sid := "sess-elig"
+	sid := "sess-elig" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +51,7 @@ func TestBotEternalEligibleSkipsCursor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sid := "sess-cursor"
+	sid := "sess-cursor" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +114,7 @@ func TestDeliverBotServeSteersWhenBusy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sid := "sess-steer"
+	sid := "sess-steer" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +161,7 @@ func TestNoteUserSpokeUsesCachedBundle(t *testing.T) {
 	m := NewManager(st, config.Config{})
 	// 缓存未命中会 ResolveSession；store 为空时会崩。命中缓存则直接返回。
 	m.kernel = kernel.New(nil, nil, nil, config.Model{})
-	sid := "s-cached-bundle"
+	sid := "s-cached-bundle" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	bs := &botServer{sessionID: sid, userID: "u"}
 	bs.bundle.Store(botBundleSlot{})
 	m.mu.Lock()
@@ -186,7 +187,7 @@ func TestBotNextPark(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sid := "sess-wake"
+	sid := "sess-wake" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}

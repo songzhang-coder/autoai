@@ -15,8 +15,8 @@ import (
 	"autoai/agent/internal/testdb"
 )
 
-func managerWithBots(st *store.Store) *Manager {
-	m := NewManager(st, config.Config{})
+func managerWithBots(t *testing.T, st *store.Store) *Manager {
+	m := NewManager(st, config.Config{AgentsRoot: t.TempDir()})
 	life := bots.NewModule()
 	if err := life.Init(&app.AppContext{Store: st, Runtime: m}); err != nil {
 		panic(err)
@@ -29,13 +29,14 @@ func TestSessionOpsCreateFromAssistantTagsBot(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
 	user := "ops-bot-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	localDev := "rt-10ca1de71ce00002"
 	mainID := "main-" + user
 	if err := st.EnsureSessionOverrideEnv(ctx, user, mainID); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.UpsertSessionOverrideEnv(ctx, user, mainID, map[string]string{
 		kernel.KeyCWD:                "bot-main",
-		kernel.KeyTerminal:           "dev-1",
+		kernel.KeyTerminal:           localDev,
 		kernel.KeyTerminalLabel:      "Dev",
 		kernel.KeyModel:              "m-1",
 		kernel.KeyModelProtocol:      "openai",
@@ -54,7 +55,8 @@ func TestSessionOpsCreateFromAssistantTagsBot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m := managerWithBots(st)
+	m := managerWithBots(t, st)
+	claimClientTerminal(t, m.DesktopManager(), user, localDev, "Dev", "linux", t.TempDir())
 	ops := m.sessionOps(mainID)
 	created, err := ops.Create(ctx, user, tools.SessionCreateParams{})
 	if err != nil {
@@ -73,7 +75,7 @@ func TestSessionOpsCreateFromAssistantTagsBot(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		kernel.KeyCWD:           "bot-main",
-		kernel.KeyTerminal:      "dev-1",
+		kernel.KeyTerminal:      localDev,
 		kernel.KeyTerminalLabel: "Dev",
 		kernel.KeyModel:         "m-1",
 		kernel.KeyModelProtocol: "openai",
@@ -121,7 +123,8 @@ func TestSessionOpsListFromLongTaskIncludesAssistant(t *testing.T) {
 	if _, err := st.BindBotSession(ctx, user, bot.ID, mainID); err != nil {
 		t.Fatal(err)
 	}
-	m := managerWithBots(st)
+	m := managerWithBots(t, st)
+	useLocalTerminal(t, st, m.DesktopManager(), user, mainID)
 	created, err := m.sessionOps(mainID).Create(ctx, user, tools.SessionCreateParams{})
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +201,8 @@ func TestSessionOpsCreateRoundRobinsSubtaskModels(t *testing.T) {
 	if _, err := st.BindBotSession(ctx, user, bot.ID, mainID); err != nil {
 		t.Fatal(err)
 	}
-	m := managerWithBots(st)
+	m := managerWithBots(t, st)
+	useLocalTerminal(t, st, m.DesktopManager(), user, mainID)
 	ops := m.sessionOps(mainID)
 	first, err := ops.Create(ctx, user, tools.SessionCreateParams{})
 	if err != nil {
@@ -241,7 +245,18 @@ func TestSessionOpsCreateFromOrdinaryKeepsEmptyBot(t *testing.T) {
 	if err := st.EnsureSessionOverrideEnv(ctx, user, chatID); err != nil {
 		t.Fatal(err)
 	}
-	m := NewManager(st, config.Config{})
+	m := NewManager(st, config.Config{AgentsRoot: t.TempDir()})
+	useLocalTerminal(t, st, m.DesktopManager(), user, chatID)
+	// 新会话继承的是用户助手主会话上的工作环境；另建一个绑在本机终端上的助手主会话，避免退回需要 docker 的云桌面。
+	heritBot, err := st.InsertBot(ctx, user, "助手")
+	if err != nil {
+		t.Fatal(err)
+	}
+	heritID := "inherit-" + user
+	useLocalTerminal(t, st, m.DesktopManager(), user, heritID)
+	if _, err := st.BindBotSession(ctx, user, heritBot.ID, heritID); err != nil {
+		t.Fatal(err)
+	}
 	ops := m.sessionOps(chatID)
 	created, err := ops.Create(ctx, user, tools.SessionCreateParams{})
 	if err != nil {
@@ -287,7 +302,7 @@ func TestPlatformEnvSetsMemoryForBotSession(t *testing.T) {
 	if _, err := st.BindBotSession(ctx, user, bot.ID, mainID); err != nil {
 		t.Fatal(err)
 	}
-	m := NewManager(st, config.Config{})
+	m := NewManager(st, config.Config{AgentsRoot: t.TempDir()})
 	root := "/home/dev"
 	env := m.platformEnv(user, mainID, root)
 	want := kernel.MemoryPath(root, bot.ID)

@@ -147,14 +147,26 @@ func TestBotLifeClaimAndArchive(t *testing.T) {
 		t.Fatalf("pause=%+v err=%v", paused, err)
 	}
 	dueNow := time.Now().UTC().Format(time.RFC3339Nano)
+	// ListDueBots 面向调度器，列出所有用户到期的助手；共享测试库里其它用例留下的助手也会出现，
+	// 所以只看本用例的助手。
+	mine := func(rows []Bot) []Bot {
+		out := []Bot{}
+		for _, b := range rows {
+			if b.ID == bot.ID {
+				out = append(out, b)
+			}
+		}
+		return out
+	}
 	listed, err := s.ListDueBots(ctx, dueNow)
-	if err != nil || len(listed) != 0 {
+	if err != nil || len(mine(listed)) != 0 {
 		t.Fatalf("paused list=%+v err=%v", listed, err)
 	}
 	if _, err := s.SetBotStatus(ctx, user, bot.ID, BotStatusRunning); err != nil {
 		t.Fatal(err)
 	}
 	listed, err = s.ListDueBots(ctx, dueNow)
+	listed = mine(listed)
 	if err != nil || len(listed) != 1 || listed[0].ID != bot.ID || !strings.Contains(BotWakeFocus(listed[0].WakeText), "早报") {
 		t.Fatalf("list=%+v err=%v", listed, err)
 	}

@@ -38,11 +38,15 @@ func manifestFiles(name, autoaiExtra string) plugins.Files {
 	return plugins.Files{plugins.ManifestRelPath: []byte(`{"name":"` + name + `","version":"1.0.0","autoai":{"apiVersion":"3"` + autoaiExtra + `}}`)}
 }
 
-const testBot = "bot-test"
+// testBot 每个用例一个 bot id：bot_env / bot_plugins 以 (bot_id, …) 为主键，
+// 共享测试库里多个用户复用同一个 bot id 会互相覆盖。
+func testBotID(t *testing.T) string {
+	return "bot-" + strings.ReplaceAll(t.Name(), "/", "-")
+}
 
-func putPlugin(t *testing.T, st *store.Store, user, name, commit string, files plugins.Files) {
+func putPlugin(t *testing.T, st *store.Store, user, botID, name, commit string, files plugins.Files) {
 	t.Helper()
-	if err := st.PutBotPlugin(context.Background(), user, testBot, store.UserPlugin{Name: name, Version: "1.0.0", Commit: commit, Files: files}); err != nil {
+	if err := st.PutBotPlugin(context.Background(), user, botID, store.UserPlugin{Name: name, Version: "1.0.0", Commit: commit, Files: files}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -64,14 +68,15 @@ func errorFor(b Bundle, plugin string) string {
 
 func TestResolveReadsInstalledRowsAndReportsErrors(t *testing.T) {
 	k, st := resolveKernel(t)
+	testBot := testBotID(t)
 	user := "kernel-resolve-" + t.Name()
-	putPlugin(t, st, user, "alpha", commitA, manifestFiles("alpha", ""))
-	putPlugin(t, st, user, "beta", commitB, manifestFiles("beta", ""))
-	putPlugin(t, st, user, "renamed", commitA, manifestFiles("other", ""))
+	putPlugin(t, st, user, testBot, "alpha", commitA, manifestFiles("alpha", ""))
+	putPlugin(t, st, user, testBot, "beta", commitB, manifestFiles("beta", ""))
+	putPlugin(t, st, user, testBot, "renamed", commitA, manifestFiles("other", ""))
 	badUI := manifestFiles("badui", "")
 	badUI[plugins.UIRelPath] = []byte(`{"apiVersion":"3","unknownKey":true}`)
-	putPlugin(t, st, user, "badui", commitA, badUI)
-	putPlugin(t, st, user, "winonly", commitA, manifestFiles("winonly", `,"platforms":["windows"]`))
+	putPlugin(t, st, user, testBot, "badui", commitA, badUI)
+	putPlugin(t, st, user, testBot, "winonly", commitA, manifestFiles("winonly", `,"platforms":["windows"]`))
 
 	b, err := k.Resolve(context.Background(), user, testBot, "term-linux")
 	if err != nil {
@@ -97,19 +102,20 @@ func TestResolveReadsInstalledRowsAndReportsErrors(t *testing.T) {
 	if p, err := b.Find("alpha"); err != nil || p.Commit != commitA {
 		t.Fatalf("Find alpha=%+v err=%v", p, err)
 	}
-	if got := b.Terminal.Path(b.Plugins[0].Dir()); got != "/home/autoai/autoai-plugins/alpha" {
+	if got := b.Terminal.Path(b.Plugins[0].Dir()); got != "/home/autoai/autoai-plugins/"+testBot+"/alpha" {
 		t.Fatalf("plugin path=%s", got)
 	}
 }
 
 func TestResolveReportsCorruptFilesWithoutBlockingOthers(t *testing.T) {
 	k, st := resolveKernel(t)
+	testBot := testBotID(t)
 	user := "kernel-resolve-" + t.Name()
-	putPlugin(t, st, user, "alpha", commitA, manifestFiles("alpha", ""))
-	putPlugin(t, st, user, "broken", commitB, manifestFiles("broken", ""))
+	putPlugin(t, st, user, testBot, "alpha", commitA, manifestFiles("alpha", ""))
+	putPlugin(t, st, user, testBot, "broken", commitB, manifestFiles("broken", ""))
 	if err := st.Exec(context.Background(),
-		`UPDATE user_plugins SET files = $1::jsonb WHERE owner_user_id = $2 AND name = $3`,
-		`{"ui.json": {"nested": true}}`, user, "broken"); err != nil {
+		`UPDATE bot_plugins SET files = $1::jsonb WHERE owner_user_id = $2 AND bot_id = $3 AND name = $4`,
+		`{"ui.json": {"nested": true}}`, user, testBot, "broken"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -128,8 +134,9 @@ func TestResolveReportsCorruptFilesWithoutBlockingOthers(t *testing.T) {
 
 func TestResolveBundleIDFollowsCommit(t *testing.T) {
 	k, st := resolveKernel(t)
+	testBot := testBotID(t)
 	user := "kernel-resolve-" + t.Name()
-	putPlugin(t, st, user, "demo", commitA, manifestFiles("demo", ""))
+	putPlugin(t, st, user, testBot, "demo", commitA, manifestFiles("demo", ""))
 
 	first, err := k.Resolve(context.Background(), user, testBot, "term-linux")
 	if err != nil {
@@ -142,7 +149,7 @@ func TestResolveBundleIDFollowsCommit(t *testing.T) {
 	if first.ID != again.ID {
 		t.Fatalf("same commits must give same id: %s vs %s", first.ID, again.ID)
 	}
-	putPlugin(t, st, user, "demo", commitB, manifestFiles("demo", ""))
+	putPlugin(t, st, user, testBot, "demo", commitB, manifestFiles("demo", ""))
 	updated, err := k.Resolve(context.Background(), user, testBot, "term-linux")
 	if err != nil {
 		t.Fatal(err)
@@ -154,9 +161,10 @@ func TestResolveBundleIDFollowsCommit(t *testing.T) {
 
 func TestResolveClientTerminalUsesItsPlace(t *testing.T) {
 	k, st := resolveKernel(t)
+	testBot := testBotID(t)
 	user := "kernel-resolve-" + t.Name()
-	putPlugin(t, st, user, "both", commitA, manifestFiles("both", `,"platforms":["windows","linux"]`))
-	putPlugin(t, st, user, "linuxonly", commitB, manifestFiles("linuxonly", `,"platforms":["linux"]`))
+	putPlugin(t, st, user, testBot, "both", commitA, manifestFiles("both", `,"platforms":["windows","linux"]`))
+	putPlugin(t, st, user, testBot, "linuxonly", commitB, manifestFiles("linuxonly", `,"platforms":["linux"]`))
 
 	b, err := k.Resolve(context.Background(), user, testBot, "win-01")
 	if err != nil {
@@ -177,6 +185,7 @@ func TestResolveClientTerminalUsesItsPlace(t *testing.T) {
 }
 
 func TestResolveUnknownTerminalFails(t *testing.T) {
+	testBot := testBotID(t)
 	k := New(nil, nil, testTerminals, config.Model{})
 	if _, err := k.Resolve(context.Background(), "dave", testBot, "mac-01"); err == nil {
 		t.Fatal("unknown terminal must fail resolution")
@@ -184,6 +193,7 @@ func TestResolveUnknownTerminalFails(t *testing.T) {
 }
 
 func TestResolveRequiresUserAndTerminal(t *testing.T) {
+	testBot := testBotID(t)
 	k := New(nil, nil, testTerminals, config.Model{})
 	for _, c := range [][2]string{{"", ""}, {"erin", ""}} {
 		if _, err := k.Resolve(context.Background(), c[0], testBot, c[1]); err == nil {

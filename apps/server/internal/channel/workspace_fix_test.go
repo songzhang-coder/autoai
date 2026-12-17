@@ -18,13 +18,8 @@ func TestResolveSessionWorkspaceKeepsLocalTerminal(t *testing.T) {
 	desk := m.DesktopManager()
 
 	user := "u-keep-local"
-	id := "rt-localdevice000001"
-	if err := desk.RememberClientTerminal(desktop.DeviceInfo{
-		DeviceID: id, UserID: user, Hostname: "mbp", OS: "darwin",
-		WorkspaceRoot: filepath.Join(root, "ws"),
-	}); err != nil {
-		t.Fatal(err)
-	}
+	id := "rt-10ca1de71ce00001"
+	claimClientTerminal(t, desk, user, id, "mbp", "darwin", filepath.Join(root, "ws"))
 	got, err := m.resolveSessionWorkspaceDevice(context.Background(), user, id)
 	if err != nil {
 		t.Fatal(err)

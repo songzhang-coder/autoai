@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -45,7 +46,7 @@ func TestIngressHTTP(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
 	user := "ingress-alice"
-	sid := "ingress-alice-session"
+	sid := "ingress-alice-session-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := st.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +144,8 @@ func TestIngressHTTP(t *testing.T) {
 func TestIngressUsesLatestAssistant(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
-	user := "ingress-latest"
+	user := "ingress-latest-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	oldSID, newSID := "sess-old-"+user, "sess-new-"+user
 	rt := &ingressRuntime{}
 	k := kernel.New(st, st, nil, config.Model{})
 	mod := NewIngressModule(k)
@@ -175,8 +177,8 @@ func TestIngressUsesLatestAssistant(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, pair := range []struct{ botID, sid string }{
-		{older.ID, "sess-old"},
-		{newer.ID, "sess-new"},
+		{older.ID, oldSID},
+		{newer.ID, newSID},
 	} {
 		if err := st.EnsureSessionOverrideEnv(ctx, user, pair.sid); err != nil {
 			t.Fatal(err)
@@ -192,7 +194,7 @@ func TestIngressUsesLatestAssistant(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
 	}
-	if len(rt.prompts) != 1 || rt.prompts[0].SessionID != "sess-new" {
+	if len(rt.prompts) != 1 || rt.prompts[0].SessionID != newSID {
 		t.Fatalf("prompts=%+v", rt.prompts)
 	}
 }
@@ -200,7 +202,8 @@ func TestIngressUsesLatestAssistant(t *testing.T) {
 func TestIngressUsesSelectedAssistant(t *testing.T) {
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
-	user := "ingress-pick"
+	user := "ingress-pick-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	oldSID, newSID := "sess-old-"+user, "sess-new-"+user
 	rt := &ingressRuntime{}
 	k := kernel.New(st, st, nil, config.Model{})
 	mod := NewIngressModule(k)
@@ -217,8 +220,8 @@ func TestIngressUsesSelectedAssistant(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, pair := range []struct{ botID, sid string }{
-		{older.ID, "sess-old"},
-		{newer.ID, "sess-new"},
+		{older.ID, oldSID},
+		{newer.ID, newSID},
 	} {
 		if err := st.EnsureSessionOverrideEnv(ctx, user, pair.sid); err != nil {
 			t.Fatal(err)
@@ -231,15 +234,15 @@ func TestIngressUsesSelectedAssistant(t *testing.T) {
 		t.Fatal(err)
 	}
 	sid, err := mod.botSession(ctx, user, older.ID)
-	if err != nil || sid != "sess-old" {
+	if err != nil || sid != oldSID {
 		t.Fatalf("selected=%q err=%v", sid, err)
 	}
 	sid, err = mod.botSession(ctx, user, "")
-	if err != nil || sid != "sess-new" {
+	if err != nil || sid != newSID {
 		t.Fatalf("default=%q err=%v", sid, err)
 	}
 	sid, err = mod.botSession(ctx, user, "missing")
-	if err != nil || sid != "sess-new" {
+	if err != nil || sid != newSID {
 		t.Fatalf("missing=%q err=%v", sid, err)
 	}
 
@@ -255,7 +258,7 @@ func TestIngressUsesSelectedAssistant(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
 	}
-	if len(rt.prompts) != 1 || rt.prompts[0].SessionID != "sess-old" {
+	if len(rt.prompts) != 1 || rt.prompts[0].SessionID != oldSID {
 		t.Fatalf("prompts=%+v", rt.prompts)
 	}
 }

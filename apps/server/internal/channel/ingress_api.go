@@ -109,7 +109,8 @@ func (m *IngressModule) allowIngress(ctx context.Context, user, botID, plugin st
 		if last != nil {
 			return last
 		}
-		return kernel.ErrPluginNotInstalled{Plugin: plugin}
+		// 没有任何助手时是缺少助手（400），不是插件未安装（403）。
+		return errIngress("assistant is required")
 	}
 	p, err := m.kernel.Installed(ctx, user, botID, plugin)
 	if err != nil {

@@ -10,7 +10,6 @@ import (
 	"autoai/agent/internal/common/app"
 	"autoai/agent/internal/common/config"
 	"autoai/agent/internal/common/store"
-	"autoai/agent/internal/desktop"
 	"autoai/agent/internal/kernel"
 	"autoai/agent/internal/testdb"
 )
@@ -20,7 +19,8 @@ func TestAttachSessionWritesTagsOnCreate(t *testing.T) {
 	ctx := context.Background()
 	user := "attach-tag-user"
 	sid := "sess-tag-" + strconv.FormatInt(time.Now().UnixNano(), 10)
-	m := NewManager(st, config.Config{})
+	m := NewManager(st, config.Config{AgentsRoot: t.TempDir()})
+	useLocalTerminal(t, st, m.DesktopManager(), user, sid)
 
 	got, err := m.AttachSession(ctx, app.SessionAttachRequest{
 		UserID:    user,
@@ -59,13 +59,8 @@ func TestAttachSessionKeepsConcreteWorkspaceFromEnv(t *testing.T) {
 	sid := "sess-ws-" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	root := t.TempDir()
 	m := NewManager(st, config.Config{AgentsRoot: root})
-	want := "rt-userpicked0000001"
-	if err := m.DesktopManager().RememberClientTerminal(desktop.DeviceInfo{
-		DeviceID: want, UserID: user, Hostname: "mbp", OS: "darwin",
-		WorkspaceRoot: root,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	want := "rt-05e4b1c4ed000001"
+	claimClientTerminal(t, m.DesktopManager(), user, want, "mbp", "darwin", root)
 
 	got, err := m.AttachSession(ctx, app.SessionAttachRequest{
 		UserID:    user,

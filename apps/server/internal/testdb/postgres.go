@@ -9,7 +9,8 @@ import (
 
 	"autoai/agent/internal/migrate"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 // OpenDB opens PostgreSQL and applies migrations for integration tests.
@@ -24,19 +25,22 @@ func OpenDB(t *testing.T) *sql.DB {
 		t.Skip("TEST_DATABASE_URL or DATABASE_URL is required for database tests")
 	}
 	ctx := context.Background()
-	db, err := sql.Open("pgx", dsn)
+	// search_path 作为连接启动参数，池里每条连接都带上；只在一条连接上 SET 时，
+	// 并发查询拿到的新连接会落在默认 schema，报 relation does not exist。
+	cfg, err := pgx.ParseConfig(dsn)
 	if err != nil {
-		t.Fatalf("open test database: %v", err)
+		t.Fatalf("parse test database url: %v", err)
 	}
+	if cfg.RuntimeParams == nil {
+		cfg.RuntimeParams = make(map[string]string)
+	}
+	cfg.RuntimeParams["search_path"] = "agent,taskindex,public"
+	db := stdlib.OpenDB(*cfg)
 	db.SetMaxOpenConns(10)
 	db.SetConnMaxLifetime(30 * time.Minute)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 		t.Fatalf("ping test database: %v", err)
-	}
-	if _, err := db.ExecContext(ctx, `SET search_path TO agent, taskindex, public`); err != nil {
-		_ = db.Close()
-		t.Fatalf("set search_path: %v", err)
 	}
 	if err := migrate.Up(ctx, db); err != nil {
 		_ = db.Close()

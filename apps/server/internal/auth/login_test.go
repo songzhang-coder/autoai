@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"autoai/agent/internal/common/app"
 	"autoai/agent/internal/common/store"
@@ -29,33 +31,35 @@ func TestOAuthStateRoundTrip(t *testing.T) {
 
 func TestUpsertIdentityMergesGoogleSSOEmail(t *testing.T) {
 	t.Setenv("SSO_MAIL_DOMAIN", "example.com")
+	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
+	name, email := "alice-"+suffix, "alice-"+suffix+"@example.com"
 	st := store.NewFromDB(testdb.OpenDB(t))
 	ctx := context.Background()
-	first, created, err := UpsertIdentity(ctx, st, ProviderSSO, "alice", "alice@example.com", "Alice", "")
+	first, created, err := UpsertIdentity(ctx, st, ProviderSSO, name, email, "Alice", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !created {
 		t.Fatal("first sso user should be created")
 	}
-	if first.ID != "alice" {
+	if first.ID != name {
 		t.Fatalf("sso id=%q", first.ID)
 	}
-	again, created, err := UpsertIdentity(ctx, st, ProviderSSO, "alice", "alice@example.com", "Alice", "")
+	again, created, err := UpsertIdentity(ctx, st, ProviderSSO, name, email, "Alice", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created || again.ID != "alice" {
+	if created || again.ID != name {
 		t.Fatalf("second sso login created=%v id=%q", created, again.ID)
 	}
-	second, created, err := UpsertIdentity(ctx, st, ProviderGoogle, "google-sub-alice", "alice@example.com", "Alice G", "")
+	second, created, err := UpsertIdentity(ctx, st, ProviderGoogle, "google-sub-"+name, email, "Alice G", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if created {
 		t.Fatal("google merge should reuse alice")
 	}
-	if second.ID != "alice" {
+	if second.ID != name {
 		t.Fatalf("google should merge onto alice, got %q", second.ID)
 	}
 }

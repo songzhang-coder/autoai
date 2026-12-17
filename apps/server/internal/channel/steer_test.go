@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"autoai/agent/internal/common/app"
 	"autoai/agent/internal/common/config"
 	"autoai/agent/internal/common/store"
+	"autoai/agent/internal/kernel"
 	"autoai/agent/internal/runner"
 	"autoai/agent/internal/testdb"
 )
@@ -41,7 +43,7 @@ func (p *recordingSteerProc) steered() []string {
 
 func busyCursorManager(t *testing.T, sid, user string) (*Manager, *recordingSteerProc) {
 	t.Helper()
-	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{})
+	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{AgentsRoot: t.TempDir()})
 	m.sessions[sid] = app.SessionAttachResult{SessionID: sid, UserID: user}
 	proc := &recordingSteerProc{aliveProc: aliveProc{alive: true}}
 	m.backends[sid] = &cursorACPBackend{m: m, sessionID: sid, proc: proc}
@@ -66,7 +68,7 @@ func (blockUntilCancelStreamer) Stream(ctx context.Context, _ llm.StreamRequest)
 
 func TestHandleSessionMessageSteersActiveLoopTurn(t *testing.T) {
 	dir := t.TempDir()
-	sid := "sess-steer-ws"
+	sid := "sess-steer-ws" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	sess, err := agentloop.Open(context.Background(), agentloop.OpenOptions{
 		SessionID: sid,
 		UserID:    "u1",
@@ -119,7 +121,7 @@ func TestHandleSessionMessageSteersActiveLoopTurn(t *testing.T) {
 }
 
 func TestHandleSessionMessageWaitsForBusyJob(t *testing.T) {
-	sid := "sess-wait-busy"
+	sid := "sess-wait-busy" + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	m := &Manager{
 		sessions: map[string]app.SessionAttachResult{
 			sid: {SessionID: sid, UserID: "u1"},
@@ -141,7 +143,7 @@ func TestHandleSessionMessageWaitsForBusyJob(t *testing.T) {
 }
 
 func TestHandleSessionMessageSteersActiveCursorPrompt(t *testing.T) {
-	sid, user := "sess-steer-cursor", "u-cursor"
+	sid, user := "sess-steer-cursor"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-cursor"
 	m, proc := busyCursorManager(t, sid, user)
 	payload, _ := json.Marshal(map[string]any{"type": "prompt", "text": "改用 bcrypt"})
 	if err := m.HandleSessionMessage(context.Background(), sid, app.ChannelWeb, payload); err != nil {
@@ -159,7 +161,9 @@ func TestHandleSessionMessageSteersActiveCursorPrompt(t *testing.T) {
 	}
 	found := false
 	for _, ev := range events {
-		if ev.EventType == "conversation.delta" && strings.Contains(ev.PayloadJSON, "改用 bcrypt") {
+		// 用户气泡按协议 v4 落库为 item.started / item.completed（itemKind=user）。
+		if (ev.EventType == "item.started" || ev.EventType == "item.completed" || ev.EventType == "conversation.delta") &&
+			strings.Contains(ev.PayloadJSON, `"itemKind": "user"`) && strings.Contains(ev.PayloadJSON, "改用 bcrypt") {
 			found = true
 			break
 		}
@@ -254,7 +258,7 @@ func (l *recordingLife) appended() []struct{ user, sessionID, channel, text stri
 }
 
 func TestStartPromptItemSteersBusyCursor(t *testing.T) {
-	sid, user := "sess-steer-busy", "u-busy"
+	sid, user := "sess-steer-busy"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-busy"
 	m, proc := busyCursorManager(t, sid, user)
 	life := &recordingLife{}
 	m.SetAssistantLife(life)
@@ -285,7 +289,7 @@ func TestStartPromptItemSteersBusyCursor(t *testing.T) {
 }
 
 func TestStartPromptItemWakeWaitsWhenBusy(t *testing.T) {
-	sid, user := "sess-wake-busy", "u-wake"
+	sid, user := "sess-wake-busy"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-wake"
 	m, proc := busyCursorManager(t, sid, user)
 	_, err := m.startPromptItem(context.Background(), PromptItem{
 		UserID:      user,
@@ -306,7 +310,7 @@ func TestStartPromptItemWakeWaitsWhenBusy(t *testing.T) {
 }
 
 func TestStartPromptItemWakeBusyWithLifeStillBusy(t *testing.T) {
-	sid, user := "sess-wake-busy-life", "u-wake-life"
+	sid, user := "sess-wake-busy-life"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-wake-life"
 	m, proc := busyCursorManager(t, sid, user)
 	life := &recordingLife{}
 	m.SetAssistantLife(life)
@@ -329,8 +333,8 @@ func TestStartPromptItemWakeBusyWithLifeStillBusy(t *testing.T) {
 }
 
 func TestStartPromptItemBusyWithoutBackendQueuesSteer(t *testing.T) {
-	sid, user := "sess-busy-no-be", "u-no-be"
-	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{})
+	sid, user := "sess-busy-no-be"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-no-be"
+	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{AgentsRoot: t.TempDir()})
 	m.sessions[sid] = app.SessionAttachResult{SessionID: sid, UserID: user}
 	m.activePromptJobs[sid] = "q-running"
 	runID, err := m.startPromptItem(context.Background(), PromptItem{
@@ -351,8 +355,8 @@ func TestStartPromptItemBusyWithoutBackendQueuesSteer(t *testing.T) {
 }
 
 func TestStartPromptItemQueuesUntilSteerReady(t *testing.T) {
-	sid, user := "sess-steer-queue", "u-queue"
-	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{})
+	sid, user := "sess-steer-queue"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-queue"
+	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{AgentsRoot: t.TempDir()})
 	m.sessions[sid] = app.SessionAttachResult{SessionID: sid, UserID: user}
 	proc := &recordingSteerProc{aliveProc: aliveProc{alive: true}}
 	m.backends[sid] = &cursorACPBackend{m: m, sessionID: sid, proc: proc}
@@ -392,8 +396,8 @@ func TestStartPromptItemQueuesUntilSteerReady(t *testing.T) {
 }
 
 func TestSteerQueueFlushesWhenJobEnds(t *testing.T) {
-	sid, user := "sess-steer-flush", "u-flush"
-	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{})
+	sid, user := "sess-steer-flush"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-flush"
+	m := NewManager(store.NewFromDB(testdb.OpenDB(t)), config.Config{AgentsRoot: t.TempDir()})
 	m.sessions[sid] = app.SessionAttachResult{SessionID: sid, UserID: user}
 	m.backends[sid] = &cursorACPBackend{
 		m: m, sessionID: sid,
@@ -421,7 +425,7 @@ func TestSteerQueueFlushesWhenJobEnds(t *testing.T) {
 }
 
 func TestHandleSessionMessageWakeDoesNotSteer(t *testing.T) {
-	sid, user := "sess-ws-wake-busy", "u-ws-wake"
+	sid, user := "sess-ws-wake-busy"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-ws-wake"
 	m, proc := busyCursorManager(t, sid, user)
 	payload, _ := json.Marshal(map[string]any{"type": "wake", "sessionId": sid, "text": "来自插件"})
 	go func() {
@@ -440,7 +444,7 @@ func TestHandleSessionMessageWakeDoesNotSteer(t *testing.T) {
 }
 
 func TestWakeSessionWaitsNextTurnWhenBusy(t *testing.T) {
-	sid, user := "sess-wake-session-busy", "u-wake-session"
+	sid, user := "sess-wake-session-busy"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-wake-session"
 	m, proc := busyCursorManager(t, sid, user)
 	ctx := context.Background()
 	if err := m.store.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {
@@ -467,8 +471,9 @@ func TestWakeSessionWaitsNextTurnWhenBusy(t *testing.T) {
 }
 
 func TestWakeSessionIdleAssistantAppendsThenOpens(t *testing.T) {
-	sid, user := "sess-wake-idle", "u-wake-idle"
+	sid, user := "sess-wake-idle"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-wake-idle"
 	m, proc := busyCursorManager(t, sid, user)
+	m.SetKernel(kernel.New(m.store, m.store, m.DesktopManager(), config.Model{Protocol: "openai", BaseURL: "https://model.test", Model: "m-1", APIKey: "k"}))
 	delete(m.activePromptJobs, sid)
 	life := &recordingLife{assistant: true}
 	m.SetAssistantLife(life)
@@ -481,6 +486,11 @@ func TestWakeSessionIdleAssistantAppendsThenOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := m.store.BindBotSession(ctx, user, bot.ID, sid); err != nil {
+		t.Fatal(err)
+	}
+	useLocalTerminal(t, m.store, m.DesktopManager(), user, sid)
+	// 会话走 Cursor 协议，唤醒沿用测试里的 cursor 后端，不去冷启动常驻本尊。
+	if err := m.store.UpsertSessionOverrideEnv(ctx, user, sid, map[string]string{kernel.KeyModelProtocol: "cursor"}); err != nil {
 		t.Fatal(err)
 	}
 	ops := m.sessionOps(sid)
@@ -505,7 +515,7 @@ func TestWakeSessionIdleAssistantAppendsThenOpens(t *testing.T) {
 }
 
 func TestWakeSessionAppendsWhenAssistantBusy(t *testing.T) {
-	sid, user := "sess-wake-append-busy", "u-wake-append"
+	sid, user := "sess-wake-append-busy"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-wake-append"
 	m, proc := busyCursorManager(t, sid, user)
 	life := &recordingLife{assistant: true}
 	m.SetAssistantLife(life)
@@ -547,7 +557,7 @@ func TestWakeSessionAppendsWhenAssistantBusy(t *testing.T) {
 }
 
 func TestPromptSessionSteersWhenBusy(t *testing.T) {
-	sid, user := "sess-prompt-session-busy", "u-prompt-session"
+	sid, user := "sess-prompt-session-busy"+"-"+strconv.FormatInt(time.Now().UnixNano(), 36), "u-prompt-session"
 	m, proc := busyCursorManager(t, sid, user)
 	ctx := context.Background()
 	if err := m.store.EnsureSessionOverrideEnv(ctx, user, sid); err != nil {

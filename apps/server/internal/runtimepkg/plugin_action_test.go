@@ -307,7 +307,7 @@ func TestExecutePluginActionPatches(t *testing.T) {
 	}
 
 	res = m.ExecutePluginAction(ctx, user, PluginActionRequest{
-		Terminal: "docker", Plugin: "actdemo", Action: "echo",
+		Terminal: "docker", BotID: user, Plugin: "actdemo", Action: "echo",
 		Input: map[string]any{"envPatch": map[string]any{"session": map[string]any{"DEMO_KEY": "k4"}}},
 	})
 	if !strings.Contains(res.Err, "envPatch.session") {
@@ -323,7 +323,7 @@ func TestExecutePluginActionFailures(t *testing.T) {
 	m := newActionModule(t, st, user, &runtimeStub{})
 	run := func(action, mode string) string {
 		return m.ExecutePluginAction(context.Background(), user, PluginActionRequest{
-			Terminal: "docker", Plugin: "actdemo", Action: action, Input: map[string]any{"mode": mode},
+			Terminal: "docker", BotID: user, Plugin: "actdemo", Action: action, Input: map[string]any{"mode": mode},
 		}).Err
 	}
 	for mode, want := range map[string][]string{
@@ -346,8 +346,8 @@ func TestExecutePluginActionFailures(t *testing.T) {
 		t.Fatalf("timeout must kill the process, took %s", elapsed)
 	}
 	for _, req := range []PluginActionRequest{
-		{Terminal: "docker", Plugin: "actdemo", Action: "missing"},
-		{Terminal: "docker", Plugin: "nonexistent", Action: "echo"},
+		{Terminal: "docker", BotID: user, Plugin: "actdemo", Action: "missing"},
+		{Terminal: "docker", BotID: user, Plugin: "nonexistent", Action: "echo"},
 		{Plugin: "actdemo", Action: "echo"},
 	} {
 		if res := m.ExecutePluginAction(context.Background(), user, req); res.Err == "" {
@@ -365,7 +365,7 @@ func TestExecutePluginActionCaller(t *testing.T) {
 	m := newActionModule(t, st, user, &runtimeStub{})
 	for caller, ok := range map[string]bool{"": true, "actdemo": true, "peer": false, "ghost": false} {
 		res := m.ExecutePluginAction(context.Background(), user, PluginActionRequest{
-			Terminal: "docker", Caller: caller, Plugin: "actdemo", Action: "echo",
+			Terminal: "docker", BotID: user, Caller: caller, Plugin: "actdemo", Action: "echo",
 		})
 		if (res.Err == "") != ok {
 			t.Fatalf("caller=%q err=%q want ok=%v", caller, res.Err, ok)
