@@ -14,3 +14,17 @@ autoai
 ```
 
 配置见 [env.example](../../env.example)。默认 `http://127.0.0.1:8765/`。
+
+## 从源码仓库运行
+
+这个启动器只用于 RPM 安装布局，不能直接从源码仓库运行。`bin/agent.js` 会导入
+`../lib/launcher-env.js`，但 `lib/` 是打包时生成的目录（见根目录 `.gitignore`），源码仓库里没有它，
+所以执行 `node packages/agent/bin/agent.js` 会报 `ERR_MODULE_NOT_FOUND`。
+
+从源码构建时，请直接运行网关二进制：
+
+```bash
+bun install
+bun run build:server
+./dist/server/agent-go
+```

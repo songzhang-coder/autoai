@@ -108,7 +108,10 @@ bot 的岗位设计本就依赖 `MEMORY.md` 跨会话续接（`session.duty`、`
 
 ### 6.1 代码硬约束（主要手段）
 
-新增 `apps/server/internal/channel/acp_rotate.go`：
+本节是方案设计时的草案。仓库中没有 `acp_rotate.go`，也没有 `maybeRotateCursorContext`。
+实际落地的是压缩而不是直接丢弃旧上下文：`apps/server/internal/channel/acp_compact.go` 的 `CompressSessionContext`
+在 wake 结束后按 `kernel.BotCompactTokens`（150k）触发，对 Cursor ACP 会话先生成摘要，再 `ClearCursorACPSessionID`、
+`closeRunner`、`resetACPContextUsage`，并发出 `context.rotated` 事件。下面的代码是草案，不是当前实现。
 
 ```go
 const (
