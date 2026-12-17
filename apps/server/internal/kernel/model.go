@@ -55,6 +55,9 @@ func (k *Kernel) sessionModel(stored map[string]string) (modelBinding, error) {
 
 func (k *Kernel) defaultBinding() (modelBinding, error) {
 	m := k.defaultModel
+	if m == (config.Model{}) {
+		return modelBinding{}, ErrModel{Msg: "未配置模型：会话没有选择模型服务商，网关也没有配置默认模型。请在网关的环境变量中设置 LLM_PROVIDER、LLM_MODEL、LLM_BASE_URL（cursor 协议除外）和 LLM_API_KEY，然后重启网关"}
+	}
 	b := modelBinding{Protocol: m.Protocol, BaseURL: strings.TrimRight(m.BaseURL, "/"), Model: m.Model, APIKey: m.APIKey, AuthToken: m.AuthToken}
 	if err := b.check(); err != nil {
 		return modelBinding{}, ErrModel{Msg: "会话未选择模型，部署配置的默认模型（LLM_*）" + err.Msg}

@@ -32,6 +32,17 @@ psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provide
 
 本地登录只用于本机开发，不要在对外服务上开启。
 
+**模型：** 助手要回复消息，需要先配置一个模型；`env.example` 里的 `LLM_*` 默认都注释掉了。没有模型时，助手的第一轮会失败，提示「任务已中断：未配置模型…」。在 `.env` 中取消注释并填写下面几项，然后重启网关：
+
+```env
+LLM_PROVIDER=openai          # 协议：openai / anthropic / cursor，或 realtime 类协议
+LLM_MODEL=gpt-4o-mini        # 模型名
+LLM_BASE_URL=https://api.openai.com/v1   # 接口地址；openai / anthropic 协议必填，cursor 不需要
+LLM_API_KEY=                 # 该服务的 API 密钥
+```
+
+这组变量是网关的默认模型，会话没有单独选择模型服务商时使用。模型服务商也可以由插件商店里的 llm 插件（LLM Switch）提供，在助手设置的「主 bot 模型」中选择；未配置 `GITLAB_*` 时没有插件商店，用上面的环境变量即可。
+
 **Cursor 基座：** Cursor CLI（`agent` / `cursor-agent`）需本机自行安装；未安装时仍可走 openai/anthropic 等 AgentLoop，仅 `cursor` 协议会话不可用。本仓库不附带 Cursor 二进制。详见 [docs/cursor-acp.md](docs/cursor-acp.md)。
 
 **执行面：** 用 `bun run build:runtime` 构建无头 runtime（可选，用于本机或 SSH 执行主机）。它生成 `apps/runtime/target/release/autoai-runtime`，并复制到 `{WS_AGENTS_ROOT}/runtime-artifacts`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名为 `autoai-runtime-<os>-<arch>`。「添加本机」的安装命令从这个目录下载 runtime，所以使用前先运行 `bun run build:runtime`；在此之前下载返回 404，安装命令会停在 `curl: (22) The requested URL returned error: 404`。没有 Docker 时，运行 runtime 的本机就是可用的工作环境。无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。
@@ -68,7 +79,7 @@ autoai 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 
 ## 模型提供商
 
-在个人中心「服务商」中配置协议与凭据（openai / anthropic / cursor 等）。会话选中服务商后由网关注入环境变量。
+用网关环境变量 `LLM_PROVIDER`、`LLM_MODEL`、`LLM_BASE_URL`、`LLM_API_KEY`（可选 `LLM_AUTH_TOKEN`）配置默认模型，见[快速开始](#快速开始)。配置了插件商店时，也可以用 llm 插件（LLM Switch）添加服务商，再在助手设置的「主 bot 模型」中选择；选中后由网关写入会话的 `LLM_*`。
 
 ### Cursor ACP 基座
 

@@ -68,7 +68,19 @@ psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provide
 Local login is for local development only; do not enable it on a publicly reachable server.
 - **Plugin store:** optional. Without `GITLAB_*` the gateway and workbench still run (the plugin store tab is hidden).
 - **Cursor backend:** the Cursor CLI (`agent` / `cursor-agent`) must be installed separately. Without it, openai/anthropic AgentLoop sessions still work; only `cursor` protocol sessions are unavailable. This repository does not bundle Cursor binaries. See [docs/cursor-acp.md](docs/cursor-acp.md).
-- **Model providers** are configured in the personal center under "Providers" (openai / anthropic / cursor, etc.).
+
+**Model:** the assistant needs a model before it can reply; the `LLM_*` lines in `env.example` are commented out by default. Without a model, the assistant's first turn fails with "任务已中断：未配置模型…" (task interrupted: no model configured). Uncomment and fill in these lines in `.env`, then restart the gateway:
+
+```env
+LLM_PROVIDER=openai          # protocol: openai / anthropic / cursor, or a realtime protocol
+LLM_MODEL=gpt-4o-mini        # model name
+LLM_BASE_URL=https://api.openai.com/v1   # endpoint; required for openai / anthropic, not for cursor
+LLM_API_KEY=                 # API key for that service
+```
+
+These variables are the gateway's default model, used when a session has not selected a model provider of its own. Providers can also come from the llm plugin (LLM Switch) in the plugin store and be picked under "主 bot 模型" (main bot model) in the assistant settings. Without `GITLAB_*` there is no plugin store, so use the environment variables above.
+
+- **Model providers:** set the default model with the gateway environment variables `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_API_KEY` (optional `LLM_AUTH_TOKEN`); see **Model** above. When the plugin store is configured, the llm plugin (LLM Switch) can also add providers, which are then picked under "主 bot 模型" (main bot model) in the assistant settings.
 
 Database-backed tests need `TEST_DATABASE_URL` or `DATABASE_URL`.
 
