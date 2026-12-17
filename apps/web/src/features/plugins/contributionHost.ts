@@ -180,6 +180,24 @@ let terminal = ''
 let botId = ''
 let requestBot = ''
 let requestTerminal = ''
+const scopeListeners = new Set<() => void>()
+
+/** 插件请求所属的助手和工作环境变化时通知（帮助面板等据此重拉）。 */
+export function subscribePluginRequestScope(listener: () => void): () => void {
+  scopeListeners.add(listener)
+  return () => {
+    scopeListeners.delete(listener)
+  }
+}
+
+/** 当前插件请求的助手和工作环境，拼成稳定字符串供 useSyncExternalStore 比较。 */
+export function pluginRequestScopeKey(): string {
+  return `${contributionsBot()}\0${contributionsTerminal()}`
+}
+
+function emitScope(): void {
+  for (const listener of scopeListeners) listener()
+}
 
 /** 插件贡献所属终端：主会话绑定的工作空间终端（WS_WORKSPACE_DEVICE）。 */
 export function contributionsTerminal(): string {
@@ -196,6 +214,7 @@ export function setContributionsTerminal(next: string): void {
   const t = String(next || '').trim()
   if (t === terminal) return
   terminal = t
+  emitScope()
   if (!t) return
   void refreshPluginContributions(true)
 }
@@ -205,13 +224,16 @@ export function setContributionsBot(next: string): void {
   const id = String(next || '').trim()
   if (id === botId) return
   botId = id
+  emitScope()
   if (terminal) void refreshPluginContributions(true)
 }
 
 /** 设置弹窗打开期间，插件接口改走这个助手和它的工作环境。关闭时传空，回到当前助手。 */
 export function setPluginRequestScope(bot: string, term: string): void {
+  const before = pluginRequestScopeKey()
   requestBot = String(bot || '').trim()
   requestTerminal = String(term || '').trim()
+  if (pluginRequestScopeKey() !== before) emitScope()
 }
 
 /** 插件接口地址带上 terminal 和助手。

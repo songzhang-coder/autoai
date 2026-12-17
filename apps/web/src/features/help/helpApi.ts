@@ -1,5 +1,5 @@
 import { httpOriginForApi, parseApiList, parseApiResponse } from '@/shared/api'
-import { withTerminal } from '@/features/plugins/contributionHost'
+import { contributionsBot, contributionsTerminal, withTerminal } from '@/features/plugins/contributionHost'
 
 export type HelpPluginDoc = {
   name: string
@@ -22,8 +22,16 @@ function apiUrl(path: string): string {
   return new URL(path, httpOriginForApi() + '/').toString()
 }
 
-/** 已装且带 docs/usage.md 的插件用法。 */
+/**
+ * 帮助面板能否列出已装插件的用法：接口要求 bot 和 terminal。
+ * 刷新页面后帮助页签先恢复，助手和工作环境稍后才就绪，这时请求只会得到「bot 必填」或「terminal 必填」。
+ */
+export function helpPluginDocsScopeReady(): boolean {
+  return !!contributionsBot() && !!contributionsTerminal()
+}
+
 export async function fetchHelpPluginDocs(): Promise<HelpPluginDoc[]> {
+  if (!helpPluginDocsScopeReady()) return []
   const res = await parseApiResponse<{ plugins?: HelpPluginDoc[] }>(
     await fetch(apiUrl(withTerminal('/api/help/docs')), { credentials: 'include' }),
   )

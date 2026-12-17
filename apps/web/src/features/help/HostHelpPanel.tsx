@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { Codicon, DS_ICON_SM, Input, LoadingState } from '@/shared/ui'
 import { renderTranscriptMarkdown } from '@/features/chat/ws/ChatTranscriptMarkup'
 import type { HostTabType } from '@/features/plugin-host/hostContentTabs'
 import { HelpFeedbackForm } from './HelpFeedbackForm'
-import { fetchHelpPluginDocs, type HelpPluginDoc } from './helpApi'
+import { fetchHelpPluginDocs, helpPluginDocsScopeReady, type HelpPluginDoc } from './helpApi'
+import { pluginRequestScopeKey, subscribePluginRequestScope } from '@/features/plugins/contributionHost'
 import {
   PLATFORM_DOCS,
   PLATFORM_DOC_GROUPS,
@@ -84,12 +85,23 @@ export function HostHelpPanel({ active }: { active: boolean }) {
   const [error, setError] = useState('')
   const [selectedId, setSelectedId] = useState(PLATFORM_DOCS[0]?.id || 'overview')
   const [query, setQuery] = useState('')
+  // 刷新后帮助页签可能先于助手和工作环境就绪；范围变化后重新拉插件用法。
+  const scopeKey = useSyncExternalStore(
+    subscribePluginRequestScope,
+    pluginRequestScopeKey,
+    pluginRequestScopeKey,
+  )
 
   useEffect(() => {
     if (!active) return
     let cancelled = false
-    setLoading(true)
     setError('')
+    if (!helpPluginDocsScopeReady()) {
+      setPlugins([])
+      setLoading(false)
+      return
+    }
+    setLoading(true)
     void fetchHelpPluginDocs()
       .then((rows) => {
         if (cancelled) return
@@ -105,7 +117,7 @@ export function HostHelpPanel({ active }: { active: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [active])
+  }, [active, scopeKey])
 
   const entries = useMemo<DocEntry[]>(
     () => [...platformEntries(), ...pluginEntries(plugins)],
