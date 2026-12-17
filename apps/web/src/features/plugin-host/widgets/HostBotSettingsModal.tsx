@@ -21,6 +21,7 @@ import {
   type BotPluginTocItem,
   type BotSettingsTab,
 } from '@/features/plugin-center/BotPluginSections'
+import { createCloudTerminal, createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
 
 export const BOT_SETTINGS_TAB_TYPE_ID = 'builtin:bot-settings'
 
@@ -77,6 +78,8 @@ export type HostBotSettingsModalProps = {
   onClose: () => void
   onSubmit: () => void
   onMigrateWorkspace?: () => void
+  /** 重新拉取可绑定的工作环境；新建助手时在弹窗里添加环境后调用。 */
+  onRefreshWorkspaces?: () => Promise<unknown>
   onTitleChange: (value: string) => void
   onDutyChange: (value: string) => void
   onAvatarChange: (dataUrl: string) => void
@@ -192,6 +195,7 @@ export function HostBotSettingsModal({
   onClose,
   onSubmit,
   onMigrateWorkspace,
+  onRefreshWorkspaces,
   onTitleChange,
   onDutyChange,
   onAvatarChange,
@@ -224,6 +228,39 @@ export function HostBotSettingsModal({
       ? wakeSlots.filter((row) => row !== id)
       : [...wakeSlots, id]
     onWakeSlotsChange(next)
+  }
+  // 新建助手且还没有可用环境时，允许直接在这里添加本机或云桌面：
+  // 远控设置在已有助手里，第一个助手创建前没有入口。
+  const [addingEnv, setAddingEnv] = useState(false)
+  const [addEnvError, setAddEnvError] = useState('')
+  const [installCmds, setInstallCmds] = useState<{ label: string; cmd: string }[] | null>(null)
+  const addLocalEnv = async () => {
+    setAddingEnv(true)
+    setAddEnvError('')
+    try {
+      const res = await createLocalTerminal()
+      setInstallCmds([
+        { label: 'Windows', cmd: res.installCmds.windows },
+        { label: 'macOS', cmd: res.installCmds.mac },
+        { label: 'Linux', cmd: res.installCmds.linux },
+      ])
+    } catch (err) {
+      setAddEnvError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAddingEnv(false)
+    }
+  }
+  const addCloudEnv = async () => {
+    setAddingEnv(true)
+    setAddEnvError('')
+    try {
+      await createCloudTerminal('ubuntu')
+      await onRefreshWorkspaces?.()
+    } catch (err) {
+      setAddEnvError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAddingEnv(false)
+    }
   }
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
@@ -741,7 +778,7 @@ export function HostBotSettingsModal({
                       emptyText={
                         workspaceOptionsError ||
                         (mode === 'create'
-                          ? '暂无可用环境。在已有助手的设置 → 远控里添加'
+                          ? '暂无可用环境。用下方的「添加本机」或「新建 Ubuntu 云桌面」添加'
                           : '暂无在线工作环境')
                       }
                       clearable={false}
@@ -750,6 +787,68 @@ export function HostBotSettingsModal({
                       aria-label="工作环境"
                     />
                   </div>
+                  {mode === 'create' && !workspaceOptionsLoading && !workspaceOptions.length ? (
+                    <div className="host-bot-setting-control" style={{ marginTop: 8 }}>
+                      <div className="host-bot-setting-desc">
+                        还没有可用的工作环境。添加本机并在目标机执行安装命令，或新建云桌面（需要 Docker）；上线后点「刷新」再选择。
+                      </div>
+                      <div className="host-bot-settings-avatar-actions" style={{ marginTop: 8, gap: 8 }}>
+                        <button
+                          type="button"
+                          className="host-bot-settings-btn"
+                          disabled={addingEnv || saving}
+                          onClick={() => void addLocalEnv()}
+                        >
+                          添加本机
+                        </button>
+                        <button
+                          type="button"
+                          className="host-bot-settings-btn"
+                          disabled={addingEnv || saving}
+                          onClick={() => void addCloudEnv()}
+                        >
+                          新建 Ubuntu 云桌面
+                        </button>
+                        <button
+                          type="button"
+                          className="host-bot-settings-btn"
+                          disabled={addingEnv || saving || !onRefreshWorkspaces}
+                          onClick={() => void onRefreshWorkspaces?.()}
+                        >
+                          刷新
+                        </button>
+                      </div>
+                      {addEnvError ? (
+                        <div className="host-bot-setting-desc" role="alert" style={{ marginTop: 8 }}>
+                          {addEnvError}
+                        </div>
+                      ) : null}
+                      {installCmds ? (
+                        <div style={{ marginTop: 8 }}>
+                          <div className="host-bot-setting-desc">
+                            复制对应系统的命令，在目标机执行，等它上线后点「刷新」。
+                          </div>
+                          {installCmds.map((row) => (
+                            <div key={row.label} style={{ marginTop: 6 }}>
+                              <div className="host-bot-settings-avatar-actions" style={{ gap: 8 }}>
+                                <span>{row.label}</span>
+                                <button
+                                  type="button"
+                                  className="host-bot-settings-btn"
+                                  onClick={() => void navigator.clipboard?.writeText(row.cmd)}
+                                >
+                                  复制
+                                </button>
+                              </div>
+                              <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', margin: '4px 0 0' }}>
+                                {row.cmd}
+                              </pre>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {mode === 'edit' && onMigrateWorkspace ? (
                     <div className="host-bot-settings-avatar-actions" style={{ marginTop: 8 }}>
                       <button

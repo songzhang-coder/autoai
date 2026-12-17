@@ -936,6 +936,7 @@ export function useHostBotList({
       onClose={dismissSettingsTab}
       onSubmit={() => void submitModal()}
       onMigrateWorkspace={() => void migrateWorkspace()}
+      onRefreshWorkspaces={loadWorkspaceOptions}
       onTitleChange={setEditTitle}
       onDutyChange={setEditDuty}
       onAvatarChange={setEditAvatar}
