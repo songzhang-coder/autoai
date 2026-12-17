@@ -5,13 +5,15 @@
 ## 开发环境
 
 - [Bun](https://bun.sh) >= 1.3.11
-- Go 1.25+（与 `apps/server/go.mod` 一致）
-- Rust 1.86+（编 `apps/runtime` / `bun run build:runtime` 时）
+- Go 1.26+（与 `apps/server/go.mod` 一致）
+- Rust 1.96+（编 `apps/runtime` / `bun run build:runtime` 时；`Cargo.lock` 锁定的依赖要求 1.96）
+- Linux 上编 runtime 还需要 C 编译器、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`）
 - PostgreSQL 14+
 
 ```bash
 bun install
 cp env.example .env   # 至少 DATABASE_URL；登录见 README「登录」
+createdb autoai       # 或按 DATABASE_URL 建库；库不存在时网关启动会失败
 bun run build:web
 bun run build:server
 set -a && source .env && set +a

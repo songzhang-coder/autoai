@@ -81,8 +81,9 @@ autoai 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 **维护者（源码构建）**
 
 - [Bun](https://bun.sh) >= 1.3.11（构建脚本与前端）
-- Go 1.25+（与 `apps/server/go.mod` 一致）
-- Rust 1.86+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH）
+- Go 1.26+（与 `apps/server/go.mod` 一致）
+- Rust 1.96+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH。`Cargo.lock` 锁定的依赖要求 1.96，低于此版本会报依赖不支持当前 rustc）
+- Linux 上编 runtime 还需要 C 编译器、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），否则 `alsa-sys` 构建失败
 - PostgreSQL 14+（Go 服务持久化层；首次启动自动迁移）
 
 ### PostgreSQL 配置
@@ -115,7 +116,7 @@ bun install
 | `bun run build:server` | `dist/server/agent-go` | 本机平台网关二进制 |
 | `bun run build:runtime` | `apps/runtime/target/release/autoai-runtime` | 无头执行端（再拷到 `AUTOAI_RUNTIME_ARTIFACTS`） |
 
-产物统一落在 `dist/` 下。网关按 `WS_STATIC_DIR` 读前端静态目录；配置模板见 `apps/server/internal/install/env.example`。
+`build:web` 与 `build:server` 的产物落在 `dist/` 下；`build:runtime` 的产物在 `apps/runtime/target/release/`，并复制到制品目录。网关按 `WS_STATIC_DIR` 读前端静态目录；配置模板见 `apps/server/internal/install/env.example`。
 
 将跨平台 runtime 二进制放到 `{WS_AGENTS_ROOT}/runtime-artifacts/`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名 `autoai-runtime-{os}-{arch}`（Windows 加 `.exe`，Android 为 `autoai-runtime-android-arm64`），供安装脚本下载。当前平台一键产出：`bun run build:runtime`。Android 交叉编译：`scripts/build-runtime-android.sh`。
 

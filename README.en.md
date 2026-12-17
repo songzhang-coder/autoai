@@ -17,8 +17,9 @@ autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`).
 ## Requirements
 
 - [Bun](https://bun.sh) >= 1.3.11 (build scripts and web frontend)
-- Go 1.25+ (see `apps/server/go.mod`)
-- Rust 1.86+ (only needed to build `autoai-runtime`)
+- Go 1.26+ (see `apps/server/go.mod`)
+- Rust 1.96+ (only needed to build `autoai-runtime`; dependencies locked in `Cargo.lock` require 1.96)
+- On Linux, building the runtime also needs a C compiler, `pkg-config`, and the ALSA development headers (Debian/Ubuntu: `build-essential pkg-config libasound2-dev`); otherwise the `alsa-sys` build fails
 - PostgreSQL 14+ (migrations run automatically on first start)
 
 ## Clone, build, and run
