@@ -87,7 +87,18 @@ export function HostLoginPage({
         ? '已开启本机开发登录（WS_LOCAL_LOGIN=1）'
         : '当前未配置可用的登录方式'
   const localLoginHref = (() => {
-    const redirect = typeof window === 'undefined' ? '' : readLoginRedirectParam()
+    if (typeof window === 'undefined') return '/api/auth/local/login'
+    let redirect = readLoginRedirectParam()
+    if (!redirect) {
+      // 桌面端 / Flutter 授权页（/login?device=…）：本地登录后回到 verify，
+      // 否则只登录了浏览器，客户端会一直停在 pending 直到授权超时。
+      const device = (
+        new URLSearchParams(window.location.search).get('device') || ''
+      ).trim()
+      if (device) {
+        redirect = `/api/auth/desktop/verify?device=${encodeURIComponent(device)}`
+      }
+    }
     return redirect
       ? `/api/auth/local/login?redirect=${encodeURIComponent(redirect)}`
       : '/api/auth/local/login'
