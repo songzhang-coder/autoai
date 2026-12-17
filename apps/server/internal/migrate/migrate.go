@@ -27,23 +27,42 @@ var schemas = []schemaSpec{
 	{name: "taskindex", prefix: "taskindex", versions: 1},
 }
 
+// migrationLockKey 是迁移期间持有的 PostgreSQL 会话级 advisory lock 键（"autoai" 的 ASCII）。
+const migrationLockKey int64 = 0x6175746f6169
+
 // Up applies embedded PostgreSQL migrations for agent and taskindex schemas.
+//
+// 迁移全程在同一条连接上持有 advisory lock：多个进程（或多组测试）同时对一个空库执行迁移时，
+// 后来者会等前者提交后再检查版本，而不是并发执行 CREATE TABLE / 写入 schema_migrations，
+// 从而避免 duplicate key、deadlock 之类的启动失败。
 func Up(ctx context.Context, db *sql.DB) error {
-	if _, err := db.ExecContext(ctx, `CREATE SCHEMA IF NOT EXISTS agent`); err != nil {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("acquire migration connection: %w", err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `SELECT pg_advisory_lock($1)`, migrationLockKey); err != nil {
+		return fmt.Errorf("lock migrations: %w", err)
+	}
+	// 解锁要用独立的 context：调用方的 ctx 取消后仍要把锁释放，否则连接回到池里时锁还在。
+	defer func() {
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock($1)`, migrationLockKey)
+	}()
+	if _, err := conn.ExecContext(ctx, `CREATE SCHEMA IF NOT EXISTS agent`); err != nil {
 		return fmt.Errorf("create agent schema: %w", err)
 	}
-	if _, err := db.ExecContext(ctx, `CREATE SCHEMA IF NOT EXISTS taskindex`); err != nil {
+	if _, err := conn.ExecContext(ctx, `CREATE SCHEMA IF NOT EXISTS taskindex`); err != nil {
 		return fmt.Errorf("create taskindex schema: %w", err)
 	}
 	for _, spec := range schemas {
-		if err := applySchemaMigrations(ctx, db, spec); err != nil {
+		if err := applySchemaMigrations(ctx, conn, spec); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func applySchemaMigrations(ctx context.Context, db *sql.DB, spec schemaSpec) error {
+func applySchemaMigrations(ctx context.Context, db *sql.Conn, spec schemaSpec) error {
 	table := spec.name + ".schema_migrations"
 	if _, err := db.ExecContext(ctx, fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 		version INTEGER PRIMARY KEY,
