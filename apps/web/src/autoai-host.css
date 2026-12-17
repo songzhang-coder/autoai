@@ -2387,6 +2387,29 @@ div.host-bot-im-bubble {
   border-radius: 0;
   margin-top: 4px;
 }
+img.host-bot-im-media,
+.host-bot-im-pane .host-bot-im-md img,
+.chat-thread img,
+.host-bot-timeline img {
+  cursor: zoom-in;
+}
+.session-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #0e0e0e;
+  cursor: zoom-out;
+}
+.session-image-lightbox img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-out;
+}
 .host-bot-im-file-card {
   display: flex;
   align-items: center;

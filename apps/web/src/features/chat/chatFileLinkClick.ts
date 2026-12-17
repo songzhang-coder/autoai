@@ -1,8 +1,9 @@
 import { chatRepoFacade } from '@/features/workbench/ChatRepoFacade'
 import { emitFromUi } from '@/features/plugin-host/pluginEvents'
 import { normalizeOpenUrl } from '@/features/plugin-host/openUrl'
+import { openSessionImageLightbox } from './sessionImageLightbox'
 
-/** 会话内文件链接 / http(s) 链接点击 → 发对应的打开事件。 */
+/** 会话内图片点开全屏；文件链接 / http(s) 链接点击发对应的打开事件。 */
 export function handleChatFileLinkClick(event: {
   target: EventTarget | null
   preventDefault: () => void
@@ -10,6 +11,15 @@ export function handleChatFileLinkClick(event: {
 }): void {
   const target = event.target
   if (!(target instanceof Element)) return
+
+  const image = target instanceof HTMLImageElement ? target : target.closest('img')
+  const src = image instanceof HTMLImageElement ? (image.currentSrc || image.src || '').trim() : ''
+  if (src) {
+    event.preventDefault()
+    event.stopPropagation()
+    openSessionImageLightbox(src, image instanceof HTMLImageElement ? image.alt : '')
+    return
+  }
 
   const fileLink = target.closest('a.chat-file-link')
   if (fileLink) {
