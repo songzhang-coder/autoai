@@ -192,7 +192,7 @@ func (l *recordingLife) reported() []struct{ sessionID, kind string } {
 	return append([]struct{ sessionID, kind string }(nil), l.taskReports...)
 }
 
-func (recordingLife) Sleep(context.Context, string, string, map[string]any) error {
+func (l *recordingLife) Sleep(context.Context, string, string, map[string]any) error {
 	return nil
 }
 func (l *recordingLife) StageSleep(context.Context, string, string, map[string]any) error {
@@ -201,17 +201,17 @@ func (l *recordingLife) StageSleep(context.Context, string, string, map[string]a
 	l.mu.Unlock()
 	return nil
 }
-func (recordingLife) CommitSleep(context.Context, string, string) error { return nil }
-func (recordingLife) ClearStagedSleep(string)                           {}
-func (recordingLife) Duty(context.Context, string, string, map[string]any) error {
+func (l *recordingLife) CommitSleep(context.Context, string, string) error { return nil }
+func (l *recordingLife) ClearStagedSleep(string)                           {}
+func (l *recordingLife) Duty(context.Context, string, string, map[string]any) error {
 	return nil
 }
-func (recordingLife) Cron(context.Context, string, string, map[string]any) error {
+func (l *recordingLife) Cron(context.Context, string, string, map[string]any) error {
 	return nil
 }
-func (recordingLife) EnsureWake(context.Context, string, string) error { return nil }
-func (recordingLife) AllowWake(context.Context, string, string) error  { return nil }
-func (recordingLife) AllowTurn(context.Context, string, string) error  { return nil }
+func (l *recordingLife) EnsureWake(context.Context, string, string) error { return nil }
+func (l *recordingLife) AllowWake(context.Context, string, string) error  { return nil }
+func (l *recordingLife) AllowTurn(context.Context, string, string) error  { return nil }
 func (l *recordingLife) SyncBaseline(context.Context, string, string) error {
 	l.syncN++
 	return nil
@@ -222,11 +222,11 @@ func (l *recordingLife) ReportTask(_ context.Context, _, sessionID, kind string)
 	l.taskReports = append(l.taskReports, struct{ sessionID, kind string }{sessionID, kind})
 	return nil
 }
-func (recordingLife) MaybeCompress(context.Context, string, string, int, string) error {
+func (l *recordingLife) MaybeCompress(context.Context, string, string, int, string) error {
 	return nil
 }
-func (recordingLife) AllowDream(context.Context, string, string) error { return nil }
-func (recordingLife) NextPark(context.Context, string, string) (time.Time, string, error) {
+func (l *recordingLife) AllowDream(context.Context, string, string) error { return nil }
+func (l *recordingLife) NextPark(context.Context, string, string) (time.Time, string, error) {
 	return time.Time{}, "", nil
 }
 func (l *recordingLife) OpenWorker(_ context.Context, _, botSessionID, taskID string) (string, error) {
@@ -244,10 +244,10 @@ func (l *recordingLife) AppendWake(_ context.Context, user, sessionID, channel, 
 	}
 	return bots.ErrNotAssistantSession
 }
-func (recordingLife) ConsumeScheduled(_ context.Context, _, _, _, promptText, _ string) (string, string, error) {
+func (l *recordingLife) ConsumeScheduled(_ context.Context, _, _, _, promptText, _ string) (string, string, error) {
 	return promptText, "", bots.ErrNotAssistantSession
 }
-func (recordingLife) CarryDueWake(_ context.Context, _, _, userText string) (string, error) {
+func (l *recordingLife) CarryDueWake(_ context.Context, _, _, userText string) (string, error) {
 	return userText, bots.ErrNotAssistantSession
 }
 

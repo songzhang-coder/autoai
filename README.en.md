@@ -80,7 +80,7 @@ apps/server/internal/
 apps/web/                  # web workbench (the only UI)
 apps/runtime/              # headless runtime autoai-runtime
 .plugins/                  # local clone of the plugin repository (git-ignored)
-packages/agent/            # main published package (CLI)
+packages/agent/            # launcher for the RPM install layout (from source, run agent-go directly; see its README)
 scripts/                   # build scripts (build:web / build:server / build:runtime)
 ```
 

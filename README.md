@@ -175,7 +175,7 @@ apps/server/internal/
 apps/web/                  # 工作台前端（唯一 UI）
 apps/runtime/              # 无头执行端 autoai-runtime
 .plugins/                  # 插件仓库的本地克隆（git 忽略）
-packages/agent/            # 发布主包（CLI）
+packages/agent/            # RPM 安装布局里的启动器（源码运行请直接用 agent-go，见该目录 README）
 scripts/                   # 构建脚本（build:web / build:server / build:runtime）
 ```
 

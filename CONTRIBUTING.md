@@ -37,6 +37,14 @@ set -a && source .env && set +a
 | 无头 runtime `apps/runtime` | `bun run build:runtime`；产物拷入 `AUTOAI_RUNTIME_ARTIFACTS` |
 | 文档 | 链接可点、步骤可按文档复现 |
 
+## 测试
+
+```bash
+cd apps/server && go test ./internal/... -count=1   # 数据库相关测试需要 TEST_DATABASE_URL 或 DATABASE_URL，未设置时会跳过
+go vet ./...                                      # CI 不跑 vet，提交前请自行检查
+cd ../web && bun test                              # 前端单元测试（bun:test），CI 目前只构建前端
+```
+
 插件商店与 `.plugins/` 为可选项：核心网关与工作台在未配置 `GITLAB_*` 时即可构建运行。
 
 ## 公开仓库
