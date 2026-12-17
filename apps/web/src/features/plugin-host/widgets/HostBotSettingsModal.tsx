@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui'
 import { setPluginRequestScope } from '@/features/plugins/contributionHost'
 import type { HostTabType } from '../hostContentTabs'
+import { modelOptionsEmptyText } from '../modelOptionsMessage'
 import {
   BotPluginSections,
   type BotPluginTocItem,
@@ -280,7 +281,7 @@ export function HostBotSettingsModal({
     return []
   }, [botId, extraToc, tab])
   const category = mode === 'create' ? '新建助手' : '助手'
-  const modelEmpty = modelOptionsError || '暂无模型服务，请先在 LLM Switch 设置里添加'
+  const modelEmpty = modelOptionsEmptyText(modelOptionsError)
   const modelPlaceholder = modelOptionsLoading ? '加载模型…' : '选择模型服务'
   const pickAvatar = () => avatarInputRef.current?.click()
   const q = query.trim().toLowerCase()
