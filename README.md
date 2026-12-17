@@ -74,7 +74,7 @@ autoai 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 
 - [Bun](https://bun.sh) >= 1.3.11（构建脚本与前端）
 - Go 1.25+（与 `apps/server/go.mod` 一致）
-- Rust 1.77+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH）
+- Rust 1.86+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH）
 - PostgreSQL 14+（Go 服务持久化层；首次启动自动迁移）
 
 ### PostgreSQL 配置

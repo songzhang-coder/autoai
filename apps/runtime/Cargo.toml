@@ -4,7 +4,7 @@ version = "1.1.37"
 description = "autoai 执行目标运行时：runtime.exec / fs / pty / proc / search / rc / computer 数据面"
 authors = ["Auto AI"]
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.86"
 
 [lib]
 name = "autoai_runtime"

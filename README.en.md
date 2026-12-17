@@ -18,7 +18,7 @@ autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`).
 
 - [Bun](https://bun.sh) >= 1.3.11 (build scripts and web frontend)
 - Go 1.25+ (see `apps/server/go.mod`)
-- Rust 1.77+ (only needed to build `autoai-runtime`)
+- Rust 1.86+ (only needed to build `autoai-runtime`)
 - PostgreSQL 14+ (migrations run automatically on first start)
 
 ## Clone, build, and run

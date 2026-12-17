@@ -6,7 +6,7 @@
 
 - [Bun](https://bun.sh) >= 1.3.11
 - Go 1.25+（与 `apps/server/go.mod` 一致）
-- Rust 1.77+（编 `apps/runtime` / `bun run build:runtime` 时）
+- Rust 1.86+（编 `apps/runtime` / `bun run build:runtime` 时）
 - PostgreSQL 14+
 
 ```bash

@@ -13,4 +13,4 @@ cd /path/to/your/project
 autoai
 ```
 
-配置见 [.env.example](.env.example)。默认 `http://127.0.0.1:8765/`。
+配置见 [env.example](../../env.example)。默认 `http://127.0.0.1:8765/`。

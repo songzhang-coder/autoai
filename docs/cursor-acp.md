@@ -1,6 +1,6 @@
 # Cursor ACP 基座
 
-会话活跃服务商协议为 `cursor` 时，Go gateway 在会话**当前工作空间**（Linux 工作环境 / 本机 / SSH 终端）经 `autoai-runtime` 启动 `cursor-agent acp` 作为 ACP Agent；openai/anthropic 等走进程内 [AgentLoop](../internal/agentloop/)。
+会话活跃服务商协议为 `cursor` 时，Go gateway 在会话**当前工作空间**（Linux 工作环境 / 本机 / SSH 终端）经 `autoai-runtime` 启动 `cursor-agent acp` 作为 ACP Agent；openai/anthropic 等走进程内 [AgentLoop](../apps/server/internal/agentloop/)。
 
 ## 前置依赖
 
@@ -72,9 +72,8 @@ Cursor CLI **由部署方或首次启用时自动安装**，本仓库不附带�
 
 ## 方言拆分（Go runner）
 
-- ACP **传输层**：[`Process`](../internal/runner/process.go)（stdio JSON-RPC、CallStream、进程生命周期）。
-- **默认方言**：[`processDialect`](../internal/runner/ts_dialect.go) — 测试/假 ACP；产品非 Cursor 不 spawn。
-- **Cursor 方言**：[`cursorDialect`](../internal/runner/cursor_dialect.go) — permission 自动 allow、`cursor/*` 扩展、ask 挂起、软取消。
+- ACP **传输层**：[`Process`](../apps/server/internal/runner/process.go)（stdio JSON-RPC、CallStream、进程生命周期）。
+- **Cursor 方言**：[`cursorDialect`](../apps/server/internal/runner/cursor_dialect.go) — permission 自动 allow、`cursor/*` 扩展、ask 挂起、软取消。
 - 选型仍由服务商协议决定（`resolveRunnerKind` → `BackendAgentLoop` / `BackendCursorACP`）；前端 WS 协议不变。
 
 ## 事件映射
