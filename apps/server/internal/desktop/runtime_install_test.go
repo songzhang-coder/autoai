@@ -110,3 +110,21 @@ func TestLinuxInstallScriptDetectsAlsaWithoutSbinInPath(t *testing.T) {
 		t.Fatalf("ALSA detection did not finish:\n%s", out)
 	}
 }
+
+// curl -f 会丢掉网关的错误响应体；Windows 脚本要保留它，并在下载失败时打印出来。
+func TestWindowsInstallScriptKeepsGatewayDownloadError(t *testing.T) {
+	script := renderInstallPS1("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	if strings.Contains(script, "curl.exe -kfsSL $Uri") {
+		t.Fatal("windows runtime download must not use curl -f, which discards the gateway error body")
+	}
+	for _, want := range []string{
+		"curl.exe -ksSL $Uri -o $Tmp",
+		"Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $Tmp",
+		"autoai-runtime: download failed: $Detail",
+		"throw \"download failed: bad size\"",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("windows install script missing %q", want)
+		}
+	}
+}

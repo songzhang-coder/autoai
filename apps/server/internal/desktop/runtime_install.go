@@ -673,8 +673,22 @@ Remove-Item -Force -ErrorAction SilentlyContinue $startup
 Get-Process -Name "autoai-runtime" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
 $Tmp = Join-Path $BinDir "autoai-runtime.exe.new"
-curl.exe -kfsSL $Uri -o $Tmp
-if (-not (Test-Path -LiteralPath $Tmp) -or ((Get-Item -LiteralPath $Tmp).Length -lt 1000000)) { throw "download failed: bad size" }
+Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $Tmp
+# No -f: with -f curl drops the error body, so a missing runtime binary only ended in "download failed: bad size".
+# Without -f the gateway error text (for example "runtime binary not found for windows/x64") is saved and printed below.
+curl.exe -ksSL $Uri -o $Tmp
+$CurlCode = $LASTEXITCODE
+if (-not (Test-Path -LiteralPath $Tmp) -or ((Get-Item -LiteralPath $Tmp).Length -lt 1000000)) {
+  if (Test-Path -LiteralPath $Tmp) {
+    $Bytes = [System.IO.File]::ReadAllBytes($Tmp)
+    if ($Bytes.Length -gt 0 -and $Bytes.Length -lt 4096 -and -not ($Bytes -contains 0)) {
+      $Detail = [System.Text.Encoding]::UTF8.GetString($Bytes).Trim()
+      if ($Detail) { Write-Host "autoai-runtime: download failed: $Detail" }
+    }
+  }
+  if ($CurlCode -ne 0) { Write-Host "autoai-runtime: curl exit code $CurlCode" }
+  throw "download failed: bad size"
+}
 Move-Item -Force -LiteralPath $Tmp -Destination $Bin
 $configPath = Join-Path $Dir "config.json"
 # 无 BOM：PS 5.1 UTF8 带 BOM 会导致 runtime 读配置失败秒退
