@@ -89,7 +89,7 @@ func TestBuildContextCategoriesIncludesConversation(t *testing.T) {
 func TestBuildContextUsageSnapshotOnAddUsage(t *testing.T) {
 	s := &Session{}
 	s.cfg.Store(&runtimeConfig{
-		env: map[string]string{"AGENTLOOP_CONTEXT_WINDOW": "100000"},
+		env:  map[string]string{"AGENTLOOP_CONTEXT_WINDOW": "100000"},
 		spec: kernel.RuntimeSpec{},
 	})
 	s.SetCompactPolicy(kernel.CompactNormal)

@@ -91,11 +91,11 @@ func (m *memDesk) Exec(context.Context, ExecReq) (ExecResult, error) {
 
 func TestCopyWorkspaceTreeCrossDesk(t *testing.T) {
 	src := newMemDesk(map[string][]byte{
-		"bot-1/note.txt":                 []byte("hello"),
-		"bot-1/sub/a.txt":                []byte("a"),
-		".autoai/bots/1/MEMORY.md":       []byte("# Notes\n"),
-		".autoai/bots/1/extra/keep.txt":  []byte("x"),
-		"other/skip.txt":                 []byte("no"),
+		"bot-1/note.txt":                []byte("hello"),
+		"bot-1/sub/a.txt":               []byte("a"),
+		".autoai/bots/1/MEMORY.md":      []byte("# Notes\n"),
+		".autoai/bots/1/extra/keep.txt": []byte("x"),
+		"other/skip.txt":                []byte("no"),
 	})
 	dst := newMemDesk(nil)
 	n, err := CopyWorkspaceTree(context.Background(), src, dst, "bot-1")

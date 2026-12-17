@@ -46,12 +46,24 @@ type fakeUp struct {
 	instruct []string
 }
 
-func (u *fakeUp) WriteAudio([]byte)                      {}
-func (u *fakeUp) Commit()                                {}
-func (u *fakeUp) BargeIn()                               { u.mu.Lock(); u.barge++; u.mu.Unlock() }
-func (u *fakeUp) SpeakText(text string)                  { u.mu.Lock(); u.spoken = append(u.spoken, text); u.mu.Unlock() }
-func (u *fakeUp) UpdateInstructions(s string)            { u.mu.Lock(); u.instruct = append(u.instruct, s); u.mu.Unlock() }
-func (u *fakeUp) SubmitToolOutput(callID, output string) { u.mu.Lock(); u.toolOut = append(u.toolOut, callID+":"+output); u.mu.Unlock() }
+func (u *fakeUp) WriteAudio([]byte) {}
+func (u *fakeUp) Commit()           {}
+func (u *fakeUp) BargeIn()          { u.mu.Lock(); u.barge++; u.mu.Unlock() }
+func (u *fakeUp) SpeakText(text string) {
+	u.mu.Lock()
+	u.spoken = append(u.spoken, text)
+	u.mu.Unlock()
+}
+func (u *fakeUp) UpdateInstructions(s string) {
+	u.mu.Lock()
+	u.instruct = append(u.instruct, s)
+	u.mu.Unlock()
+}
+func (u *fakeUp) SubmitToolOutput(callID, output string) {
+	u.mu.Lock()
+	u.toolOut = append(u.toolOut, callID+":"+output)
+	u.mu.Unlock()
+}
 func (u *fakeUp) CompleteAskBot(callID, request, output string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()

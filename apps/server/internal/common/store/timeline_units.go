@@ -404,4 +404,3 @@ func contentBlocksPlain(blocks []map[string]any) string {
 	}
 	return strings.TrimSpace(strings.Join(parts, "\n"))
 }
-

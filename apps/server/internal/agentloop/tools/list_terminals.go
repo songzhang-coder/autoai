@@ -40,7 +40,7 @@ func (listTerminalsTool) Call(_ context.Context, _ map[string]any, tc *Context) 
 		bound = strings.TrimSpace(tc.Desktop.DeviceID())
 	}
 	return Result{Content: jsonResult(map[string]any{
-		"terminals":           list,
-		"sessionWorkspaceId":  bound,
+		"terminals":          list,
+		"sessionWorkspaceId": bound,
 	})}
 }

@@ -24,18 +24,18 @@ const (
 
 // NodeRecord 机群中一台物理机 Worker。
 type NodeRecord struct {
-	NodeID           string    `json:"nodeId"`
-	Site             string    `json:"site"`
-	PublishHost      string    `json:"publishHost"`
-	Addr             string    `json:"addr"` // Worker HTTP 基址，如 http://10.0.0.2:9876
-	Token            string    `json:"token"`
-	MaxDesks         int       `json:"maxDesks"`
-	RunningDesks     int       `json:"runningDesks"`
-	Status           string    `json:"status"`
-	DesktopImage     string    `json:"desktopImage,omitempty"`
-	WorkerVersion    string    `json:"workerVersion,omitempty"`
-	LastHeartbeat    time.Time `json:"lastHeartbeat"`
-	CreatedAt        time.Time `json:"createdAt"`
+	NodeID        string    `json:"nodeId"`
+	Site          string    `json:"site"`
+	PublishHost   string    `json:"publishHost"`
+	Addr          string    `json:"addr"` // Worker HTTP 基址，如 http://10.0.0.2:9876
+	Token         string    `json:"token"`
+	MaxDesks      int       `json:"maxDesks"`
+	RunningDesks  int       `json:"runningDesks"`
+	Status        string    `json:"status"`
+	DesktopImage  string    `json:"desktopImage,omitempty"`
+	WorkerVersion string    `json:"workerVersion,omitempty"`
+	LastHeartbeat time.Time `json:"lastHeartbeat"`
+	CreatedAt     time.Time `json:"createdAt"`
 }
 
 // JoinToken 一次性加入令牌。
@@ -47,10 +47,10 @@ type JoinToken struct {
 
 // NodeStore 节点表（文件持久化 + 内存索引）。
 type NodeStore struct {
-	mu     sync.Mutex
-	dir    string
-	nodes  map[string]*NodeRecord
-	joins  map[string]*JoinToken
+	mu    sync.Mutex
+	dir   string
+	nodes map[string]*NodeRecord
+	joins map[string]*JoinToken
 }
 
 // NewNodeStore 打开 agentsRoot/desk-nodes。

@@ -56,10 +56,10 @@ type StreamRequest struct {
 
 // Usage 是本次响应用量。
 type Usage struct {
-	InputTokens          int
-	OutputTokens         int
-	CacheReadTokens      int
-	CacheCreationTokens  int
+	InputTokens         int
+	OutputTokens        int
+	CacheReadTokens     int
+	CacheCreationTokens int
 }
 
 // StreamEvent 是统一内部流事件。

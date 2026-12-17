@@ -34,11 +34,11 @@ func decodeUserPluginFiles(raw string) (map[string][]byte, error) {
 
 // UserPlugin 用户已安装的一个插件：Files 为 Commit 上的声明文件（包内相对路径 → 内容）。
 type UserPlugin struct {
-	Name        string
-	Version     string
-	Commit      string
-	AutoUpdate  bool
-	Files       map[string][]byte
+	Name       string
+	Version    string
+	Commit     string
+	AutoUpdate bool
+	Files      map[string][]byte
 	// FilesErr 声明文件列读不出时的原因；非空则 Files 不可用，解析时进 Bundle.Errors，其余插件照常。
 	FilesErr    string
 	InstalledAt string

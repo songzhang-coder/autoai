@@ -36,7 +36,6 @@ func (d *clientDesktop) EnsureCDP(ctx context.Context) (int, error) {
 	return port, nil
 }
 
-
 // CDPHTTP 在客户端本机访问 CDP HTTP（path 如 /json/list）。
 func (d *clientDesktop) CDPHTTP(ctx context.Context, method, path string) (status int, body []byte, err error) {
 	port := d.ChromeCDPPort()

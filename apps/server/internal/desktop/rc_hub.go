@@ -24,16 +24,16 @@ type rcHub struct {
 }
 
 type rcPair struct {
-	sid      string
-	userID   string
-	deviceID string
-	viewer   *websocket.Conn
-	viewerMu sync.Mutex
-	device   *websocket.Conn
-	deviceMu sync.Mutex
-	ready    chan *websocket.Conn
-	done     chan struct{}
-	cancel   chan struct{}
+	sid        string
+	userID     string
+	deviceID   string
+	viewer     *websocket.Conn
+	viewerMu   sync.Mutex
+	device     *websocket.Conn
+	deviceMu   sync.Mutex
+	ready      chan *websocket.Conn
+	done       chan struct{}
+	cancel     chan struct{}
 	cancelOnce sync.Once
 }
 

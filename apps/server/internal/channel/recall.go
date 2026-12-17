@@ -91,7 +91,6 @@ func hasToolCall(messages []map[string]any) bool {
 	return false
 }
 
-
 // takeRecallNote 取出并清空本会话待告知模型的撤回说明。
 func (m *Manager) takeRecallNote(sessionID string) string {
 	m.mu.Lock()

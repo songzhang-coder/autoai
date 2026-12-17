@@ -242,7 +242,7 @@ func (l *localDesktop) BindRoot() string {
 	}
 	return l.localFS.Root
 }
-func (l *localDesktop) WorkspaceRoot() string { return l.BindRoot() }
+func (l *localDesktop) WorkspaceRoot() string  { return l.BindRoot() }
 func (l *localDesktop) Touch()                 {}
 func (l *localDesktop) ChromeCDPPort() int     { return 0 }
 func (l *localDesktop) Target() desktop.Target { return desktop.Target{Ref: "rt-test0000000001"} }

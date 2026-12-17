@@ -66,11 +66,11 @@ func (p runtimePlane) PrepareCursorAuth(ctx context.Context, authJSON []byte) (m
 	ReportProgress(ctx, "写入 Cursor 鉴权")
 	requestID := uuid.NewString()
 	res, err := p.rpc(ctx, map[string]any{
-		"type":              "runtime.cursor.prepareAuth",
-		"requestId":         requestID,
-		"workspaceRoot":     root,
-		"authJson":          string(authJSON),
-		"useHttp1ForAgent":  true,
+		"type":             "runtime.cursor.prepareAuth",
+		"requestId":        requestID,
+		"workspaceRoot":    root,
+		"authJson":         string(authJSON),
+		"useHttp1ForAgent": true,
 	}, cursorPrepareAuthTO)
 	if err != nil {
 		return nil, mapCursorPrepareAuthErr(err)

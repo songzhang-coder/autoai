@@ -23,9 +23,9 @@ func (m *Module) handleCodeChanges(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.Success(w, map[string]any{
-		"sessionId":  scope.SessionID,
-		"files":      review.Files,
-		"additions":  review.Additions,
-		"deletions":  review.Deletions,
+		"sessionId": scope.SessionID,
+		"files":     review.Files,
+		"additions": review.Additions,
+		"deletions": review.Deletions,
 	})
 }

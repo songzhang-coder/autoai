@@ -14,15 +14,15 @@ func (p aliveProc) Kind() runner.BackendKind { return runner.BackendCursorACP }
 func (p aliveProc) CallStream(context.Context, runner.Request, func(runner.Event) error) ([]runner.Event, error) {
 	return nil, nil
 }
-func (p aliveProc) Notify(string, map[string]any) error          { return nil }
-func (p aliveProc) SendPermissionResponse(map[string]any) error  { return nil }
+func (p aliveProc) Notify(string, map[string]any) error               { return nil }
+func (p aliveProc) SendPermissionResponse(map[string]any) error       { return nil }
 func (p aliveProc) ReplayPendingPermissions(func(runner.Event) error) {}
-func (p aliveProc) SetSessionMode(context.Context, string) error { return nil }
-func (p aliveProc) SteerPrompt(string) error                    { return runner.ErrSteerInactive }
-func (p aliveProc) Close() error                                 { return nil }
-func (p aliveProc) IsAlive() bool                                { return p.alive }
-func (p aliveProc) SetOnExit(func(error))                        {}
-func (p aliveProc) SetLogContext(string, string, string)         {}
+func (p aliveProc) SetSessionMode(context.Context, string) error      { return nil }
+func (p aliveProc) SteerPrompt(string) error                          { return runner.ErrSteerInactive }
+func (p aliveProc) Close() error                                      { return nil }
+func (p aliveProc) IsAlive() bool                                     { return p.alive }
+func (p aliveProc) SetOnExit(func(error))                             {}
+func (p aliveProc) SetLogContext(string, string, string)              {}
 
 func TestCursorBackendReusableRenewsNearExpiry(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)

@@ -9,15 +9,15 @@ import (
 
 // TerminalInfo 是 ListTerminals 返回给 Agent 的工作环境摘要。
 type TerminalInfo struct {
-	ID            string   `json:"id"`
-	Kind          string   `json:"kind,omitempty"`
-	DisplayName   string   `json:"displayName,omitempty"`
-	Label         string   `json:"label,omitempty"`
-	Hostname      string   `json:"hostname,omitempty"`
-	OS            string   `json:"os,omitempty"`
-	Online        bool     `json:"online"`
-	WorkspaceOk   bool     `json:"workspaceOk"`
-	Capabilities  []string `json:"capabilities,omitempty"`
+	ID           string   `json:"id"`
+	Kind         string   `json:"kind,omitempty"`
+	DisplayName  string   `json:"displayName,omitempty"`
+	Label        string   `json:"label,omitempty"`
+	Hostname     string   `json:"hostname,omitempty"`
+	OS           string   `json:"os,omitempty"`
+	Online       bool     `json:"online"`
+	WorkspaceOk  bool     `json:"workspaceOk"`
+	Capabilities []string `json:"capabilities,omitempty"`
 }
 
 // DesktopOps 跨工作环境 Ensure / 列表，由宿主注入（channel.Manager）。

@@ -329,4 +329,3 @@ func suggestSimilarFile(tc *Context, path string) string {
 	}
 	return ""
 }
-

@@ -15,14 +15,14 @@ import (
 
 type stubACPProc struct{}
 
-func (stubACPProc) ID() string              { return "stub" }
-func (stubACPProc) Cmdline() string         { return "stub" }
-func (stubACPProc) Dir() string             { return "" }
-func (stubACPProc) Stdin() io.WriteCloser   { return nil }
-func (stubACPProc) Stdout() io.Reader       { return nil }
-func (stubACPProc) Stderr() io.Reader       { return nil }
-func (stubACPProc) Wait() error             { return nil }
-func (stubACPProc) Kill() error             { return nil }
+func (stubACPProc) ID() string            { return "stub" }
+func (stubACPProc) Cmdline() string       { return "stub" }
+func (stubACPProc) Dir() string           { return "" }
+func (stubACPProc) Stdin() io.WriteCloser { return nil }
+func (stubACPProc) Stdout() io.Reader     { return nil }
+func (stubACPProc) Stderr() io.Reader     { return nil }
+func (stubACPProc) Wait() error           { return nil }
+func (stubACPProc) Kill() error           { return nil }
 
 type safeBuffer struct {
 	mu  sync.Mutex

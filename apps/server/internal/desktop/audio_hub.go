@@ -20,9 +20,9 @@ type VoiceAttacher func(ctx context.Context, sessionID, userID string, conn *web
 
 // audioHub 设备 loopback：Host 下发 runtime.audio.open，设备拨 /ws/device/audio，再挂入 VoiceAttacher。
 type audioHub struct {
-	reg    *DeviceRegistry
-	attach VoiceAttacher
-	mu     sync.Mutex
+	reg     *DeviceRegistry
+	attach  VoiceAttacher
+	mu      sync.Mutex
 	pending map[string]*audioPair
 	active  map[string]*audioPair // sessionID → pair
 }

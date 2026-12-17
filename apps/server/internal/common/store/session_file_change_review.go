@@ -12,14 +12,14 @@ const sessionFileDiffLimit = 200_000
 
 // SessionFileChangeFile 变更页一行：路径 + 统一 diff 文本。
 type SessionFileChangeFile struct {
-	Path       string `json:"path"`
-	OpenPath   string `json:"open"`
-	Code       string `json:"code"` // A / M / D
-	Additions  int    `json:"additions"`
-	Deletions  int    `json:"deletions"`
-	Diff       string `json:"diff"`
-	Truncated  bool   `json:"truncated,omitempty"`
-	Binary     bool   `json:"binary,omitempty"`
+	Path      string `json:"path"`
+	OpenPath  string `json:"open"`
+	Code      string `json:"code"` // A / M / D
+	Additions int    `json:"additions"`
+	Deletions int    `json:"deletions"`
+	Diff      string `json:"diff"`
+	Truncated bool   `json:"truncated,omitempty"`
+	Binary    bool   `json:"binary,omitempty"`
 }
 
 // SessionFileChangeReview 会话文件变更详情（供变更页内联展示）。

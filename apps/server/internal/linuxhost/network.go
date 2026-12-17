@@ -101,4 +101,3 @@ func ensureContainerOnDeskNetwork(ctx context.Context, name string) error {
 	}
 	return nil
 }
-

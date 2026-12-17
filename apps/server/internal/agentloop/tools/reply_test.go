@@ -79,8 +79,8 @@ func TestReplyImageResolvesPath(t *testing.T) {
 	}
 	var got map[string]any
 	tc := &Context{
-		CWD:     dir,
-		Desktop: replyDesk{root: dir},
+		CWD:              dir,
+		Desktop:          replyDesk{root: dir},
 		EmitChannelReply: func(data map[string]any) { got = data },
 	}
 	res := replyTool{}.Call(context.Background(), map[string]any{"type": "image", "path": "a.png", "title": "图"}, tc)

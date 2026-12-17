@@ -11,11 +11,11 @@ import (
 
 // LocalProvisioner 本机 Docker 供给（网关同机或 desk-worker 进程内复用）。
 type LocalProvisioner struct {
-	nodeID      string
-	publishHost string
-	agentsRoot  string
+	nodeID       string
+	publishHost  string
+	agentsRoot   string
 	loopbackPort int
-	homesRoot   string // 空则用 agentsRoot/users
+	homesRoot    string // 空则用 agentsRoot/users
 }
 
 // NewLocalProvisioner 构造本机供给器。

@@ -13,7 +13,7 @@ import (
 // computerStub 只覆盖 ComputerAction / Caps / DeviceID，其余走本机 localDesktop。
 type computerStub struct {
 	desktop.Desktop
-	deviceID    string
+	deviceID   string
 	caps       []string
 	lastAction string
 	lastArgs   map[string]any

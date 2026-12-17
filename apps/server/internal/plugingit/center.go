@@ -44,10 +44,10 @@ func (s *Service) Me(ctx context.Context, user string) (MeInfo, error) {
 
 // LocalClone 工作空间里一个插件克隆的 git 状态。
 type LocalClone struct {
-	Name    string `json:"name"`
-	Dirty   bool   `json:"dirty"`
-	Ahead   int    `json:"ahead"`
-	Behind  int    `json:"behind"`
+	Name    string   `json:"name"`
+	Dirty   bool     `json:"dirty"`
+	Ahead   int      `json:"ahead"`
+	Behind  int      `json:"behind"`
 	Changes []string `json:"changes,omitempty"`
 }
 

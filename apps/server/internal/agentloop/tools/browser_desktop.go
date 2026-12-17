@@ -112,19 +112,19 @@ const (
 )
 
 type browserSess struct {
-	mu       sync.Mutex // 一次 Browser* 工具调用
-	framesMu sync.Mutex // iframe 树（读循环事件 vs observe）
-	writeMu  sync.Mutex // 只护 WriteMessage；Close 在锁外
-	closed   atomic.Bool
-	port     int
-	ws       cdpConn
-	nextID   atomic.Int64
-	replyMu  sync.Mutex
-	pending  map[int64]chan cdpReply
-	targets  map[string]*browserTarget
-	contexts map[browserFrameKey]int
-	refs     map[string]browserRef
-	view     browserView
+	mu        sync.Mutex // 一次 Browser* 工具调用
+	framesMu  sync.Mutex // iframe 树（读循环事件 vs observe）
+	writeMu   sync.Mutex // 只护 WriteMessage；Close 在锁外
+	closed    atomic.Bool
+	port      int
+	ws        cdpConn
+	nextID    atomic.Int64
+	replyMu   sync.Mutex
+	pending   map[int64]chan cdpReply
+	targets   map[string]*browserTarget
+	contexts  map[browserFrameKey]int
+	refs      map[string]browserRef
+	view      browserView
 	shotScale float64
 	lastURL   string
 }

@@ -53,20 +53,20 @@ type Desktop interface {
 
 // Manager 按 userId+deviceId 管理工作空间；Ensure 只连已在线设备，不起容器。
 type Manager struct {
-	agentsRoot string
-	mu         sync.Mutex
-	clients    map[string]*clientDesktop // RuntimeKey → client
-	devices    *DeviceRegistry
-	terminals  *terminalStore
+	agentsRoot  string
+	mu          sync.Mutex
+	clients     map[string]*clientDesktop // RuntimeKey → client
+	devices     *DeviceRegistry
+	terminals   *terminalStore
 	userDevices *userDeviceStore
 	// artifactsDir 无头 runtime 二进制目录。
-	artifactsDir string
-	startGroup   singleflight.Group
+	artifactsDir   string
+	startGroup     singleflight.Group
 	provisionGroup singleflight.Group
-	pty         *PtyHub
+	pty            *PtyHub
 	provisioner    func(ctx context.Context, userID string, d Desktop) error
 	platformUnbind func(userID, deviceID string) // 解绑平台云桌面时拆容器等宿主资源
-	seeding        map[string]bool              // 新用户云桌面后台创建中
+	seeding        map[string]bool               // 新用户云桌面后台创建中
 }
 
 // SetProvisioner 注册工作区供给实现（插件 GitLab）。
