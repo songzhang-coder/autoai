@@ -784,7 +784,9 @@ func InstallCommands(origin, userID, token string) map[string]string {
 	// Windows：先落盘再 -File 执行，避免 curl|iex 弄坏脚本。
 	sh := fmt.Sprintf(`curl -kfsSL "%s/api/runtime/install.sh?%s" | bash`, origin, q)
 	win := fmt.Sprintf(
-		`curl.exe -kfsSL "%s/api/runtime/install.ps1?%s" -o "$env:TEMP\autoai-install.ps1"; powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\autoai-install.ps1"`,
+		// ";" 之后无论下载成败都会执行；下载失败时若 TEMP 里留着上一次的 autoai-install.ps1，就会跑旧脚本（旧 token）。
+		// 用 $LASTEXITCODE 判断（Windows PowerShell 5.1 没有 &&），下载失败就提示并不执行。
+		`curl.exe -kfsSL "%s/api/runtime/install.ps1?%s" -o "$env:TEMP\autoai-install.ps1"; if ($LASTEXITCODE -eq 0) { powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\autoai-install.ps1" } else { Write-Host "autoai: install script download failed; not running the installer" }`,
 		origin, q,
 	)
 	return map[string]string{

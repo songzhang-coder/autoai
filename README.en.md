@@ -45,7 +45,7 @@ By default the server listens on port 8765 on all interfaces; open `http://127.0
 WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server run ./cmd/agent
 ```
 
-Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime` and copies it to `{WS_AGENTS_ROOT}/runtime-artifacts` (or `AUTOAI_RUNTIME_ARTIFACTS`) as `autoai-runtime-<os>-<arch>`. The "Add local machine" install command downloads the runtime from that directory, so run `bun run build:runtime` before using it; until then the download returns 404 and the install command stops with `curl: (22) The requested URL returned error: 404`. Without Docker, a local machine running the runtime is the work environment to use. See [docs/runtime-host.md](docs/runtime-host.md).
+Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime` and copies it to `{WS_AGENTS_ROOT}/runtime-artifacts` (or `AUTOAI_RUNTIME_ARTIFACTS`) as `autoai-runtime-<os>-<arch>`. The "Add local machine" install command downloads the runtime from that directory, so run `bun run build:runtime` before using it; until then the download returns 404 and the install command stops and prints the reason from the gateway, for example `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`. Without Docker, a local machine running the runtime is the work environment to use. See [docs/runtime-host.md](docs/runtime-host.md).
 
 ## Configuration notes
 

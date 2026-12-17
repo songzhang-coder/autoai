@@ -128,3 +128,20 @@ func TestWindowsInstallScriptKeepsGatewayDownloadError(t *testing.T) {
 		}
 	}
 }
+
+// curl -f 会丢掉网关的错误响应体；Linux/macOS 脚本要保留它，并在下载失败时打印出来。
+func TestLinuxInstallScriptKeepsGatewayDownloadError(t *testing.T) {
+	script := renderInstallSH("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	if strings.Contains(script, "CURL=(curl -kfsSL)") || strings.Contains(script, "CURL=(curl -fsSL)") {
+		t.Fatal("linux runtime download must not use curl -f, which discards the gateway error body")
+	}
+	for _, want := range []string{
+		"CURL=(curl -ksSL)",
+		"-w '%{http_code}'",
+		"autoai-runtime: download failed (HTTP ${HTTP_CODE})",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("linux install script missing %q", want)
+		}
+	}
+}

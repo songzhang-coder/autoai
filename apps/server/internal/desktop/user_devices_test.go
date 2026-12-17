@@ -458,3 +458,14 @@ func TestStripLegacyCloudTerminals(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+// 下载失败时不能继续执行 TEMP 里可能残留的旧安装脚本。
+func TestInstallCommandWindowsSkipsRunWhenDownloadFails(t *testing.T) {
+	cmd := InstallCommand("https://gw.example", "u1", "tok", "windows")
+	if strings.Contains(cmd, `.ps1"; powershell`) {
+		t.Fatalf("windows cmd runs the installer even if the download failed: %s", cmd)
+	}
+	if !strings.Contains(cmd, `if ($LASTEXITCODE -eq 0) { powershell`) {
+		t.Fatalf("windows cmd should run the installer only after a successful download: %s", cmd)
+	}
+}

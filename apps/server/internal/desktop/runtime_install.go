@@ -417,13 +417,28 @@ if [ "$OS_NAME" = "linux" ]; then
 fi
 echo "autoai-runtime: downloading ${OS_NAME}-${ARCH_NAME}…"
 USER_ID="$(printf %%s "${WS_URL}" | sed -n 's/.*userId=//p')"
-CURL=(curl -fsSL)
+# 不用 -f：-f 会丢掉网关的错误响应体，制品缺失时用户只看到 curl 的 404 一行。
+CURL=(curl -sSL)
 # 自签证书网关：探测失败则改用 -k
 if ! curl -fsSIL "${ORIGIN}/api/runtime/version" >/dev/null 2>&1; then
-  CURL=(curl -kfsSL)
+  CURL=(curl -ksSL)
 fi
 TMP_BIN="$(mktemp)"
-"${CURL[@]}" "${ORIGIN}/api/runtime/download?os=${OS_NAME}&arch=${ARCH_NAME}&token=${TOKEN}&userId=${USER_ID}" -o "${TMP_BIN}"
+CURL_CODE=0
+HTTP_CODE="$("${CURL[@]}" -w '%%{http_code}' "${ORIGIN}/api/runtime/download?os=${OS_NAME}&arch=${ARCH_NAME}&token=${TOKEN}&userId=${USER_ID}" -o "${TMP_BIN}")" || CURL_CODE=$?
+if [ "${CURL_CODE}" -ne 0 ] || [ "${HTTP_CODE}" != "200" ]; then
+  DETAIL=""
+  if [ -s "${TMP_BIN}" ] && [ "$(wc -c < "${TMP_BIN}")" -lt 4096 ] && ! grep -q '[^[:print:][:space:]]' "${TMP_BIN}" 2>/dev/null; then
+    DETAIL="$(tr -d '\r' < "${TMP_BIN}" | head -c 1000)"
+  fi
+  if [ -n "${DETAIL}" ]; then
+    echo "autoai-runtime: download failed (HTTP ${HTTP_CODE}): ${DETAIL}" >&2
+  else
+    echo "autoai-runtime: download failed (HTTP ${HTTP_CODE}, curl exit ${CURL_CODE})" >&2
+  fi
+  rm -f "${TMP_BIN}"
+  exit 1
+fi
 chmod +x "${TMP_BIN}"
 if command -v xattr >/dev/null 2>&1; then
   xattr -d com.apple.quarantine "${TMP_BIN}" 2>/dev/null || true

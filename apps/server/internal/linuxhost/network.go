@@ -2,6 +2,7 @@ package linuxhost
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os/exec"
@@ -37,6 +38,10 @@ func EnsureDeskNetwork(ctx context.Context) (string, error) {
 			deskNetworkName,
 		).CombinedOutput()
 		if createErr != nil {
+			if errors.Is(createErr, exec.ErrNotFound) {
+				// 没装 Docker 的机器上原始报错只有 exec: "docker": executable file not found，看不出该怎么办。
+				return "", fmt.Errorf("Docker 不可用（找不到 docker 命令），无法创建 Ubuntu 云桌面；可以改用「添加本机」接入一台运行 autoai-runtime 的机器: %w", createErr)
+			}
 			return "", fmt.Errorf("docker network create %s: %w: %s", deskNetworkName, createErr, strings.TrimSpace(string(out)))
 		}
 		mtu, icc, gateway, err = inspectDeskNetwork(ctx)

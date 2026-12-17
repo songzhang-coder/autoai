@@ -19,16 +19,16 @@ UI 在浏览器（`apps/web`）与 Flutter 客户端（`apps/mobile`，Android �
 
 工作环境模块（`desktop`）只认已上线的 client 设备；**不起容器**。内置容器由独立宿主包负责，经装配层在 Ensure 前拉起。
 
-安装命令形态：
+安装命令形态（与界面「添加本机」给出的命令一致；`-k` 用于网关使用自签证书的情况）：
 
 ```bash
-curl -fsSL "https://<网关>/api/runtime/install.sh?userId=…&token=…" | bash
+curl -kfsSL "https://<网关>/api/runtime/install.sh?userId=…&token=…" | bash
 ```
 
-Windows：
+Windows（在 PowerShell 中执行；先用 Windows 自带的 `curl.exe` 下载到临时目录再运行，下载失败时不会执行临时目录里上一次留下的脚本）：
 
 ```powershell
-irm "https://<网关>/api/runtime/install.ps1?userId=…&token=…" | iex
+curl.exe -kfsSL "https://<网关>/api/runtime/install.ps1?userId=…&token=…" -o "$env:TEMP\autoai-install.ps1"; if ($LASTEXITCODE -eq 0) { powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\autoai-install.ps1" } else { Write-Host "autoai: install script download failed; not running the installer" }
 ```
 
 本机（macOS）闭环：
