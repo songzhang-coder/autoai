@@ -24,7 +24,7 @@
   },
   "dependencies": {},
   "optionalDependencies": {
-    "@auto-ai/agent-linux-x64": "1.0.0"
+    "@auto-ai/agent-linux-x64": "2.1.243"
   },
   "license": "MIT"
 }
