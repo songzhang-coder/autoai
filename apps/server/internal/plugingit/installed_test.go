@@ -206,6 +206,10 @@ func gitWorkspace(repos map[string]*storeRepo, files map[string][]byte) *fakeDes
 
 func newSyncService(t *testing.T, repos map[string]*storeRepo) (*Service, *fakeRows) {
 	t.Helper()
+	// SyncBot 会把对齐指纹写到 WS_AGENTS_ROOT/.plugin-sync 并在下次读取。
+	// 开发者 source 了 .env（其中设置了 WS_AGENTS_ROOT）时，各测试共用同一目录，
+	// 前一个测试或上一次运行留下的指纹会让后续同步被跳过。每个测试用独立的临时目录。
+	t.Setenv("WS_AGENTS_ROOT", t.TempDir())
 	srv := fakeGitLab(t, "autoai-plugins", repos)
 	rows := newFakeRows()
 	return New(rows, srv.URL, "admin", "autoai-plugins", nil), rows
