@@ -221,10 +221,10 @@ func runSubcommand() bool {
 }
 
 func printUsage() {
-	fmt.Print(`autoai —— WebSocket Agent 网关（外置 Web 工作台 + 443 TLS）
+	fmt.Print(`autoai —— WebSocket Agent 网关（外置 Web 工作台）
 
 用法：
-  autoai                     启动网关（默认 WS_PORT=443 + WS_TLS=1）
+  autoai                     启动网关（默认明文 HTTP，WS_PORT=8765；WS_TLS=1 开启 TLS。install 装成的服务默认 443 + TLS）
   autoai install [选项]      安装/升级为 systemd 服务（铺二进制 + 前端）
   autoai update [选项]       同 install（升级网关与前端）
   autoai uninstall [--purge] 卸载（默认保留配置与数据）

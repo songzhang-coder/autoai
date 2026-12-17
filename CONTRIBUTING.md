@@ -40,7 +40,7 @@ set -a && source .env && set +a
 ## 测试
 
 ```bash
-cd apps/server && go test ./internal/... -count=1   # 数据库相关测试需要 TEST_DATABASE_URL 或 DATABASE_URL，未设置时会跳过
+cd apps/server && go test ./... -count=1   # 数据库相关测试需要 TEST_DATABASE_URL 或 DATABASE_URL，未设置时会跳过
 go vet ./...                                      # CI 也会运行 vet
 cd ../web && bun test                              # 前端单元测试（bun:test），CI 也会运行
 ```
