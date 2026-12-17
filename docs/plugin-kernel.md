@@ -244,7 +244,7 @@ func (b Bundle) Allow(caller string, cap Capability, target string) error
 
 | 插件 | 迁移后 |
 |---|---|
-| llm | `env.schema`：`LLM_PROVIDERS`（JSON 数组，含 chat / Cursor / Realtime；`apiKey` 标密钥）、`LLM_PROVIDER_ID`；设置表单用 `save_settings`；`turn.started` 执行 `syncModel`，写会话级 `LLM_*`（Realtime 通话 / 快速模式同读）；清单声明 `session.model`；Android 用 bash 实现（`scripts/json.sh`） |
+| llm | `env.schema`：`LLM_PROVIDERS`（JSON 数组，含 chat / Cursor / Realtime；`apiKey` 标密钥）、`LLM_PROVIDER_ID`；设置表单用 `save_settings`；`turn.started` 执行 `syncModel`，写会话级 `LLM_*`（Realtime 通话 / 快速模式同读）；清单声明 `session.model`；Android 用 bash 实现，JSON 处理用模板 [`json.sh`](../apps/server/internal/agentloop/plugins/platformplugin/skill/templates/json.sh)，生成插件时放到插件的 `scripts/json.sh` |
 | voice / voice-sip | 已删除；Realtime 通话在 llm；Agent 侧 voice MCP 已移除 |
 | desktop | `.mcp.json` 声明平台 computer MCP（OpenUrl / Browser* / Computer*）；订阅 `view.open`（`when.plugin: desktop`）返回绑定终端；远控页签由用户打开；会议桌面入会配合 runtime loopback |
 | session | `.mcp.json` 声明平台 session MCP（ListSessions / CreateSession / ViewSession / PromptSession / WakeSession）；CreateSession 写 `SESSION_*` 标签；ListSessions 按角色、分组过滤；PromptSession / WakeSession 给同用户另一条会话开口或唤醒；技能教模型用 `mcp__session__*` 列出、创建、查看、入队同用户其它会话 |
@@ -312,7 +312,7 @@ func (b Bundle) Allow(caller string, cap Capability, target string) error
 | 内核 | `LLM_*` 只由持有 `session.model` 的插件写会话级；`model.go` 只读会话级 `LLM_*`，`LLM_PROVIDER` 为空时用部署默认；`LLM_API_KEY` / `LLM_AUTH_TOKEN` 不进任何视图；加载期校验会话字段、取数、设置的动作都已声明；`SettingsInput` 把掩码换回原值交给设置动作；`WriteUserEnv` 只收插件写入 |
 | 网关 | `ExecutePrompt` 在建运行时之前依次执行 `turn.started` 订阅者，失败则本轮不开始；`PUT /api/user/env/{plugin}` 执行 `settings.action`；删 `session-field/onchange` 路由 |
 | Web | 会话字段选中即执行字段 `action`，执行期间显示所选值并转圈；会话环境随 `session.env.changed` 广播更新 |
-| 插件 | 模板 `save_settings.py` / `save_settings.sh` / `json.sh`；git、jenkins、llm 用它；llm `sync_model.py` / `.sh`；主机选择脚本写会话级主机变量 |
+| 插件 | 模板 `save_settings.py` / `save_settings.sh` / `json.sh`；git、jenkins、llm 用它；llm 的 `syncModel` 动作；主机选择脚本写会话级主机变量 |
 | 删除 | `points.go` 的 `model.provider@1`、契约 `ModelProviderItem`、`env_keys.go`、`session_field_onchange.go`、Web 的 copy / current / onChange 逻辑 |
 | 回归 | 设置页保存经脚本；会话底栏切换服务商后下一轮使用新模型（agentloop 与 cursor 各一次）；修改 Key 后下一轮生效；仓库、分支、主机选择；记录每轮开始前的耗时 |
 

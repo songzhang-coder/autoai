@@ -20,7 +20,7 @@ cd ../web && bun test src/features/chat
 |---|---|---|---|
 | A1 | 打开会话时 CWD 取值顺序：`OpenOptions.CWD` → 运行时输入 env 的 `CWD` → `OperDir` → 进程当前目录；最终写成工作区相对路径（经 Desktop 解析） | `session.go` `Open` / `setGuestCWD` | 已有 `TestOpenCWDSources` |
 | A2 | 打开时依次：投影 env（`desktop.GuestRuntimeEnv`）→ 建 Streamer（测试可注入）→ 探测工作区事实 → 生成系统提示词 → 连接 MCP；MCP 连接失败只记日志，会话照常可用 | `Open` / `applySpec` / `bootMCP` | 已有 `TestOpenProjectsPluginDirEnv`、`TestOpenSurvivesMCPFailure` |
-| A3 | 暖会话复用：同一工作空间设备 → `ApplyRuntimeSnapshot`；设备变了 → 关旧会话、归还设备、重开；并发重复打开 → 保留先登记的那份并归还新设备 | `channel/loop_session.go` `ensureLoopSession` | 补：channel 层三种分支 |
+| A3 | 暖会话复用：同一工作空间设备 → `ApplyRuntimeSnapshot`；设备变了 → 关旧会话、归还设备、重开；并发重复打开 → 保留先登记的那份并归还新设备 | `channel/backend_loop.go` `ensureLoopBackend` | 补：channel 层三种分支 |
 | A4 | `ApplyRuntimeSnapshot` 每轮替换 env、提示词、技能、模型、MCP；CWD 重新解析，非法时保留旧值并记日志；旧 MCP 工具全部摘掉后重连 | `session.go` | 已有 `TestApplyRuntimeSnapshotReplacesEnvAndConfig`、`TestApplyRuntimeSnapshotStripsMCPTools` |
 | A5 | `Close`：标记关闭、取消当前轮、按 `AUTOAI_SESSION_ID` 杀会话残留进程、关闭 MCP | `Close` / `killSessionProcs` | 已有 `TestCloseAndCancelKillSessionProcs` |
 | A6 | `Cancel`：取消当前轮 + 杀残留进程。`AbortHard`：再加拒绝所有挂起权限、清挂起载荷、断开浏览器 CDP | `Cancel` / `AbortHard` | 已有 `TestCloseAndCancelKillSessionProcs`、`TestAbortHardWhilePermissionPending` |

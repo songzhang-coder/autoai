@@ -13,7 +13,7 @@
 | `autoai-plugins/<name>/` | 已装插件的克隆，平台按已装版本对齐 |
 
 已装插件由平台记录（插件名、版本、商店 `main` 的提交与该提交的清单、`ui.json`、`env.schema`、`.mcp.json`、技能入口文档、图标）。
-插件中心页签与 `scripts/plugin.py` 经平台接口安装、更新、卸载（页签经宿主 `platform.api` 代发，脚本以本会话身份调用，都带 `?terminal=`）：
+插件中心页签与 Agent 经平台接口安装、更新、卸载（页签经宿主 `platform.api` 代发，请求以本会话身份发出，都带 `?terminal=`）：
 
 | 平台接口 | 作用 |
 |------|----------|
@@ -25,9 +25,9 @@
 
 终端就绪时平台对齐工作空间：没有克隆的插件克隆并停在已装提交，提交不同的快进到已装提交；克隆里的文件改动保持原样。
 
-其余操作经 runtime 动作 `center`（`scripts/center.py`，`input.OP` 选操作，实现在 `scripts/plugin.py`）在工作空间执行：
+其余操作同样由平台接口完成（原插件的 runtime 动作 `center` 已并入平台，接口见 [SKILL.md](SKILL.md)「平台接口」）：
 
-| 脚本 | 实际操作 |
+| 操作 | 实际操作 |
 |------|----------|
 | `local` / `status` | `git status --porcelain`、`git fetch`（60 秒内复用）、`git rev-list --left-right --count HEAD...@{u}`，各插件并行 |
 | `mr` | `git add -A`、`git commit`、`git push -o merge_request.create -o merge_request.target=main origin HEAD:refs/heads/mr/<用户>-<时间>` |
@@ -314,7 +314,7 @@ run(handle)
 | `LLM_MODEL` | 模型名 |
 | `LLM_API_KEY`、`LLM_AUTH_TOKEN` | 凭据，至少一个；只交给 Agent 运行时，会话视图与动作请求里看不到 |
 
-平台每轮启动 Agent 时读取会话级的这些键；`LLM_PROVIDER` 为空时用平台默认模型。写入时机：会话字段选中服务商的动作，以及订阅 `turn.started` 的动作（每轮按用户级设置重新写一遍，改过的密钥、地址下一轮生效）。参考实现：`llm` 插件的 `scripts/sync_model.py`。
+平台每轮启动 Agent 时读取会话级的这些键；`LLM_PROVIDER` 为空时用平台默认模型。写入时机：会话字段选中服务商的动作，以及订阅 `turn.started` 的动作（每轮按用户级设置重新写一遍，改过的密钥、地址下一轮生效）。本仓库不包含 `llm` 插件的源码，它随插件商店安装。
 
 ## 设置表单
 

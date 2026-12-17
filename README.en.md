@@ -55,7 +55,13 @@ Build the headless runtime (optional, for local or SSH execution hosts) with `bu
 | `WS_LOCAL_LOGIN` | `1` enables local token login for development |
 | `GOOGLE_CLIENT_*` / `SSO_OIDC_*` | Login providers, see [env.example](env.example) |
 
-- **Login:** the default acceptance path uses Google (`GOOGLE_CLIENT_*`, see [docs/google-login.md](docs/google-login.md)). Enterprise OIDC is optional ([docs/sso-oidc.md](docs/sso-oidc.md)). Without Google, you can set `WS_LOCAL_LOGIN=1` and open `/api/auth/local/login?token=…` with an existing `web_sessions.token` from the database.
+- **Login:** the default acceptance path uses Google (`GOOGLE_CLIENT_*`, see [docs/google-login.md](docs/google-login.md)). Enterprise OIDC is optional ([docs/sso-oidc.md](docs/sso-oidc.md)). Without Google, you can use local login: after the gateway has started once and run its migrations, insert a login row (the endpoint uses `local-dev` when `token` is omitted), restart the gateway with `WS_LOCAL_LOGIN=1`, and open `http://127.0.0.1:8765/api/auth/local/login` in the browser:
+
+```bash
+psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provider, expires_at) VALUES ('local-dev', 'local', 'local', NOW() + INTERVAL '30 days') ON CONFLICT (token) DO UPDATE SET expires_at = EXCLUDED.expires_at;"
+```
+
+Local login is for local development only; do not enable it on a publicly reachable server.
 - **Plugin store:** optional. Without `GITLAB_*` the gateway and workbench still run (the plugin store tab is hidden).
 - **Cursor backend:** the Cursor CLI (`agent` / `cursor-agent`) must be installed separately. Without it, openai/anthropic AgentLoop sessions still work; only `cursor` protocol sessions are unavailable. This repository does not bundle Cursor binaries. See [docs/cursor-acp.md](docs/cursor-acp.md).
 - **Model providers** are configured in the personal center under "Providers" (openai / anthropic / cursor, etc.).

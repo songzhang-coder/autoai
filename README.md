@@ -22,7 +22,13 @@ set -a && source .env && set +a
 
 默认 `http://127.0.0.1:8765/`，WebSocket `/ws`。未配置 `GITLAB_*` 时网关与工作台即可运行（无插件商店页签）。本机/远程执行面为无头 `autoai-runtime`（浏览器「终端」抽屉添加本机或 SSH）。
 
-**登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时也可设 `WS_LOCAL_LOGIN=1`，用库里已有 `web_sessions.token` 访问 `/api/auth/local/login?token=…`。
+**登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时可用本地登录：网关首次启动完成迁移后，在库里写入一条登录态（不传 `token` 时接口默认用 `local-dev`），再设 `WS_LOCAL_LOGIN=1` 启动网关，浏览器打开 `http://127.0.0.1:8765/api/auth/local/login` 即可进入工作台：
+
+```bash
+psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provider, expires_at) VALUES ('local-dev', 'local', 'local', NOW() + INTERVAL '30 days') ON CONFLICT (token) DO UPDATE SET expires_at = EXCLUDED.expires_at;"
+```
+
+本地登录只用于本机开发，不要在对外服务上开启。
 
 **Cursor 基座：** Cursor CLI（`agent` / `cursor-agent`）需本机自行安装；未安装时仍可走 openai/anthropic 等 AgentLoop，仅 `cursor` 协议会话不可用。本仓库不附带 Cursor 二进制。详见 [docs/cursor-acp.md](docs/cursor-acp.md)。
 
