@@ -66,7 +66,7 @@ psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provide
 ```
 
 Local login is for local development only; do not enable it on a publicly reachable server.
-- **Plugin store:** optional. Without `GITLAB_*` the gateway and workbench still run (the plugin store tab is hidden).
+- **Plugin store:** optional. Without `GITLAB_*` the gateway and workbench still run; the assistant settings still show the "商店" (store) tab, but it only says "没有配置插件商店" (plugin store not configured) and no plugins can be installed.
 - **Cursor backend:** the Cursor CLI (`agent` / `cursor-agent`) must be installed separately. Without it, openai/anthropic AgentLoop sessions still work; only `cursor` protocol sessions are unavailable. This repository does not bundle Cursor binaries. See [docs/cursor-acp.md](docs/cursor-acp.md).
 
 **Model:** the assistant needs a model before it can reply; the `LLM_*` lines in `env.example` are commented out by default. Without a model, the assistant's first turn fails with "任务已中断：未配置模型…" (task interrupted: no model configured). Uncomment and fill in these lines in `.env`, then restart the gateway:

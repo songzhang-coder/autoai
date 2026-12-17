@@ -894,7 +894,7 @@ export function HostBotSettingsModal({
                     ) : channelSlotOptions.length === 0 ? (
                       <div className="host-bot-setting-desc">
                         {channelSlotOptionsError ||
-                          '暂无 channel 插槽；请先在插件中心安装 IM 插件'}
+                          '暂无 channel 插槽。插槽由 IM 插件登记；在该助手设置的「商店」页签安装 IM 插件。没有配置插件商店时无法安装 IM 插件'}
                       </div>
                     ) : (
                       channelSlotOptions.map((opt) => (
@@ -940,7 +940,7 @@ export function HostBotSettingsModal({
                     ) : wakeSlotOptions.length === 0 ? (
                       <div className="host-bot-setting-desc">
                         {wakeSlotOptionsError ||
-                          '暂无 wake 插槽；请先在插件中心安装 IM 插件'}
+                          '暂无 wake 插槽。插槽由 IM 插件登记；在该助手设置的「商店」页签安装 IM 插件。没有配置插件商店时无法安装 IM 插件'}
                       </div>
                     ) : (
                       wakeSlotOptions.map((opt) => (
@@ -997,7 +997,7 @@ export function HostBotSettingsModal({
                     主 bot 模型
                   </div>
                   <div className="host-bot-setting-desc">
-                    在 LLM Switch 配置；Realtime 协议同时用于通话与快速模式
+                    可选的模型服务商来自 llm 插件（LLM Switch）；不选择时使用网关默认模型（环境变量 LLM_*）。Realtime 协议同时用于通话与快速模式
                   </div>
                   <div className="host-bot-setting-control">
                     <Combobox
