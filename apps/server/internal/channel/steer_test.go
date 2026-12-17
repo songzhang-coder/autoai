@@ -484,7 +484,7 @@ func TestWakeSessionIdleAssistantAppendsThenOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 	ops := m.sessionOps(sid)
-	text := "我对待决策事项的决定：你是EPP项目的负责人，负责所有工作"
+	text := "我对待决策事项的决定：你是示例项目的负责人，负责所有工作"
 	out, err := ops.Wake(ctx, user, tools.SessionPromptParams{SessionID: sid, Text: text})
 	if err != nil {
 		t.Fatalf("WakeSession: %v", err)

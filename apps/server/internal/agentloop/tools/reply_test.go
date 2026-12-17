@@ -151,7 +151,7 @@ func TestReplyFormWithTextPushesCaptionThenForm(t *testing.T) {
 					"added": []any{"420"},
 					"form": map[string]any{
 						"items": []any{map[string]any{
-							"id": "420", "title": "崔 v7 是否要纠",
+							"id": "420", "title": "示例方案 v7 是否要调整",
 						}},
 					},
 				},
@@ -163,7 +163,7 @@ func TestReplyFormWithTextPushesCaptionThenForm(t *testing.T) {
 		"text":  "08:30 早报：P1-1 已合并",
 		"title": "请拍板",
 		"questions": []any{map[string]any{
-			"question": "崔 v7 是否要纠",
+			"question": "示例方案 v7 是否要调整",
 			"options":  []any{map[string]any{"label": "纠"}, map[string]any{"label": "不纠"}},
 		}},
 	}, tc)

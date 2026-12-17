@@ -586,7 +586,7 @@ func TestStageSleepLastWriteWins(t *testing.T) {
 	if err := m.StageSleep(ctx, user, sid, map[string]any{"seconds": 1.0, "text": "示例丙：a"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.StageSleep(ctx, user, sid, map[string]any{"seconds": 1.0, "text": "赵迎迎：b"}); err != nil {
+	if err := m.StageSleep(ctx, user, sid, map[string]any{"seconds": 1.0, "text": "示例乙：b"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.CommitSleep(ctx, user, sid); err != nil {
@@ -596,7 +596,7 @@ func TestStageSleepLastWriteWins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if store.BotWakeFocus(got.WakeText) != "赵迎迎：b" {
+	if store.BotWakeFocus(got.WakeText) != "示例乙：b" {
 		t.Fatalf("stage sleep must replace: %q", got.WakeText)
 	}
 }
@@ -938,7 +938,7 @@ func TestConsumeScheduledClearsPromisedWork(t *testing.T) {
 }
 
 func TestConsumeScheduledSessionDecision(t *testing.T) {
-	decision := "我对待决策事项的决定：\n- #542 岗位职责：你是EPP项目的负责人，负责所有工作\n按这些决定继续；处理完 Emit decide.done 关闭对应事项。"
+	decision := "我对待决策事项的决定：\n- #542 岗位职责：你是示例项目的负责人，负责所有工作\n按这些决定继续；处理完 Emit decide.done 关闭对应事项。"
 	s := store.NewFromDB(testdb.OpenDB(t))
 	m := NewModule()
 	m.ctx = &app.AppContext{Store: s}
@@ -999,7 +999,7 @@ func TestSleepKeepsEarlierSessionAlarm(t *testing.T) {
 	}
 	defer func() { _, _ = s.ClearBotWake(ctx, user, bot.ID) }()
 	early := time.Now().UTC().Add(30 * time.Minute).Format(time.RFC3339Nano)
-	decision := "我对待决策事项的决定：\n- #542 岗位职责：你是EPP项目的负责人，负责所有工作"
+	decision := "我对待决策事项的决定：\n- #542 岗位职责：你是示例项目的负责人，负责所有工作"
 	if _, err := s.AppendBotWakeBlock(ctx, user, bot.ID, "session", decision, early); err != nil {
 		t.Fatal(err)
 	}

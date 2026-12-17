@@ -137,7 +137,7 @@ func TestProjectBotRailOneBubblePerAssistantBody(t *testing.T) {
 	got := ProjectBotRail([]map[string]any{
 		{"cursor": "c1", "ts": "2026-11-01T09:00:00Z", "scheduledTrigger": true, "beat": "wake", "message": userMsg("继续岗位职责\n本轮焦点：巡检")},
 		{"cursor": "c2", "ts": "2026-11-01T09:01:00Z", "message": assistantMsg("先看群里。", 0)},
-		{"cursor": "c3", "ts": "2026-11-01T09:02:00Z", "message": assistantMsg("张长星还没回。", 1)},
+		{"cursor": "c3", "ts": "2026-11-01T09:02:00Z", "message": assistantMsg("示例甲还没回。", 1)},
 		{"cursor": "c4", "ts": "2026-11-01T09:03:00Z", "message": assistantMsg("十分钟后再扫。", 0)},
 	})
 	if len(got) != 4 {
@@ -149,7 +149,7 @@ func TestProjectBotRailOneBubblePerAssistantBody(t *testing.T) {
 	if got[1].Kind != "bot" || got[1].Lead != "先看群里。" || got[1].ToolCount != 0 || got[1].From != "c2" {
 		t.Fatalf("body1=%+v", got[1])
 	}
-	if got[2].Kind != "bot" || got[2].Lead != "张长星还没回。" || got[2].ToolCount != 1 || got[2].From != "c3" {
+	if got[2].Kind != "bot" || got[2].Lead != "示例甲还没回。" || got[2].ToolCount != 1 || got[2].From != "c3" {
 		t.Fatalf("body2=%+v", got[2])
 	}
 	if got[3].Kind != "bot" || got[3].Lead != "十分钟后再扫。" || got[3].From != "c4" {

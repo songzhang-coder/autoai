@@ -26,7 +26,7 @@ func TestProjectBotImFromReplyAndWake(t *testing.T) {
 			"ts": "2026-11-20T08:56:21Z",
 			"data": map[string]any{
 				"kind":   "form",
-				"title":  "edr 日常开局",
+				"title":  "示例项目日常开局",
 				"callId": "c1",
 				"questions": []any{
 					map[string]any{"header": "项目路径", "question": "确认路径"},
@@ -90,7 +90,7 @@ func TestProjectBotImFromReplyAndWake(t *testing.T) {
 	if got[0].Role != "notice" || got[0].Meta["title"] != "开工" {
 		t.Fatalf("intro=%+v", got[0])
 	}
-	if got[1].Type != "form" || got[1].Text != "edr 日常开局" {
+	if got[1].Type != "form" || got[1].Text != "示例项目日常开局" {
 		t.Fatalf("form=%+v", got[1])
 	}
 	if got[2].Role != "assistant" || got[2].Text != "摸底会话已完成" {

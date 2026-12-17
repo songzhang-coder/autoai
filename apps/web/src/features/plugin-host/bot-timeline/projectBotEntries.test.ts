@@ -230,7 +230,7 @@ describe('projectBotEntries', () => {
         msg('beat', '巡检', { label: 'Wake' }),
         msg('assistant', '先看群里。'),
         tool('Bash', 'scan'),
-        msg('assistant', '张长星还没回。'),
+        msg('assistant', '示例甲还没回。'),
         msg('assistant', '十分钟后再扫。'),
       ]),
     )
@@ -239,7 +239,7 @@ describe('projectBotEntries', () => {
     ).toEqual([
       { kind: 'notice', lead: '巡检', toolCount: 0 },
       { kind: 'bot', lead: '先看群里。', toolCount: 1 },
-      { kind: 'bot', lead: '张长星还没回。', toolCount: 0 },
+      { kind: 'bot', lead: '示例甲还没回。', toolCount: 0 },
       { kind: 'bot', lead: '十分钟后再扫。', toolCount: 0 },
     ])
   })
@@ -274,14 +274,14 @@ describe('liveBotTipEntries', () => {
     const all = projectBotEntries(
       snap([
         msg('assistant', '长篇巡检报告'),
-        msg('beat', '继续岗位职责\n本轮焦点：pull 上交所张启亚', { label: 'Wake', scheduled: true }),
+        msg('beat', '继续岗位职责\n本轮焦点：pull 示例丙', { label: 'Wake', scheduled: true }),
         msg('assistant', '本轮开始盯 pull。'),
       ]),
       true,
     )
     const tip = liveBotTipEntries(all, true)
     expect(tip.map((e) => ({ kind: e.kind, title: e.title, lead: e.lead, live: e.live }))).toEqual([
-      { kind: 'notice', title: 'Wake', lead: 'pull 上交所张启亚', live: false },
+      { kind: 'notice', title: 'Wake', lead: 'pull 示例丙', live: false },
       { kind: 'bot', title: '', lead: '本轮开始盯 pull。', live: true },
     ])
   })
@@ -290,13 +290,13 @@ describe('liveBotTipEntries', () => {
     const all = projectBotEntries(
       snap([
         msg('assistant', '长篇巡检报告'),
-        msg('beat', '继续岗位职责\n本轮焦点：pull 上交所张启亚', { label: 'Wake', scheduled: true }),
+        msg('beat', '继续岗位职责\n本轮焦点：pull 示例丙', { label: 'Wake', scheduled: true }),
       ]),
       true,
     )
     const tip = liveBotTipEntries(all, true)
     expect(tip.map((e) => ({ kind: e.kind, title: e.title, lead: e.lead, live: e.live }))).toEqual([
-      { kind: 'notice', title: 'Wake', lead: 'pull 上交所张启亚', live: false },
+      { kind: 'notice', title: 'Wake', lead: 'pull 示例丙', live: false },
       { kind: 'bot', title: '', lead: '', live: true },
     ])
   })
@@ -344,13 +344,13 @@ describe('mergeLiveBotTip', () => {
         id: 'old-wake',
         kind: 'notice',
         title: 'Wake',
-        lead: '等张长星升级地址、扫推送',
+        lead: '等示例甲升级地址、扫推送',
         from: 'c-wake-1',
       }),
       bubble({
         id: 'old-bot',
         kind: 'bot',
-        lead: 'AIDR讨论组两条协议：open 不改。',
+        lead: '示例讨论组两条协议：open 不改。',
         toolCount: 3,
         from: 'c-bot-1',
       }),
@@ -360,12 +360,12 @@ describe('mergeLiveBotTip', () => {
         id: 'new-wake',
         kind: 'notice',
         title: 'Wake',
-        lead: '等张长星升级地址、扫推送',
+        lead: '等示例甲升级地址、扫推送',
       }),
       bubble({
         id: 'new-bot',
         kind: 'bot',
-        lead: '王天宇：邮储edr兜底方案。',
+        lead: '示例乙：示例项目兜底方案。',
         toolCount: 17,
         live: true,
       }),
@@ -376,25 +376,25 @@ describe('mergeLiveBotTip', () => {
     ).toEqual([
       {
         kind: 'notice',
-        lead: '等张长星升级地址、扫推送',
+        lead: '等示例甲升级地址、扫推送',
         live: false,
         from: 'c-wake-1',
       },
       {
         kind: 'bot',
-        lead: 'AIDR讨论组两条协议：open 不改。',
+        lead: '示例讨论组两条协议：open 不改。',
         live: false,
         from: 'c-bot-1',
       },
       {
         kind: 'notice',
-        lead: '等张长星升级地址、扫推送',
+        lead: '等示例甲升级地址、扫推送',
         live: false,
         from: undefined,
       },
       {
         kind: 'bot',
-        lead: '王天宇：邮储edr兜底方案。',
+        lead: '示例乙：示例项目兜底方案。',
         live: true,
         from: undefined,
       },
