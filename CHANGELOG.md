@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-19
+
+Maintenance release: read-only release smoke check and checklist, seventh behavior-preserving structure refactor, and synchronized deployment verification.
+
+### Added
+
+- `scripts/smoke.sh`: read-only post-deploy self-check (no DB writes, no login, no restarts). Verifies `/healthz` 200 + ok, `GET /` sha256 against local `index.html`, `/settings/models` 200, `/api/nope` 404, `/api/runtime/version?os=linux&arch=x64` version/sha256 against the local runtime artifact, unauthenticated `/api/llm/status` 401, pidfile process alive with `agent-go` cmdline, and reports log-tail `level=ERROR|panic|FATAL` counts (optional `--max-log-errors` threshold). Exits non-zero on any FAIL.
+- `docs/release-checklist.md`: pre-release, release, build/deploy, post-deploy verification, and rollback checklist; linked from README / README.en / CONTRIBUTING / quickstart.
+- CI: web job now validates `bash -n scripts/smoke.sh` in addition to `scripts/quickstart.sh`.
+
+### Changed
+
+- Structure (web, behavior-preserving): `features/plugin-host/widgets/HostBotSettingsModal.tsx` 1,104 → 972 lines; pure helpers moved to `botSettingsModel.ts` (settings toc, search catalog/filter, dialog title/search placeholder, empty-hit detection, submit-disabled state) with 9 new test groups in `botSettingsModel.test.ts`.
+- Structure (Go, behavior-preserving): `internal/channel/host_rpc.go` 927 → 824 lines; form routing, session summary/paging/time formatting, and `channel.reply` delivery helpers moved to `host_rpc_format.go`, with new unit tests in `host_rpc_format_test.go`.
+
+### Verified
+
+- Web unit tests 334 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures).
+- `scripts/smoke.sh` run against the deployed v0.2.11 gateway: all 7 checks PASS (healthz, index hash match, `/settings/models` 200, `/api/nope` 404, runtime version/sha256 match, unauthenticated 401, pidfile process alive).
+
+
 ## [0.2.10] - 2026-12-19
 
 Maintenance release: sixth behavior-preserving structure refactor, real-LLM isolated end-to-end verification, and a bilingual FAQ.
@@ -317,7 +339,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.9...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.11...HEAD
+[0.2.11]: https://github.com/songzhang-coder/autobot/compare/v0.2.10...v0.2.11
 [0.2.9]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.9
 [0.2.8]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.8
 [0.2.7]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.7

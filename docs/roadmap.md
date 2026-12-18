@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.10）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.11）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -56,6 +56,12 @@
 - ✅ 隔离环境端到端验收（真实模型回复）：临时 PostgreSQL（56432）+ 临时网关（18766，仅继承 `LLM_*` 环境变量）+ 直接以 `AUTOAI_CONFIG` 启动 runtime，跑通「登录 → 设备票据 → runtime 上线 → 新建助手 → `/ws` listen + prompt → 真实模型回复（`channel.reply`）与 `turn.terminal` → 事件入库」，耗时约 1.26 秒、0 `session.error`；结束清理全部临时资源，未触碰线上 18080 / 15432 与宿主进程。
 - ✅ 文档：新增中英文 `docs/faq.md`（登录安全、模型与密钥加密、添加本机与 `--no-restart`、Docker 限制、runtime 制品、常见错误排查），README / README.en 顶部与底部导航加入 FAQ 链接。
 - ✅ v0.2.10：版本统一、CHANGELOG、tag 与 GitHub Release，以及全量重建部署验收。
+
+## P12 维护批次（2026-12-19）
+
+- ✅ 发布工程：新增只读自检脚本 `scripts/smoke.sh`（检查 `/healthz`、`/` 静态哈希、`/settings/models`、`/api/nope` 404、runtime 版本/哈希、未登录 401、pidfile 进程与日志错误计数，全部只读不写库不登录不重启），CI 增加 `bash -n scripts/smoke.sh`；新增 `docs/release-checklist.md`（发布前/发布/部署/部署后/回滚清单），README、README.en、CONTRIBUTING 与 quickstart 均已链接。
+- ✅ 结构治理第七批：web `HostBotSettingsModal.tsx` 1,104 → 972 行，纯函数抽到 `botSettingsModel.ts`（目录/搜索目录/设置目录/标题占位/提交禁用判定）并新增 9 组单测；Go `internal/channel/host_rpc.go` 927 → 824 行，表单路由、会话摘要/分页/时间与 `channel.reply` 判定辅助迁到 `host_rpc_format.go` 并补单测。
+- ✅ v0.2.11：版本统一、CHANGELOG（含 compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
 ## 长期（持续）
 
