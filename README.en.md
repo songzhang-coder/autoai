@@ -106,6 +106,30 @@ These variables are the gateway's default model, used when a session has not sel
 
 Database-backed tests need `TEST_DATABASE_URL` or `DATABASE_URL`.
 
+## Testing
+
+```bash
+# Go gateway (database-backed tests need TEST_DATABASE_URL or DATABASE_URL; they are skipped when neither is set)
+cd apps/server && go test ./... -count=1
+
+# Web workbench unit tests (bun:test)
+cd apps/web && bun test
+
+# Headless runtime (Rust)
+cargo test --manifest-path apps/runtime/Cargo.toml --features headless
+cargo check --manifest-path apps/runtime/Cargo.toml --locked --features headless
+
+# Flutter mobile client
+cd apps/mobile && flutter pub get && flutter test
+```
+
+The web unit tests are timezone-independent and can run in the system default timezone; use `TZ=UTC bun test` if you want the same UTC environment as CI.
+
+CI workflows live in `.github/workflows/`:
+
+- `ci.yml`: gitleaks secret scan, Go (`gofmt` / `go vet` / `go test ./... -count=1` against a temporary PostgreSQL, failing if database tests were skipped / `build:server`), Web (`bun test` / `build:web`), and the Rust runtime (`cargo check --features headless` / `cargo test --features headless`).
+- `flutter.yml`: runs `flutter pub get`, `flutter test`, and `flutter build apk --debug` when `apps/mobile/**` changes.
+
 ## Project layout
 
 ```
@@ -129,4 +153,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.
 
 ## License
 
-See [LICENSE](LICENSE) (MIT).
+See [LICENSE](LICENSE) (MIT). Third-party components and the summarized license inventory: [NOTICE](NOTICE), [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md).

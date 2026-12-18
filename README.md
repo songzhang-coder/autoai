@@ -60,6 +60,7 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 - [环境要求](#环境要求)
 - [构建](#构建)
 - [运行](#运行)
+- [测试](#测试)
 - [项目结构](#项目结构)
 - [技术栈](#技术栈)
 - [贡献](#贡献)
@@ -195,6 +196,32 @@ WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server
 
 ---
 
+## 测试
+
+```bash
+# Go 网关（数据库相关测试需要 TEST_DATABASE_URL 或 DATABASE_URL；未设置时这些用例会跳过）
+cd apps/server && go test ./... -count=1
+
+# Web 工作台单元测试（bun:test）
+cd apps/web && bun test
+
+# 无头 runtime（Rust）
+cargo test --manifest-path apps/runtime/Cargo.toml --features headless
+cargo check --manifest-path apps/runtime/Cargo.toml --locked --features headless
+
+# Flutter 移动端
+cd apps/mobile && flutter pub get && flutter test
+```
+
+前端单测已做时区无关处理，可直接用系统默认时区运行；如需与 CI 一致的 UTC 环境，可用 `TZ=UTC bun test`。
+
+CI 配置在 `.github/workflows/`：
+
+- `ci.yml`：gitleaks 密钥扫描、Go（`gofmt` / `go vet` / `go test ./... -count=1`，连接临时 PostgreSQL 并检查数据库用例未被跳过 / `build:server`）、Web（`bun test` / `build:web`）、Rust runtime（`cargo check --features headless` / `cargo test --features headless`）。
+- `flutter.yml`：修改 `apps/mobile/**` 时运行 `flutter pub get`、`flutter test` 与 `flutter build apk --debug`。
+
+---
+
 ## 项目结构
 
 ```
@@ -232,4 +259,4 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 许可证
 
-见 [LICENSE](LICENSE)（MIT）。
+见 [LICENSE](LICENSE)（MIT）。第三方组件与许可证汇总清单见 [NOTICE](NOTICE) 与 [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md)。
