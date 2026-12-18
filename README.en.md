@@ -157,4 +157,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.
 
 ## License
 
-See [LICENSE](LICENSE) (MIT). Third-party components and the summarized license inventory: [NOTICE](NOTICE), [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md).
+See [LICENSE](LICENSE) (MIT). Third-party components and the summarized license inventory: [NOTICE](NOTICE), [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md). H.264/AVC and WebRTC patent/export compliance notices: [NOTICE](NOTICE) and [docs/licenses/README.md](docs/licenses/README.md).

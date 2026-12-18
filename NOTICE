@@ -9,12 +9,13 @@ packages declared in:
 - `apps/server/go.mod` (Go gateway)
 - `apps/runtime/Cargo.toml` (headless runtime)
 - `apps/web/package.json` and the Bun workspace root `package.json` (Web workbench)
+- `apps/mobile/pubspec.yaml` / `apps/mobile/pubspec.lock` (Flutter mobile client)
 
 How to regenerate license inventories: see `docs/licenses/README.md`.
 The summarized third-party license inventory is in
 `docs/licenses/third-party-inventory.md`.
 
-Attribution notices for bundled CC-BY-4.0 assets:
+Attribution notices for bundled third-party assets:
 
 - VS Code Codicons (icon font and icon artwork) — Copyright (c) Microsoft
   Corporation, licensed under Creative Commons Attribution 4.0 International
@@ -22,10 +23,37 @@ Attribution notices for bundled CC-BY-4.0 assets:
   the `@vscode/codicons` package).
 - caniuse-lite browser support data (build-time dependency) — Copyright (c)
   Alexis Deveria and contributors, licensed under CC-BY-4.0.
+- Independent JPEG Group (IJG): the runtime depends on `jpeg-encoder` 0.6.1,
+  which includes code based in part on the work of the Independent JPEG Group.
+  "This software is based in part on the work of the Independent JPEG Group."
 
-The license summaries in this repository are engineering inventories and are
-not legal advice; confirm codec patent and redistribution questions with
-legal counsel before publishing binary artifacts.
+H.264/AVC and WebRTC patent and export compliance notice:
+
+- The `autoai-runtime` binaries built by this repository compile and statically
+  link OpenH264 from source (`openh264` 0.9.10, Cargo feature `source`,
+  `BSD-2-Clause`). They therefore include an H.264/AVC encoder implementation.
+  The BSD-2-Clause license covers copyright only and grants no H.264/AVC
+  patent rights. The patent payment arrangement offered by Cisco for its own
+  precompiled OpenH264 binaries does not cover binaries compiled from source
+  by third parties and redistributed with `autoai-runtime`. Distributors and
+  users must independently evaluate and, where applicable, obtain any required
+  AVC/H.264 patent licenses (for example from the relevant patent pools such as
+  Via LA / MPEG LA) for their jurisdiction and distribution model. This project
+  grants no patent rights, pays no AVC patent royalties, and provides no patent
+  warranty.
+- The runtime also includes the WebRTC stack (`webrtc` / `webrtc-*` crates,
+  `MIT OR Apache-2.0`, enabled by the `headless` feature), which contains
+  DTLS/SRTP encryption functionality. Distributors and users are responsible
+  for assessing applicable export control, import, and encryption declaration
+  requirements in their jurisdictions.
+- This notice is an engineering compliance statement, not legal advice;
+  consult qualified counsel for your distribution and jurisdiction.
+
+The license summaries in this repository are engineering inventories and
+not legal advice. See `docs/licenses/README.md` and
+`docs/licenses/third-party-inventory.md` for the engineering compliance
+self-assessment and redistribution obligations; consult legal counsel for
+specific patent or export questions before publishing binary artifacts.
 
 This repository does not redistribute Cursor CLI or other proprietary agent
 binaries; install those separately under their own terms if you use the cursor

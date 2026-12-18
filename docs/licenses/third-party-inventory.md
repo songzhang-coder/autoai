@@ -1,19 +1,20 @@
 # 第三方依赖许可证汇总清单
 
-> **非法律意见声明**：本文件是工程侧对依赖清单的自动化汇总与初步分类，**不构成法律意见**，也不能替代法务对具体分发方式（源码、二进制、镜像、移动端安装包）的合规审查。涉及编解码专利、二进制再分发与署名义务的条目已单列在「风险与需法务确认项」中，请法务确认后再对外发布二进制制品。
+> **非法律意见声明**：本文件是工程侧对依赖清单的自动化汇总与初步分类，**不构成法律意见**，也不能替代针对具体分发方式（源码、二进制、镜像、移动端安装包）或司法辖区的专业法律意见。已完成工程合规自查结论，见文末「合规自查结论与分发义务」及仓库根 `NOTICE`；如有具体专利、出口或再分发疑问，请咨询专业律师。
 
-- 基线：`da053fc7a`（2026-12-18），扫描日期：2026-12-18。
-- 范围：`apps/runtime/Cargo.lock`（Rust）、`apps/server/go.mod` / `go.sum`（Go）、`apps/web/package.json` 与根 `package.json` / `bun.lock`（Bun/JS）。
-- 不在本表范围：Flutter 移动端 `apps/mobile/pubspec.lock`（另行扫描）、构建机工具链（Go/Bun/Rust 编译器本身）、用户自行安装的 Cursor CLI 等专有二进制。
+- 基线：`8b15e837ac6fcc7eb81f649b3436e6d58d11ab72`（`8b15e83`），2026-12-18 更新（纳入 Flutter 扫描并完成合规自查）。
+- 范围：`apps/runtime/Cargo.lock`（Rust）、`apps/server/go.mod` / `go.sum`（Go）、`apps/web/package.json` 与根 `package.json` / `bun.lock`（Bun/JS）、`apps/mobile/pubspec.yaml` / `pubspec.lock`（Flutter 移动端）。
+- 不在本表范围：构建机工具链与 SDK 本身（Go/Bun/Rust/Flutter SDK/Android SDK/Gradle 等；Flutter SDK/引擎声明见 Flutter 章节提示）、用户自行安装的 Cursor CLI 等专有二进制。
 - 本文件只保留汇总结论；自动生成的逐包全文（HTML/CSV）体积较大，不提交到仓库，按 [README.md](README.md) 的命令在本地重现。
 
 ## 结论摘要
 
 | 生态 | 清单位置 | 包数 | 许可结论 |
 |---|---|---:|---|
-| Rust（runtime） | `apps/runtime/Cargo.lock` | 375（含本项目 `autoai-runtime` 1 个） | 其余 374 个全部为宽松许可（MIT / Apache-2.0 / BSD / ISC / Zlib / Unlicense / Unicode-3.0 / CDLA-Permissive-2.0）。无 GPL / AGPL / SSPL。`r-efi` 提供 `MIT OR Apache-2.0 OR LGPL-2.1-or-later` 三选一，可按非 LGPL 分支使用。**`openh264` / `openh264-sys2` 为 BSD-2-Clause，但 H.264 编解码专利需法务确认**；`jpeg-encoder` 含 IJG 条款需保留致谢。 |
+| Rust（runtime） | `apps/runtime/Cargo.lock` | 375（含本项目 `autoai-runtime` 1 个） | 其余 374 个全部为宽松许可（MIT / Apache-2.0 / BSD / ISC / Zlib / Unlicense / Unicode-3.0 / CDLA-Permissive-2.0）；无 GPL / AGPL / SSPL。`r-efi` 提供 `MIT OR Apache-2.0 OR LGPL-2.1-or-later` 三选一，可按非 LGPL 分支使用。`openh264` / `openh264-sys2` 为 BSD-2-Clause，产物已静态包含从源码编译的 OpenH264；H.264/AVC 专利不随 BSD 授予，专利/分发结论见「合规自查结论与分发义务」。`jpeg-encoder` 含 IJG 条款需保留致谢（已入 `NOTICE`）。 |
 | Go（网关） | `apps/server/go.mod` | 6 直接 + 4 间接 | 全部宽松：BSD-3-Clause / BSD-2-Clause / MIT / Apache-2.0，无 copyleft。 |
 | Web / Bun | 根 `package.json`、`apps/web/package.json`、`bun.lock` | 直接依赖 14（含工作区根 devDependencies）；本地安装树 111 个包 | 全部为 MIT / ISC / Apache-2.0 / BSD-3-Clause / CC-BY-4.0；无 GPL / AGPL。`@vscode/codicons` 与 `caniuse-lite` 为 CC-BY-4.0，**需保留署名**（已写入仓库根 `NOTICE`）。 |
+| Flutter 移动端 | `apps/mobile/pubspec.yaml` / `pubspec.lock` | 60 条：hosted 包 56 + SDK 包 4 | 56 个 hosted 包全部宽松：BSD-3-Clause 50 / MIT 3 / Apache-2.0 3；无 MPL/LGPL/GPL 等限制性许可、无未知许可。SDK 包来自 Flutter SDK（`source: sdk`）；发布 APK/IPA 仍需保留 Flutter 引擎/SDK 与构建工具（Android NDK/Gradle/AGP/Kotlin）的声明。 |
 
 ## Rust（`apps/runtime`）
 
@@ -157,14 +158,55 @@
 
 未发现 GPL / AGPL / SSPL 等强 copyleft 许可。`caniuse-lite` 仅用于构建期（browserslist），其 CC-BY-4.0 数据署名仍建议保留在 `NOTICE`。
 
-## 风险与需法务确认项
+## Flutter 移动端（`apps/mobile/pubspec.lock`）
 
-1. **OpenH264 / H.264 专利（高优先级，需法务确认）**
-   - 现状：`apps/runtime/Cargo.toml` 声明 `openh264 = { version = "0.9", features = ["source"] }`，`Cargo.lock` 锁定 `openh264 0.9.10` / `openh264-sys2 0.9.10`（`BSD-2-Clause`），构建时编译 Cisco OpenH264 源码。
-   - 风险：BSD-2-Clause 只解决版权许可，**不授予 H.264 专利许可**。H.264 专利由 Via LA AVC / MPEG LA 等专利池管理；Cisco 的二进制分发项目只对从 Cisco 官方渠道下载的预编译二进制代缴专利费，自行从源码编译并随 `autoai-runtime` 制品分发不在该安排内。
-   - 需确认：对外分发 `bun run build:runtime` 产物（含 Linux/Windows/Android 安装包）时，是否启用 H.264 编解码；是否需要改为可选特性、由用户自行安装/获取编解码器、或在发行说明中附加专利声明。移动端/云桌面镜像分发同样适用。
-2. **WebRTC（`webrtc 0.12.0` 及 `webrtc-*`）**：代码许可为 `MIT OR Apache-2.0`，本身无 copyleft；但 WebRTC 的媒体编码会使用 openh264，专利判断与上条一致。另建议确认 DTLS/SRTP 加密实现的出口合规与加密声明。
-3. **IJG 条款（`jpeg-encoder 0.6.1`）**：表达式为 `(MIT OR Apache-2.0) AND IJG`，分发文档需保留 Independent JPEG Group 的致谢文字（"this software is based in part on the work of the Independent JPEG Group"）。
-4. **CC-BY-4.0 署名（`@vscode/codicons`、`caniuse-lite`）**：Web 工作台打包了 VS Code Codicons（图标资源 CC-BY-4.0，代码 MIT，© Microsoft Corporation）与 caniuse-lite 数据（© Alexis Deveria 及贡献者）。已在根 `NOTICE` 增加归属说明；发布二进制/镜像时请保留 `NOTICE`。
-5. **LGPL 可选分支（`r-efi`）**：仅为三选一表达式中的可选分支，按 MIT/Apache-2.0 使用即可；若未来切换到 LGPL 分支需重新评估。
-6. **Flutter 移动端**：`apps/mobile/pubspec.lock` 未纳入本次扫描，发布 APK/IPA 前建议按同样方法补扫（Dart 生态以 BSD-3-Clause 为主，另需确认 Android NDK/Flutter 引擎自身声明）。
+统计日期：2026-12-18；基线 `8b15e837ac6fcc7eb81f649b3436e6d58d11ab72`。`pubspec.lock` 共 **60** 个条目：**hosted 包 56 个** + **SDK 包 4 个**（`flutter`、`flutter_test`、`flutter_web_plugins`、`sky_engine`，`source: sdk`，版本 `0.0.0`，不计入 pub.dev hosted 包统计）。
+
+### 许可证分布（56 个 hosted 包）
+
+数据来源：`https://pub.dev/api/packages/<name>/score` 的 `license:*` 标签（2026-12-18 逐个限速查询）。`path_provider_linux 2.2.2` 与 `path_provider_windows 2.3.0` 的 score 标签为空，已下载对应 pub.dev 版本归档并核对 `LICENSE` 文件，确认均为 `BSD-3-Clause`（Copyright 2013 The Flutter Authors）。
+
+| SPDX 表达式 | 包数 |
+|---|---:|
+| `BSD-3-Clause` | 50 |
+| `MIT` | 3 |
+| `Apache-2.0` | 3 |
+| **合计** | **56** |
+
+- **含 MPL / LGPL / GPL / AGPL / SSPL 等限制性或强 copyleft 许可的包：无。**
+- **未知许可证的包：无**（2 个 score 元数据缺标签的包已通过归档 `LICENSE` 确认为 BSD-3-Clause）。
+- 全部 hosted 包为宽松许可（MIT / BSD-3-Clause / Apache-2.0）；按 MIT/BSD/Apache-2.0 义务保留版权与许可声明即可。
+
+### 直接依赖核对（与 `apps/mobile/pubspec.yaml`）
+
+| 包 | 版本 | 声明 | 许可证 |
+|---|---|---|---|
+| `flutter` | 0.0.0 | direct main（sdk） | Flutter SDK（BSD-3-Clause） |
+| `cupertino_icons` | 1.0.9 | direct main | MIT |
+| `http` | 1.6.0 | direct main | BSD-3-Clause |
+| `web_socket_channel` | 3.0.3 | direct main | BSD-3-Clause |
+| `shared_preferences` | 2.5.6 | direct main | BSD-3-Clause |
+| `url_launcher` | 6.3.3 | direct main | BSD-3-Clause |
+| `provider` | 6.1.5+1 | direct main | MIT |
+| `flutter_test` | 0.0.0 | direct dev（sdk） | Flutter SDK（BSD-3-Clause） |
+| `flutter_lints` | 5.0.0 | direct dev | BSD-3-Clause |
+| `shared_preferences_android` | 2.4.28 | direct overridden（`dependency_overrides` 钉版本） | BSD-3-Clause |
+
+其余 48 个 hosted 传递依赖见上述汇总（全部为 BSD-3-Clause / MIT / Apache-2.0 之一）。SDK/引擎声明提示：4 个 SDK 包来自 Flutter SDK 本身，Flutter 引擎与 SDK 采用 BSD-3-Clause 并包含其自有第三方 `NOTICE`；发布 APK/IPA 时需保留 Flutter 生成的许可声明（如 `NOTICES` / `LicenseRegistry` 输出）以及 Android 构建工具链（NDK、Gradle、AGP、Kotlin）自身的许可声明，本表不逐项列出 SDK/工具链内部组件。
+
+## 合规自查结论与分发义务
+
+> 本节为工程自查结论与分发义务说明，**非法律意见**；涉及具体国家/地区专利、出口管制或加密法规时，请咨询专业律师。结论对应 2026-12-18 的 `8b15e83` 代码与当时 Linux x64 构建产物。
+
+1. **OpenH264 / H.264（高关注项，已自查并给出保守结论）**
+   - **事实**：`apps/runtime/Cargo.toml` 无条件依赖 `openh264 = { version = "0.9", features = ["source"] }`（`Cargo.lock` 锁定 `openh264 0.9.10` / `openh264-sys2 0.9.10`，`BSD-2-Clause`）；`apps/runtime/src/rc/h264.rs` 的 `H264Enc` 使用 `OpenH264API::from_source()` 编码；`headless` feature 启用 `webrtc`，其媒体路径也会使用 H.264。
+   - **产物只读验证**（现成 `bun run build:runtime` 产物 `/home/autoai/autoai-integrate/apps/runtime/target/release/autoai-runtime` / 部署制品 `autoai-runtime-linux-x64`，23,282,664 B，sha256 `6758e229…`）：`ldd` 仅见 `libc/libasound/libgcc_s/libm`，无外部 OpenH264 动态库；`go tool nm` 可见 `WelsCreateSVCEncoder`、`WelsDestroySVCEncoder` 等符号；二进制字符串含 `[OpenH264]`、`CWelsH264SVCEncoder` 及 `openh264-0.9.10` 源码构建路径。结论：**该可分发二进制静态包含从源码编译的 OpenH264 代码与 H.264/AVC 编码器实现**。
+   - **许可/专利结论**：OpenH264 代码为 BSD-2-Clause（允许再分发并需保留版权与许可声明），但 **BSD 许可不授予 H.264/AVC 专利许可**；Cisco 对其官方预编译 OpenH264 二进制提供的专利代缴安排**不覆盖**第三方从源码自行编译并随 `autoai-runtime` 分发的二进制。
+   - **分发义务**：在需要 AVC/H.264 专利许可的国家/地区或场景分发/使用含该编码器的二进制（Linux/Windows/Android 包等）前，分发者与用户应自行评估并取得适用的 AVC/H.264 专利池许可（如 Via LA / MPEG LA 等），或自行采用不含 H.264 的实现；本项目不授予专利许可、不代缴专利费、不作担保。仓库根 `NOTICE` 已增加 H.264/AVC 与 WebRTC 专利及出口合规声明。
+   - **代码取舍**：本轮保持 `openh264` 功能不删除、不改运行时代码；`NOTICE`/文档声明作为 v0.1.0 之后的 main 文档更新（`CHANGELOG [Unreleased]`）。后续如希望降低专利风险，可另行评估把 OpenH264 改为 Cargo 可选 feature / 构建期 opt-out 或提供不含 H.264 编码的构建变体（本任务未实施）。
+2. **WebRTC / DTLS / SRTP 与出口/加密声明**：`webrtc 0.12.0` 及 `webrtc-*`（`MIT OR Apache-2.0`，`headless` feature 启用）为纯 Rust 实现，无 copyleft；保留 MIT/Apache-2.0 声明即可。其包含 DTLS/SRTP 加密功能，分发者/用户需自行评估所在司法辖区的出口管制、进口限制与加密声明/备案义务；编解码专利风险与 OpenH264 条一致。
+3. **IJG（`jpeg-encoder 0.6.1`）**：表达式 `(MIT OR Apache-2.0) AND IJG`；已在根 `NOTICE` 加入独立致谢语句："This software is based in part on the work of the Independent JPEG Group." 分发时保留 `NOTICE` 即可。
+4. **CC-BY-4.0 署名（`@vscode/codicons`、`caniuse-lite`）**：已写入根 `NOTICE`（Microsoft Codicons / Alexis Deveria 及贡献者）；分发 Web 构建、二进制或镜像时保留 `NOTICE`。
+5. **LGPL 可选分支（`r-efi 5.3.0 / 6.0.0`）**：三选一表达式，当前按 MIT 或 Apache-2.0 使用，不承担 LGPL 义务；若未来更改 feature/许可分支需重新评估。
+6. **Flutter 移动端（已纳入扫描）**：56 个 hosted 包全部为宽松许可（BSD-3-Clause 50 / MIT 3 / Apache-2.0 3），无限制性或未知许可；需保留 Flutter SDK/引擎自带 BSD-3-Clause 与第三方 `NOTICE`（APK 内由 Flutter 许可注册表呈现）以及 Android 构建工具（NDK/Gradle/AGP/Kotlin）声明。
+7. **总体分发义务**：分发源码或二进制时保留根 `LICENSE`、`NOTICE` 与 `docs/licenses/` 清单；本目录为工程整理，不构成法律意见，如有具体分发/司法辖区疑问请咨询专业律师。

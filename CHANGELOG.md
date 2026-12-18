@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Docs: note that an incomplete default model config (`LLM_*`) fails at gateway startup with `default model config invalid` instead of only on the first turn; an all-empty `LLM_*` still starts and reports "未配置模型…" on the first turn.
+- Docs/compliance: add the Flutter mobile license inventory (`apps/mobile/pubspec.lock`, 56 hosted packages: BSD-3-Clause 50 / MIT 3 / Apache-2.0 3), expand `NOTICE` with H.264/AVC and WebRTC patent/export notices and Independent JPEG Group attribution, and document the engineering compliance self-assessment in `docs/licenses/` (not legal advice; see `NOTICE`).
 
 ## [0.1.0] - 2026-12-18
 

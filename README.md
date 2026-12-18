@@ -263,4 +263,4 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 许可证
 
-见 [LICENSE](LICENSE)（MIT）。第三方组件与许可证汇总清单见 [NOTICE](NOTICE) 与 [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md)。
+见 [LICENSE](LICENSE)（MIT）。第三方组件与许可证汇总清单见 [NOTICE](NOTICE) 与 [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md)；H.264/AVC、WebRTC 专利与出口/加密合规声明见 [NOTICE](NOTICE) 与 [docs/licenses/README.md](docs/licenses/README.md)。
