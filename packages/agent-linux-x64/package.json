@@ -15,7 +15,8 @@
   ],
   "files": [
     "agent",
-    "agent-go"
+    "agent-go",
+    "LICENSE"
   ],
   "preferUnplugged": true,
   "license": "MIT"
