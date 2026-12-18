@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Static encryption for model provider credentials: `internal/secretbox` (AES-256-GCM, `AUTOBOT_SECRET_KEY` / multi-version `AUTOBOT_SECRET_KEYS`, `enc:v1:...` format with provider/field AAD) and `llm-secrets-migrate` helper (`--dry-run`, encrypt, `--decrypt` rollback). `agent.llm_providers` writes are sealed and reads transparently decrypt; legacy plaintext remains readable and unconfigured keys fall back to plaintext with a one-time warning.
+
+### Changed
+
+- `docs/llm-providers-secrets.md` now documents the implemented format, environment variables, migration commands and test coverage.
+
 ## [0.2.2] - 2026-12-19
 
 Patch release collecting the P3 usability/community work: onboarding add-local-machine flow, community files, public launch overview and provider secret-encryption design.

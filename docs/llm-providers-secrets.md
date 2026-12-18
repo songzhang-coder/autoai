@@ -1,6 +1,6 @@
 # 模型服务商密钥静态加密设计（`agent.llm_providers`）
 
-状态：**设计草案（本批未改 schema/代码）**。当前 `api_key` / `auth_token` 以明文 `TEXT` 列保存在 PostgreSQL 的 `agent.llm_providers`；本文件给出后续静态加密的推荐方案、兼容迁移步骤与威胁模型，供下个实现批次评审。
+状态：**已实现（2026-12-19）**。实现位于 `apps/server/internal/secretbox`、`apps/server/internal/common/store/llm_providers.go`（写入 Seal / 读取 Open）与 `apps/server/cmd/llm-secrets-migrate`（回填/回滚工具）；启动时 `secretbox.InitFromEnv()` 解析主密钥（配置无效则 fail closed），未配置主密钥时保持明文兼容并打印一次 warning。表结构未变（仍为 `TEXT` 列），不需要新迁移。
 
 ## 1. 现状与风险
 
@@ -51,6 +51,28 @@
    - 回填完成后验证：`SELECT count(*) FROM agent.llm_providers WHERE (api_key <> '' AND api_key NOT LIKE 'enc:v%')` 应为 0（无密钥值时跳过）。
 4. **回滚策略**：保留旧版本二进制与备份；若需回滚，旧代码会把 `enc:v1:` 当普通字符串使用而无法调用上游，因此回滚前需用回填工具的反向解密脚本（带主密钥）把 `enc:` 值还原为明文，或恢复数据库备份。建议在维护窗口执行回填并先试运行（`--dry-run` 只统计）。
 5. **轮换**：在 `AUTOBOT_SECRET_KEYS` 加入新版本密钥 → 重新回填或用后台脚本把所有可解密的旧版本密文重写为新版本 → 确认无旧版本引用后移除旧密钥（轮换流程应先在测试库演练）。
+
+## 2.4 实际实现与运维命令
+
+- 代码：`internal/secretbox`（`LoadFromEnv` / `InitFromEnv` / `Seal` / `Open` / `AAD`）；`store` 的 `CreateLLMProvider` / `UpdateLLMProvider` 写入前加密，`GetLLMProvider` / `ListLLMProviders` / `DefaultLLMProvider` 读取后解密；REST API 仍只输出 `hasApiKey` / `hasAuthToken`。
+- 环境变量（实际格式）：
+  - `AUTOBOT_SECRET_KEY`：当前主密钥，32 字节；支持 base64（标准/无 padding）、base64url、hex（64 hex 字符）或 32 字符原始字符串。默认版本 `v1`，可用 `AUTOBOT_SECRET_KEY_VERSION` 指定；
+  - `AUTOBOT_SECRET_KEYS`（可选）：多版本密钥，支持 JSON 对象 `{"v1":"<key>","v2":"<key>"}` 或 `v1:<key>,v2:<key>`（逗号/分号/空白分隔）；
+  - `AUTOBOT_SECRET_KEY_VERSION`（可选）：当前写入版本；多版本时必须是已配置的版本，否则启动 fail closed；
+  - 只配置 `AUTOBOT_SECRET_KEYS` 且未指定版本时，优先选 `v1`，否则按版本名排序取第一个。
+- 密文实际格式：`enc:<version>:<base64url(nonce(12B)||ciphertext||tag)>`（例如 `enc:v1:...`）；AAD = `llm_providers:<provider-id>:<api_key|auth_token>`；空串保持空串；无 `enc:` 前缀的值按旧明文原样读取。
+- 错误语义：未知版本 / AAD 不匹配 / 密文篡改返回 `secretbox: ...` 明确错误（不回落明文）；日志只记录 provider id/字段/版本，不记录明文或密文全文。
+- 回填/回滚工具（在 `apps/server` 目录执行；只输出行数统计与 id/字段，不打印值）：
+  ```bash
+  # 1) 先看需要处理多少行（不写库）
+  DATABASE_URL=... AUTOBOT_SECRET_KEY=... go run ./cmd/llm-secrets-migrate --dry-run
+  # 2) 加密回填（事务内更新明文行）
+  DATABASE_URL=... AUTOBOT_SECRET_KEY=... go run ./cmd/llm-secrets-migrate
+  # 3) 回滚（把密文行还原为旧明文；需对应版本密钥）
+  DATABASE_URL=... AUTOBOT_SECRET_KEY=... go run ./cmd/llm-secrets-migrate --decrypt
+  ```
+  启动时**不会**自动全表重写；新写入/更新自动加密，旧明文需显式运行回填工具。
+- 测试：`internal/secretbox`（加解密、随机 nonce、AAD 错配、篡改、多版本轮换、明文兼容、空串、无密钥 warning、非法配置 fail closed）与 `common/store` 的 DB 集成测试（写入密文前缀、读取解密、更新轮换、空值、旧明文兼容）。
 
 ## 3. 威胁模型
 

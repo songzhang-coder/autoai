@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"autoai/agent/internal/secretbox"
 )
 
 // LLMProvider 是平台默认模型服务商的持久化记录；api_key/auth_token 仅服务端使用，绝不返回给客户端。
@@ -46,6 +48,9 @@ func (s *Store) ListLLMProviders(ctx context.Context) ([]LLMProvider, error) {
 		if err != nil {
 			return nil, err
 		}
+		if err := openProviderSecrets(&p); err != nil {
+			return nil, err
+		}
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -67,6 +72,9 @@ func (s *Store) GetLLMProvider(ctx context.Context, id string) (LLMProvider, boo
 	if err != nil {
 		return LLMProvider{}, false, err
 	}
+	if err := openProviderSecrets(&p); err != nil {
+		return LLMProvider{}, false, err
+	}
 	return p, true, nil
 }
 
@@ -78,6 +86,9 @@ func (s *Store) CreateLLMProvider(ctx context.Context, p LLMProvider) error {
 	p.ID = strings.TrimSpace(p.ID)
 	if p.ID == "" {
 		return fmt.Errorf("llm provider id is required")
+	}
+	if err := sealProviderSecrets(&p); err != nil {
+		return err
 	}
 	_, err := s.db.ExecContext(ctx, `INSERT INTO llm_providers
 (id, name, protocol, base_url, model, api_key, auth_token, is_default)
@@ -91,6 +102,9 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 func (s *Store) UpdateLLMProvider(ctx context.Context, p LLMProvider) error {
 	if s == nil {
 		return sql.ErrConnDone
+	}
+	if err := sealProviderSecrets(&p); err != nil {
+		return err
 	}
 	res, err := s.db.ExecContext(ctx, `UPDATE llm_providers SET
 	name = $2, protocol = $3, base_url = $4, model = $5, api_key = $6, auth_token = $7, updated_at = NOW()
@@ -163,5 +177,38 @@ func (s *Store) DefaultLLMProvider(ctx context.Context) (LLMProvider, bool, erro
 	if err != nil {
 		return LLMProvider{}, false, err
 	}
+	if err := openProviderSecrets(&p); err != nil {
+		return LLMProvider{}, false, err
+	}
 	return p, true, nil
+}
+
+// sealProviderSecrets 对非空凭据列做静态加密（AAD 绑定 provider id 与字段名）。空串保持空串。
+func sealProviderSecrets(p *LLMProvider) error {
+	if p == nil {
+		return nil
+	}
+	var err error
+	if p.APIKey, err = secretbox.Seal(p.APIKey, secretbox.AAD(p.ID, "api_key")); err != nil {
+		return fmt.Errorf("llm provider %s: encrypt api_key failed", p.ID)
+	}
+	if p.AuthToken, err = secretbox.Seal(p.AuthToken, secretbox.AAD(p.ID, "auth_token")); err != nil {
+		return fmt.Errorf("llm provider %s: encrypt auth_token failed", p.ID)
+	}
+	return nil
+}
+
+// openProviderSecrets 解密非空凭据列；旧明文（无 enc: 前缀）原样返回。
+func openProviderSecrets(p *LLMProvider) error {
+	if p == nil {
+		return nil
+	}
+	var err error
+	if p.APIKey, err = secretbox.Open(p.APIKey, secretbox.AAD(p.ID, "api_key")); err != nil {
+		return fmt.Errorf("llm provider %s: decrypt api_key: %w", p.ID, err)
+	}
+	if p.AuthToken, err = secretbox.Open(p.AuthToken, secretbox.AAD(p.ID, "auth_token")); err != nil {
+		return fmt.Errorf("llm provider %s: decrypt auth_token: %w", p.ID, err)
+	}
+	return nil
 }

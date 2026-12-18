@@ -27,6 +27,7 @@ import (
 	"autoai/agent/internal/llmconfig"
 	"autoai/agent/internal/plugingit"
 	"autoai/agent/internal/runtimepkg"
+	"autoai/agent/internal/secretbox"
 	"autoai/agent/internal/session"
 
 	"github.com/gorilla/websocket"
@@ -43,6 +44,10 @@ func main() {
 	ctx := context.Background()
 	cfg := config.Load()
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{}))
+	if err := secretbox.InitFromEnv(); err != nil {
+		logger.Error("secret key config invalid", "error", err)
+		os.Exit(1)
+	}
 	st, err := store.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		logger.Error("open store failed", "error", err)
