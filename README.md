@@ -224,6 +224,8 @@ CI 配置在 `.github/workflows/`：
 
 ## 项目结构
 
+组件拓扑、数据流与目录映射见 [docs/architecture.md](docs/architecture.md)（含 Mermaid 架构图）。
+
 ```
 apps/server/cmd/agent/     # Go 网关入口
 apps/server/internal/

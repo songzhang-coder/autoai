@@ -132,6 +132,8 @@ CI workflows live in `.github/workflows/`:
 
 ## Project layout
 
+See [docs/architecture.md](docs/architecture.md) for the component topology, data flows, and directory map (with Mermaid diagrams).
+
 ```
 apps/server/cmd/agent/     # Go gateway entry point
 apps/server/internal/
