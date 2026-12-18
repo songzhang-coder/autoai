@@ -117,7 +117,7 @@ autobot 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 
 用网关环境变量 `LLM_PROVIDER`、`LLM_MODEL`、`LLM_BASE_URL`、`LLM_API_KEY`（可选 `LLM_AUTH_TOKEN`）配置默认模型，见[快速开始](#快速开始)。配置了插件商店时，也可以用 llm 插件（LLM Switch）添加服务商，再在助手设置的「主 bot 模型」中选择；选中后由网关写入会话的 `LLM_*`。
 
-也可以由设置页/后端 API 管理数据库默认模型（`/api/llm/providers`、`/api/llm/status`）；数据库默认模型优先于网关环境变量 `LLM_*`，切换后无需重启网关即热生效。API 约定与安全边界见 [docs/llm-config.md](docs/llm-config.md)。
+也可以由设置页/后端 API 管理数据库默认模型（`/api/llm/providers`、`/api/llm/status`）；数据库默认模型优先于网关环境变量 `LLM_*`，切换后无需重启网关即热生效。登录后打开任意助手的「助手设置」→「模型」页即可配置；API 约定与安全边界见 [docs/llm-config.md](docs/llm-config.md)。
 
 ### Cursor ACP 基座
 

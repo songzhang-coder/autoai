@@ -23,6 +23,7 @@ import {
   type BotSettingsTab,
 } from '@/features/plugin-center/BotPluginSections'
 import { createCloudTerminal, createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
+import { ModelSettingsPanel } from '@/features/llm-config/ModelSettingsPanel'
 
 export const BOT_SETTINGS_TAB_TYPE_ID = 'builtin:bot-settings'
 
@@ -496,8 +497,9 @@ export function HostBotSettingsModal({
   )
 
   const botTab = !botId || tab === 'bot'
+  const modelTab = tab === 'models'
   const pluginTab = tab === 'plugins'
-  const directory = botTab || pluginTab
+  const directory = (botTab || pluginTab) && !modelTab
   const noHits = Boolean(
     q &&
       ((botTab && visibleSettingIds && visibleSettingIds.size === 0) ||
@@ -525,7 +527,7 @@ export function HostBotSettingsModal({
     setTab('plugins')
   }, [])
 
-  const searchVisible = query.length > 0
+  const searchVisible = query.length > 0 && !modelTab
   const searchPlaceholder =
     tab === 'plugins'
       ? '搜索插件设置'
@@ -538,15 +540,17 @@ export function HostBotSettingsModal({
             : '搜索 bot 设置'
   const dialogTitle = !botId
     ? '新建助手'
-    : tab === 'plugins'
-      ? '插件设置'
-      : tab === 'installed'
-        ? '本地'
-        : tab === 'store'
-          ? '商店'
-          : tab === 'mrs'
-            ? '待合并'
-            : 'bot设置'
+    : tab === 'models'
+      ? '模型设置'
+      : tab === 'plugins'
+        ? '插件设置'
+        : tab === 'installed'
+          ? '本地'
+          : tab === 'store'
+            ? '商店'
+            : tab === 'mrs'
+              ? '待合并'
+              : 'bot设置'
 
   return (
     <Modal
@@ -565,6 +569,7 @@ export function HostBotSettingsModal({
             {(
               [
                 ['bot', 'bot设置'],
+                ['models', '模型'],
                 ['plugins', '插件设置'],
                 ['installed', '本地'],
                 ['store', '商店'],
@@ -1075,7 +1080,8 @@ export function HostBotSettingsModal({
             </section>
           ) : null}
           </>) : null}
-          {botId ? (
+          {modelTab ? <ModelSettingsPanel /> : null}
+          {botId && !modelTab ? (
             <BotPluginSections
               botId={botId}
               terminal={workspaceDevice || currentWorkspaceDevice}

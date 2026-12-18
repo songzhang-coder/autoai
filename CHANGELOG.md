@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Model configuration API: `GET/POST/PUT /api/llm/providers`, `DELETE /api/llm/providers/{id}`, `POST /api/llm/providers/{id}/default`, `POST /api/llm/providers/{id}/test`, and `GET /api/llm/status`, backed by `agent.llm_providers` (migration 065). Responses expose only `hasApiKey`/`hasAuthToken`, never the secrets.
+- Web model settings page: a new **Models** tab in assistant settings shows the active default source/provider and supports provider create/edit/delete, default switching, and connectivity tests. Secrets are never displayed.
 - Public roadmap in `docs/roadmap.md`, linked from the Chinese and English READMEs.
 - `scripts/quickstart.sh`: one-command local setup (dependency checks, `.env` bootstrap, managed local dev PostgreSQL, on-demand web/server/runtime builds, local login and model hints; `--dry-run`, `--no-runtime`, `--force-build`).
 

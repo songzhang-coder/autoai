@@ -43,6 +43,16 @@ curl -sS -X POST http://127.0.0.1:8765/api/llm/providers/<id>/default -b "ws_aut
 curl -sS -X POST http://127.0.0.1:8765/api/llm/providers/<id>/test -b "ws_auth=$TOKEN"
 ```
 
+## Web 设置页
+
+登录后打开任意助手的「助手设置」→「模型」页签：
+
+1. 顶部状态卡显示当前生效来源（数据库默认 / 环境变量 `LLM_*` / 未配置）；数据库默认修改后立即生效，无需重启网关。
+2. 列表展示名称、协议、模型、Base URL、默认标记与密钥状态（仅「已保存/未设置」，不显示 Key）。
+3. 「添加服务商」/「编辑」表单支持 name、protocol、baseUrl、model、apiKey、authToken；编辑时密钥留空表示保持不变，可勾选「清除已保存的 API Key/Auth Token」。
+4. 行内可「设为默认」「测试连通性」（显示 loading、延迟与脱敏 message）、编辑、删除；删除默认项会收到后端提示，需先切换默认。
+5. 页面提示「修改后立即生效，无需重启网关」。网络/401/后端校验错误会直接展示后端返回文案。
+
 ## 安全边界（重要）
 
 - **密钥只存服务端**：`api_key` / `auth_token` 只用于 kernel → runtime 的模型调用；HTTP 响应、状态接口、列表接口、错误信息和日志均不输出明文，只给 `hasApiKey` / `hasAuthToken`。
