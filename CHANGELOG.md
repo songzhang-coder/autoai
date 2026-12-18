@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: note that an incomplete default model config (`LLM_*`) fails at gateway startup with `default model config invalid` instead of only on the first turn; an all-empty `LLM_*` still starts and reports "未配置模型…" on the first turn.
+
 ## [0.1.0] - 2026-12-18
 
 First public open-source release.

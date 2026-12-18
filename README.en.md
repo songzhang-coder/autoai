@@ -93,6 +93,8 @@ Local login is for local development only; do not enable it on a publicly reacha
 
 **Model:** the assistant needs a model before it can reply; the `LLM_*` lines in `env.example` are commented out by default. Without a model, the assistant's first turn fails with "任务已中断：未配置模型…" (task interrupted: no model configured). Uncomment and fill in these lines in `.env`, then restart the gateway:
 
+If only some `LLM_*` variables are set (for example `LLM_PROVIDER` / `LLM_MODEL` without `LLM_BASE_URL`, or a non-`cursor` protocol without `LLM_API_KEY` / `LLM_AUTH_TOKEN`, or an invalid protocol or missing model name), the gateway validates the default model at startup, logs `default model config invalid`, and exits with status 1; fix the reported setting and restart. When all `LLM_*` variables are empty, the gateway starts normally and the assistant's first turn fails with "未配置模型…". The `cursor` protocol does not require `LLM_BASE_URL` or an API key.
+
 ```env
 LLM_PROVIDER=openai          # protocol: openai / anthropic / cursor, or a realtime protocol
 LLM_MODEL=gpt-4o-mini        # model name

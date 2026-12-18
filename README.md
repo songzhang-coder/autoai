@@ -34,6 +34,8 @@ psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provide
 
 **模型：** 助手要回复消息，需要先配置一个模型；`env.example` 里的 `LLM_*` 默认都注释掉了。没有模型时，助手的第一轮会失败，提示「任务已中断：未配置模型…」。在 `.env` 中取消注释并填写下面几项，然后重启网关：
 
+如果 `LLM_*` 只填了一部分（例如写了 `LLM_PROVIDER` / `LLM_MODEL` 但没填 `LLM_BASE_URL`，或非 `cursor` 协议没有 `LLM_API_KEY` / `LLM_AUTH_TOKEN`，或协议、模型名无效），网关启动时会校验默认模型，打印 `default model config invalid` 并以 exit 1 退出；按提示补齐后重启即可。`LLM_*` 全都不填时网关可以正常启动，但助手首轮会报「未配置模型…」。`cursor` 协议不需要 `LLM_BASE_URL` 和 API Key。
+
 ```env
 LLM_PROVIDER=openai          # 协议：openai / anthropic / cursor，或 realtime 类协议
 LLM_MODEL=gpt-4o-mini        # 模型名
