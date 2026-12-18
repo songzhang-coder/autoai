@@ -10,6 +10,20 @@
 
 ## 快速开始
 
+### 一键快速开始（推荐）
+
+```bash
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
+./scripts/quickstart.sh
+```
+
+脚本会检查依赖（bun / go / PostgreSQL）、初始化 `.env`（已存在则不覆盖）、启动由脚本管理的本地开发 PostgreSQL、按需构建 web / server / runtime、后台启动网关并打印访问地址、本地登录与模型配置步骤。先用 `--dry-run` 可以只看将执行的步骤；`--no-runtime` 可跳过 runtime 制品构建；`--help` 查看全部选项。脚本只管理自己启动的进程（PID 文件与日志在 `.autobot/`），不会停止或修改其它服务。
+
+### 手动安装（高级）
+
+需要自行控制 PostgreSQL、构建产物或排查问题时，按下面的手动步骤操作：
+
 ```bash
 git clone https://github.com/songzhang-coder/autobot.git
 cd autobot
@@ -81,6 +95,7 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 - [演示（docs/demo.md）](docs/demo.md)
 - [项目结构](#项目结构)
 - [技术栈](#技术栈)
+- [路线图](#路线图)
 - [贡献](#贡献)
 - [许可证](#许可证)
 
@@ -269,6 +284,12 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 | **协议** | WebSocket、远程 MCP、Cursor ACP |
 | **UI** | React（工作台） |
 | **API** | 用户配置的 openai / anthropic / cursor 等服务商 |
+
+---
+
+## 路线图
+
+公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)。
 
 ---
 

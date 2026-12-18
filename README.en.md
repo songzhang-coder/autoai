@@ -25,6 +25,20 @@ autobot is an agent runtime built around a **Go WebSocket gateway** (`agent-go`)
 
 ## Clone, build, and run
 
+### One-command quickstart (recommended)
+
+```bash
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
+./scripts/quickstart.sh
+```
+
+The script checks dependencies (bun / go / PostgreSQL), creates `.env` (existing files are kept), starts a script-managed local dev PostgreSQL, builds what is missing, starts the gateway in the background, and prints the URL, local login and model setup steps. Use `--dry-run` to preview actions, `--no-runtime` to skip the runtime artifact build, or `--help` for all options. It only manages the processes it starts (PID/log under `.autobot/`).
+
+### Manual setup (advanced)
+
+For manual control over PostgreSQL and builds, follow the steps below:
+
 ```bash
 git clone https://github.com/songzhang-coder/autobot.git
 cd autobot
@@ -163,6 +177,10 @@ scripts/                   # build scripts (build:web / build:server / build:run
 ```
 
 Most documentation under [docs/](docs/) is written in Chinese.
+
+## Roadmap
+
+See [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status.
 
 ## Contributing
 

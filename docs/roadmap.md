@@ -1,0 +1,50 @@
+# autobot 路线图 / Roadmap
+
+> 更新：2026-12-19（当前版本 v0.1.2）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+
+## 目标
+
+1. **简单易用**：新用户在 10 分钟内从零跑起来，并完成一次可用的 AI 对话。
+2. **让更多人使用**：项目可获得、可理解、可信任、可传播。
+
+## 近期（1–3 天）：把「跑起来」变简单
+
+| 事项 | 说明 | 状态 |
+|---|---|---|
+| 公开路线图 | `docs/roadmap.md` 并在 README 中链接 | ✅ 本版 |
+| 一键快速开始 | `scripts/quickstart.sh`：检查依赖、初始化 `.env`、起本地开发 PostgreSQL、按需构建 web/server/runtime、打印访问地址与登录/模型配置步骤；支持 `--dry-run` / `--no-runtime` | ✅ 本版 |
+| 品牌一致性 | 侧栏/文档字标更新为 autobot，保留既有技术标识与兼容性 | ✅ 本版 |
+| 首次使用体验盘点 | 梳理从安装到第一次 AI 回复的全部步骤与可自动化缺口 | ✅ 本版（公开摘要见下） |
+
+已知的首次使用摩擦点（下一阶段优先解决）：
+
+- 本地登录目前需要写入一条开发会话（`WS_LOCAL_LOGIN=1`）才能进入工作台；
+- 默认模型需要编辑 `.env` 的 `LLM_*` 并重启网关；
+- 「添加本机」的执行端需要先构建 `autoai-runtime` 制品。
+
+## 下一阶段（1–2 周）：不碰终端也能用
+
+- **首次登录引导（Onboarding）**：选择模型服务商、填写 API Key、测试连通性、创建第一个会话。
+- **模型配置 UI + 管理接口**：多服务商管理、连通性测试、保存后热生效（无需重启网关）；密钥只在服务端保存且不写日志。
+- **本地登录零配置**：一行命令生成管理员会话，或提供明确的 `WS_LOCAL_LOGIN` 本地开发开关与安全提示，不再需要手工 `psql`。
+- **v0.2.0 发布**：同版本发布 web / runtime / server 制品，并完成部署验收。
+- **Docker Compose 快速体验**：单命令拉起 web + server + PostgreSQL。
+
+## 长期（持续）
+
+- **可获得与传播**：中英文 README 与截图/demo 更新（含短视频/GIF）、5 分钟上手指南、规范的 Release Notes、Issue/PR 模板与社区渠道。
+- **稳定性**：定期健康巡检、发布前检查清单（备份、哈希、回滚路径）、Go/Web/Rust 回归测试、日志与错误信息降噪。
+- **代码质量**：拆分超大文件、补齐关键路径单测、统一 API 与错误约定。
+- **产品能力**：降低运行时门槛（自动下载/引导安装与进度显示）、插件/模板市场雏形、移动端（Flutter）构建与分发说明。
+
+## English summary
+
+**Goal:** make autobot easy enough to go from clone to a first AI reply in under 10 minutes, and make the project easy to discover, trust, and share.
+
+**Near term (done in v0.1.2):** public roadmap, `scripts/quickstart.sh` one-command setup (dependency checks, local dev PostgreSQL, builds, local login and model setup hints; `--dry-run` / `--no-runtime`), and consistent autobot branding.
+
+**Next (1–2 weeks):** onboarding and model-provider settings in the UI (no `.env` editing or gateway restart), zero-config local login, a synchronized v0.2.0 release, and a Docker Compose quick start.
+
+**Long term:** documentation and demo improvements, release automation, stability and test coverage, code cleanup, runtime installation UX, plugin/template ecosystem, and mobile distribution notes.
+
+Feedback and contributions are welcome at <https://github.com/songzhang-coder/autobot>.

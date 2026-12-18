@@ -61,3 +61,6 @@ __pycache__/
 apps/mobile/assets/*.pem
 apps/mobile/android/app/src/main/res/raw/gateway
 .DS_Store
+
+# quickstart runtime state (pid/log)
+.autobot/

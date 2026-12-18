@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Public roadmap in `docs/roadmap.md`, linked from the Chinese and English READMEs.
+- `scripts/quickstart.sh`: one-command local setup (dependency checks, `.env` bootstrap, managed local dev PostgreSQL, on-demand web/server/runtime builds, local login and model hints; `--dry-run`, `--no-runtime`, `--force-build`).
+
+### Changed
+
+- Simplified the README quick start to lead with `scripts/quickstart.sh`; manual steps remain under "Manual setup (advanced)".
+- CI: added a `bash -n scripts/quickstart.sh` syntax check to the web job.
+
 ## [0.1.2] - 2026-12-19
 
 Maintenance release for the autobot rename and canonical repository URL (the TypeScript 7 and cpal 0.18 migrations were shipped in v0.1.1).
