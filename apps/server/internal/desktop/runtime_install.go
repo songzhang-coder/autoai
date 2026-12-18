@@ -354,7 +354,48 @@ func normalizeRuntimePlatform(osName, arch string) (string, string, error) {
 
 func renderInstallSH(origin, wsURL, token string) string {
 	return fmt.Sprintf(`#!/usr/bin/env bash
+# autoai-runtime installer
+#
+# Options (pass through bash, e.g. curl -kfsSL ".../install.sh?..." | bash -s -- --no-restart):
+#   --no-restart    Linux/Android: install the binary and config only; do not stop or restart the runtime.
+#   --dry-run       Print detected OS/arch and target paths, then exit without downloading or writing anything.
+#   --config PATH   Use PATH as the config file instead of ~/.autoai/config.json (must match the
+#                   AUTOAI_CONFIG of the runtime process you want this install to manage).
+#
+# Warning: without --no-restart, the installer stops the old runtime only when it belongs to this
+# install (its pidfile points to the old process with AUTOAI_CONFIG matching this config file, or the
+# matching LaunchAgent/app on macOS), then starts a new one. It never runs a global
+# "systemctl --user stop" or a broad "pkill" against unrelated autoai-runtime processes. Existing
+# config/binary files are backed up as <file>.bak.<timestamp> before being overwritten.
 set -euo pipefail
+NO_RESTART=""
+DRY_RUN=""
+CONFIG_PATH=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-restart) NO_RESTART=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+    --config)
+      if [ "$#" -lt 2 ]; then
+        echo "autoai-runtime: --config requires a path" >&2
+        exit 2
+      fi
+      CONFIG_PATH="$2"
+      shift
+      ;;
+    --config=*) CONFIG_PATH="${1#--config=}" ;;
+    -h|--help)
+      echo "Usage: install.sh [--no-restart] [--dry-run] [--config PATH]"
+      echo "  --no-restart  install binary/config only; do not stop or restart the old runtime (Linux/Android)"
+      echo "  --dry-run     print detected OS/arch and target paths; change nothing"
+      echo "  --config PATH config file path (default: ~/.autoai/config.json)"
+      echo "Note: without --no-restart this script stops the old runtime matching this config and starts a new one."
+      exit 0
+      ;;
+    *) echo "autoai-runtime: unknown option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
 ORIGIN=%q
 WS_URL=%q
 TOKEN=%q
@@ -377,7 +418,29 @@ case "$ARCH" in
   *) echo "autoai-runtime: unsupported arch $ARCH" >&2; exit 1 ;;
 esac
 DIR="${HOME}/.autoai"
-mkdir -p "${DIR}"
+CONFIG_FILE="${CONFIG_PATH:-${DIR}/config.json}"
+if [ "${CONFIG_FILE}" = "${DIR}/config.json" ]; then
+  PID_FILE="${DIR}/runtime.pid"
+else
+  PID_FILE="${CONFIG_FILE}.pid"
+fi
+case "$OS_NAME" in
+  darwin) TARGET_BIN="/Applications/AutoAI Runtime.app/Contents/MacOS/autoai-runtime" ;;
+  *) TARGET_BIN="${DIR}/bin/autoai-runtime" ;;
+esac
+if [ -n "${DRY_RUN}" ]; then
+  echo "autoai-runtime: dry-run: detected ${OS_NAME}-${ARCH_NAME}"
+  echo "autoai-runtime: dry-run: config would be written to ${CONFIG_FILE} (existing file backed up to *.bak.<timestamp>)"
+  echo "autoai-runtime: dry-run: binary would be installed to ${TARGET_BIN} (existing binary backed up)"
+  if [ -n "${NO_RESTART}" ]; then
+    echo "autoai-runtime: dry-run: --no-restart is set; existing runtime would not be stopped or restarted"
+  else
+    echo "autoai-runtime: dry-run: existing runtime matching this config/pidfile would be stopped and restarted"
+  fi
+  echo "autoai-runtime: dry-run: no files were written and no processes were touched"
+  exit 0
+fi
+mkdir -p "${DIR}" "$(dirname "${CONFIG_FILE}")"
 # Linux 本机听说依赖 ALSA：安装脚本装好 libasound，再下二进制。
 if [ "$OS_NAME" = "linux" ]; then
   # 普通用户的 PATH 通常不含 /sbin，ldconfig 找不到时不能据此认为缺 libasound。
@@ -445,14 +508,77 @@ if command -v xattr >/dev/null 2>&1; then
 fi
 VER="$("${CURL[@]}" "${ORIGIN}/api/runtime/version?os=${OS_NAME}&arch=${ARCH_NAME}" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
 VER="${VER:-0.0.0}"
-cat > "${DIR}/config.json" <<EOF
+TS="$(date +%%Y%%m%%d-%%H%%M%%S)"
+backup_file() {
+  local target="$1"
+  if [ -f "${target}" ]; then
+    local bak="${target}.bak.${TS}"
+    cp -p "${target}" "${bak}" 2>/dev/null || cp "${target}" "${bak}"
+    echo "autoai-runtime: backed up ${target} -> ${bak}"
+  fi
+}
+# 只停止本安装 pidfile 记录、且 AUTOAI_CONFIG 指向本配置的旧进程；不用全局 pkill/systemctl stop。
+stop_pidfile_runtime() {
+  [ -f "${PID_FILE}" ] || return 0
+  OLD_PID="$(cat "${PID_FILE}" 2>/dev/null || true)"
+  case "${OLD_PID}" in
+    ''|*[!0-9]*)
+      echo "autoai-runtime: ignoring invalid pidfile ${PID_FILE}"
+      rm -f "${PID_FILE}"
+      return 0
+      ;;
+  esac
+  if ! kill -0 "${OLD_PID}" 2>/dev/null; then
+    rm -f "${PID_FILE}"
+    return 0
+  fi
+  CMDLINE=""
+  if [ -r "/proc/${OLD_PID}/cmdline" ]; then
+    CMDLINE="$(tr '\0' ' ' < "/proc/${OLD_PID}/cmdline" 2>/dev/null || true)"
+  fi
+  if [ -n "${CMDLINE}" ] && ! printf '%%s' " ${CMDLINE} " | grep -q 'autoai-runtime'; then
+    echo "autoai-runtime: pid ${OLD_PID} in ${PID_FILE} is not autoai-runtime; leaving it running"
+    rm -f "${PID_FILE}"
+    return 0
+  fi
+  OWNER_CONFIG=""
+  if [ -r "/proc/${OLD_PID}/environ" ]; then
+    OWNER_CONFIG="$(tr '\0' '\n' < "/proc/${OLD_PID}/environ" 2>/dev/null | sed -n 's/^AUTOAI_CONFIG=//p' | head -1)"
+  fi
+  if [ -n "${OWNER_CONFIG}" ] && [ "${OWNER_CONFIG}" != "${CONFIG_FILE}" ]; then
+    echo "autoai-runtime: pid ${OLD_PID} belongs to AUTOAI_CONFIG=${OWNER_CONFIG}; leaving it running"
+    return 0
+  fi
+  echo "autoai-runtime: stopping previous runtime pid ${OLD_PID} (config ${OWNER_CONFIG:-unknown})"
+  kill "${OLD_PID}" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 "${OLD_PID}" 2>/dev/null || break
+    sleep 0.2
+  done
+  if kill -0 "${OLD_PID}" 2>/dev/null; then
+    echo "autoai-runtime: previous pid ${OLD_PID} did not exit; leaving it alone (no broad pkill)" >&2
+  fi
+  rm -f "${PID_FILE}"
+}
+# 已有 systemd user unit 若指向别的配置，拒绝覆盖，避免破坏同机其它 runtime。
+if [ "$OS_NAME" = "linux" ] && [ -z "${NO_RESTART}" ]; then
+  UNIT_CHECK="${HOME}/.config/systemd/user/autoai-runtime.service"
+  if [ -f "${UNIT_CHECK}" ] && ! grep -Fq "AUTOAI_CONFIG=${CONFIG_FILE}" "${UNIT_CHECK}"; then
+    echo "autoai-runtime: ${UNIT_CHECK} is configured for a different runtime; refusing to overwrite it. Pass --config with that path or remove the unit manually." >&2
+    exit 1
+  fi
+fi
+backup_file "${CONFIG_FILE}"
+TMP_CONF="$(mktemp "${CONFIG_FILE}.tmp.XXXXXX")"
+cat > "${TMP_CONF}" <<EOF
 {
   "url": "${WS_URL}",
   "token": "${TOKEN}",
   "workspaceRoot": "${HOME}"
 }
 EOF
-chmod 600 "${DIR}/config.json"
+chmod 600 "${TMP_CONF}"
+mv -f "${TMP_CONF}" "${CONFIG_FILE}"
 if [ "$(uname -s)" = "Darwin" ]; then
   # 先停掉旧常驻，避免占用同一 .app 干扰授权检测
   launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
@@ -559,7 +685,7 @@ PL
     <string>${BIN}</string>
   </array>
   <key>EnvironmentVariables</key><dict>
-    <key>AUTOAI_CONFIG</key><string>${DIR}/config.json</string>
+    <key>AUTOAI_CONFIG</key><string>${CONFIG_FILE}</string>
     <key>HOME</key><string>${HOME}</string>
   </dict>
   <key>RunAtLoad</key><true/>
@@ -574,54 +700,59 @@ PL
 elif [ "$OS_NAME" = "android" ]; then
   mkdir -p "${DIR}/bin"
   BIN="${DIR}/bin/autoai-runtime"
-  if [ -f "${DIR}/runtime.pid" ]; then
-    kill "$(cat "${DIR}/runtime.pid")" 2>/dev/null || true
+  backup_file "${BIN}"
+  if [ -z "${NO_RESTART}" ]; then
+    stop_pidfile_runtime
   fi
-  pkill -f "${DIR}/bin/autoai-runtime" 2>/dev/null || true
   mv -f "${TMP_BIN}" "${BIN}"
   chmod +x "${BIN}"
-  if command -v termux-wake-lock >/dev/null 2>&1; then
-    termux-wake-lock
-  fi
   PREFIX_BIN=""
   if [ -n "${PREFIX:-}" ]; then
     PREFIX_BIN="${PREFIX}/bin:"
   fi
-  nohup env AUTOAI_CONFIG="${DIR}/config.json" HOME="${HOME}" PREFIX="${PREFIX:-}" PATH="${PREFIX_BIN}${PATH}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
-  echo $! > "${DIR}/runtime.pid"
   BOOT="${HOME}/.termux/boot"
   mkdir -p "${BOOT}"
   cat > "${BOOT}/autoai-runtime" <<BOOTSH
 #!/data/data/com.termux/files/usr/bin/sh
 command -v termux-wake-lock >/dev/null && termux-wake-lock
-exec env AUTOAI_CONFIG="${DIR}/config.json" HOME="${HOME}" PREFIX="${PREFIX:-}" PATH="${PREFIX_BIN}${PATH}" "${BIN}" >>"${DIR}/runtime.log" 2>&1
+exec env AUTOAI_CONFIG="${CONFIG_FILE}" HOME="${HOME}" PREFIX="${PREFIX:-}" PATH="${PREFIX_BIN}${PATH}" "${BIN}" >>"${DIR}/runtime.log" 2>&1
 BOOTSH
   chmod +x "${BOOT}/autoai-runtime"
-  echo "autoai-runtime: started"
+  if [ -n "${NO_RESTART}" ]; then
+    echo "autoai-runtime: --no-restart: binary and config updated; existing runtime not restarted"
+  else
+    if command -v termux-wake-lock >/dev/null 2>&1; then
+      termux-wake-lock
+    fi
+    nohup env AUTOAI_CONFIG="${CONFIG_FILE}" HOME="${HOME}" PREFIX="${PREFIX:-}" PATH="${PREFIX_BIN}${PATH}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
+    echo $! > "${PID_FILE}"
+    echo "autoai-runtime: started"
+  fi
 else
   mkdir -p "${DIR}/bin"
   BIN="${DIR}/bin/autoai-runtime"
+  backup_file "${BIN}"
   mv -f "${TMP_BIN}" "${BIN}"
   chmod +x "${BIN}"
-  # 停掉旧常驻，确保加载新二进制（覆盖文件不影响运行中进程）
-  systemctl --user stop autoai-runtime.service 2>/dev/null || true
-  if [ -f "${DIR}/runtime.pid" ]; then
-    kill "$(cat "${DIR}/runtime.pid")" 2>/dev/null || true
-  fi
-  pkill -f "${DIR}/bin/autoai-runtime" 2>/dev/null || true
-  sleep 0.4
-  UNIT="${HOME}/.config/systemd/user/autoai-runtime.service"
-  mkdir -p "$(dirname "$UNIT")"
-  UID_NUM="$(id -u)"
-  DISPLAY_ENV=""
-  UNSET_ENV="UnsetEnvironment=DISPLAY SSH_CONNECTION SSH_TTY"
-  case "${DISPLAY:-}" in
-    :[0-9]*|unix:*)
-      DISPLAY_ENV="Environment=DISPLAY=${DISPLAY}"
-      UNSET_ENV="UnsetEnvironment=SSH_CONNECTION SSH_TTY"
-      ;;
-  esac
-  cat > "$UNIT" <<UN
+  if [ -n "${NO_RESTART}" ]; then
+    echo "autoai-runtime: --no-restart: binary and config updated; existing runtime not stopped or restarted"
+    echo "autoai-runtime: restart it manually to load the new binary (for example: systemctl --user restart autoai-runtime.service)"
+  else
+    # 停掉本安装的旧常驻，确保加载新二进制（仅按 pidfile 精确停止，不做全局 stop/pkill）
+    stop_pidfile_runtime
+    sleep 0.4
+    UNIT="${HOME}/.config/systemd/user/autoai-runtime.service"
+    mkdir -p "$(dirname "$UNIT")"
+    UID_NUM="$(id -u)"
+    DISPLAY_ENV=""
+    UNSET_ENV="UnsetEnvironment=DISPLAY SSH_CONNECTION SSH_TTY"
+    case "${DISPLAY:-}" in
+      :[0-9]*|unix:*)
+        DISPLAY_ENV="Environment=DISPLAY=${DISPLAY}"
+        UNSET_ENV="UnsetEnvironment=SSH_CONNECTION SSH_TTY"
+        ;;
+    esac
+    cat > "$UNIT" <<UN
 [Unit]
 Description=autoai runtime
 After=network-online.target
@@ -629,7 +760,7 @@ Wants=network-online.target
 
 [Service]
 ExecStart=${BIN}
-Environment=AUTOAI_CONFIG=${DIR}/config.json
+Environment=AUTOAI_CONFIG=${CONFIG_FILE}
 Environment=HOME=${HOME}
 Environment=XDG_RUNTIME_DIR=/run/user/${UID_NUM}
 ${DISPLAY_ENV}
@@ -642,30 +773,35 @@ StandardError=append:${DIR}/runtime.log
 [Install]
 WantedBy=default.target
 UN
-  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID_NUM}}"
-  if command -v loginctl >/dev/null 2>&1; then
-    loginctl enable-linger "${UID_NUM}" 2>/dev/null || loginctl enable-linger "$(id -un)" 2>/dev/null || true
-  fi
-  for _ in 1 2 3 4 5 6 7 8 9 10; do
-    [ -S "${XDG_RUNTIME_DIR}/systemd/private" ] && break
-    sleep 0.2
-  done
-  systemctl --user daemon-reload 2>/dev/null || true
-  started=""
-  if loginctl show-user "${UID_NUM}" -p Linger 2>/dev/null | grep -q 'Linger=yes'; then
-    if systemctl --user enable autoai-runtime.service 2>/dev/null; then
-      systemctl --user restart autoai-runtime.service 2>/dev/null || systemctl --user start autoai-runtime.service 2>/dev/null
-      started=systemd
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID_NUM}}"
+    if command -v loginctl >/dev/null 2>&1; then
+      loginctl enable-linger "${UID_NUM}" 2>/dev/null || loginctl enable-linger "$(id -un)" 2>/dev/null || true
     fi
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      [ -S "${XDG_RUNTIME_DIR}/systemd/private" ] && break
+      sleep 0.2
+    done
+    systemctl --user daemon-reload 2>/dev/null || true
+    started=""
+    if loginctl show-user "${UID_NUM}" -p Linger 2>/dev/null | grep -q 'Linger=yes'; then
+      if systemctl --user enable autoai-runtime.service 2>/dev/null; then
+        systemctl --user restart autoai-runtime.service 2>/dev/null || systemctl --user start autoai-runtime.service 2>/dev/null
+        started=systemd
+      fi
+    fi
+    if [ -z "${started}" ]; then
+      systemctl --user disable --now autoai-runtime.service 2>/dev/null || true
+      nohup env DISPLAY= AUTOAI_CONFIG="${CONFIG_FILE}" HOME="${HOME}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
+      echo $! > "${PID_FILE}"
+    fi
+    echo "autoai-runtime: started"
   fi
-  if [ -z "${started}" ]; then
-    systemctl --user disable --now autoai-runtime.service 2>/dev/null || true
-    nohup env DISPLAY= AUTOAI_CONFIG="${DIR}/config.json" HOME="${HOME}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
-    echo $! > "${DIR}/runtime.pid"
-  fi
-  echo "autoai-runtime: started"
 fi
-echo "autoai-runtime: installing done — the machine should now appear online in the work environment list in the browser"
+if [ -n "${NO_RESTART}" ]; then
+  echo "autoai-runtime: installing done (--no-restart) — restart the existing runtime to load the new binary/config"
+else
+  echo "autoai-runtime: installing done — the machine should now appear online in the work environment list in the browser"
+fi
 `, origin, wsURL, token)
 }
 
