@@ -7,8 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
+First public open-source release.
+
 ### Added
 
+- **Go WebSocket gateway (`agent-go`)**: `/ws` realtime channels, assistant/bot
+  and session management, PostgreSQL persistence (`agent` and `taskindex`
+  schemas with automatic migrations), and HTTP APIs for auth, sessions,
+  plugins, and runtime devices.
+- **Agent runtimes**: in-process AgentLoop for OpenAI/Anthropic-compatible
+  model providers, plus a Cursor ACP backend that connects to a user-installed
+  Cursor CLI.
+- **Web workbench** (React + Vite): chat and assistant settings, plugin store
+  and plugin settings, file tabs, remote-control workspace, and built-in help.
+- **Headless runtime (`autoai-runtime`, Rust)**: `exec` / `fs` / `pty` / `proc`
+  / `search` / `rc` / `computer` data plane, outbound `/ws/device` connection,
+  remote-control v2, WebRTC media path, audio capture, and X11/CDP input on
+  supported targets.
+- **Remote MCP and plugin platform**: plugin contract and SDK packages, plugin
+  kernel, skill support, and an optional GitLab-backed plugin store.
+- **Authentication**: Google OAuth, enterprise OIDC SSO, and a local
+  development login (`WS_LOCAL_LOGIN=1`).
+- **Execution environments**: local-machine and SSH runtime installation,
+  plus optional build scripts for Ubuntu cloud-desktop and Kylin V10 desktop
+  images.
+- **Flutter mobile client** (`apps/mobile`): Android-first bot main-session
+  chat and a local remote-control foreground service (iOS target present with
+  a stubbed runtime channel).
+- **Build and CI tooling**: `build:web` / `build:server` / `build:runtime`
+  scripts, RPM-layout launcher packages, install scripts for Linux/Windows,
+  GitHub Actions CI (gitleaks, Go, Web, Rust) and Dependabot updates.
+- **Open-source project files**: MIT `LICENSE`, `NOTICE`, bilingual READMEs,
+  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates.
 - Third-party license inventory summary (`docs/licenses/third-party-inventory.md`)
   with regeneration steps and a non-legal-advice notice; CC-BY-4.0 attribution
   added to `NOTICE`.
@@ -49,41 +81,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Get-Process -Name autoai-runtime | Stop-Process`, `pkill -f` and
   unconditional `launchctl bootout`; a macOS LaunchAgent plist pointing at a
   different config is refused instead of overwritten.
-
-## [0.1.0] - 2026-12-18
-
-First public open-source release.
-
-### Added
-
-- **Go WebSocket gateway (`agent-go`)**: `/ws` realtime channels, assistant/bot
-  and session management, PostgreSQL persistence (`agent` and `taskindex`
-  schemas with automatic migrations), and HTTP APIs for auth, sessions,
-  plugins, and runtime devices.
-- **Agent runtimes**: in-process AgentLoop for OpenAI/Anthropic-compatible
-  model providers, plus a Cursor ACP backend that connects to a user-installed
-  Cursor CLI.
-- **Web workbench** (React + Vite): chat and assistant settings, plugin store
-  and plugin settings, file tabs, remote-control workspace, and built-in help.
-- **Headless runtime (`autoai-runtime`, Rust)**: `exec` / `fs` / `pty` / `proc`
-  / `search` / `rc` / `computer` data plane, outbound `/ws/device` connection,
-  remote-control v2, WebRTC media path, audio capture, and X11/CDP input on
-  supported targets.
-- **Remote MCP and plugin platform**: plugin contract and SDK packages, plugin
-  kernel, skill support, and an optional GitLab-backed plugin store.
-- **Authentication**: Google OAuth, enterprise OIDC SSO, and a local
-  development login (`WS_LOCAL_LOGIN=1`).
-- **Execution environments**: local-machine and SSH runtime installation,
-  plus optional build scripts for Ubuntu cloud-desktop and Kylin V10 desktop
-  images.
-- **Flutter mobile client** (`apps/mobile`): Android-first bot main-session
-  chat and a local remote-control foreground service (iOS target present with
-  a stubbed runtime channel).
-- **Build and CI tooling**: `build:web` / `build:server` / `build:runtime`
-  scripts, RPM-layout launcher packages, install scripts for Linux/Windows,
-  GitHub Actions CI (gitleaks, Go, Web, Rust) and Dependabot updates.
-- **Open-source project files**: MIT `LICENSE`, `NOTICE`, bilingual READMEs,
-  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates.
+- The Linux install script (also used for Android) backs up the existing
+  `config.json` and runtime binary as `*.bak.<timestamp>` before overwriting,
+  stops only the runtime recorded in this config's pidfile (after checking the
+  command line is `autoai-runtime` and `AUTOAI_CONFIG` matches), never runs a
+  global `systemctl --user stop` or broad `pkill -f`, and supports
+  `--no-restart`, `--dry-run`, and `--config PATH`.
+- Desktop idle sweep now skips quietly when Docker is unavailable (Docker CLI
+  missing or daemon/socket unreachable), logging at debug level instead of a
+  `WARN docker ps` every 5 minutes.
+- Web unit tests for bot task timestamps are timezone-independent (they build
+  local ISO timestamps instead of fixed UTC strings), so they pass in the
+  system default timezone and under `TZ=UTC`.
 
 ### Security
 
