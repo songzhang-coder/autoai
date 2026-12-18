@@ -1,0 +1,54 @@
+name: Bug report
+description: 报告可复现的缺陷（请勿粘贴密钥、令牌或专有二进制）
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认已移除任何 API Key、设备令牌、Cookie、日志中的密钥或 Cursor CLI 等专有二进制。
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 实际发生了什么？与期望行为有什么差异？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: 组件
+      options:
+        - Gateway (apps/server)
+        - Web workbench (apps/web)
+        - Runtime (apps/runtime)
+        - Mobile (apps/mobile)
+        - Docs / packaging / CI
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或 commit
+      placeholder: 例如 v0.2.1 / baaf66b
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      placeholder: 例如 Ubuntu 22.04 / macOS 14 / Windows 11 / Android 14
+  - type: textarea
+    id: extra
+    attributes:
+      label: 附加信息（已脱敏）
+      description: 日志、截图、相关配置（如适用）

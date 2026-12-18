@@ -26,7 +26,8 @@ set -a && source .env && set +a
 
 1. 从默认分支开出 `feat/...`、`fix/...` 或 `docs/...`
 2. 提交说明用 [Conventional Commits](https://www.conventionalcommits.org/)：`feat:` / `fix:` / `docs:` / `chore:` 等
-3. 打开 Pull Request，说明动机与验证方式
+3. 按 [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE) 的模板提 Issue（Bug / Feature request），说明现象、组件与最小复现
+4. 打开 Pull Request，按 [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) 说明动机、改动与验证方式
 
 ## 改动范围
 

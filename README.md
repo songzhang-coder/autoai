@@ -310,13 +310,13 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 路线图
 
-公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)。
+公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
 
 ---
 
 ## 贡献
 
-见 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题见 [SECURITY.md](SECURITY.md)。行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE)；Pull Request 请按 [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) 填写。安全问题请通过 [SECURITY.md](SECURITY.md)（GitHub Security Advisory）私下披露。行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ---
 

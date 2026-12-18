@@ -30,6 +30,14 @@
 - ✅ **v0.2.0 发布**：web / runtime / server 同版本制品与部署验收。
 - ✅ **Docker Compose 快速体验**：`Dockerfile` + `docker-compose.yml` 单命令拉起网关 + PostgreSQL（本地体验登录；生产警示见 README）。
 
+## P3 维护批次（2026-12-19）
+
+- ✅ 首登引导「添加本机」直达：OnboardingCard 第 2 步可生成安装命令，附 `--no-restart` 与令牌保密提示，并可继续新建助手。
+- ✅ 社区/健康文件：Issue Forms（Bug / Feature request）、PR 模板、`SECURITY.md` 私密披露指引与 `CONTRIBUTING.md` 更新。
+- ✅ 安全设计：`docs/llm-providers-secrets.md`（`llm_providers` 密钥静态加密方案，仅设计未改 schema/代码）。
+- ✅ 公开推广稿：`docs/launch.md` 与内部草稿更新到 v0.2.1（深链、UI 截图、Docker、Onboarding）。
+- ✅ v0.2.1：`/settings/models` 深链 + gateway SPA fallback + CI Docker Compose 配置校验。
+
 ## 长期（持续）
 
 - **可获得与传播**：中英文 README 与截图/demo 更新（含短视频/GIF）、5 分钟上手指南、规范的 Release Notes、Issue/PR 模板与社区渠道。

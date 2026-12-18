@@ -199,11 +199,11 @@ Most documentation under [docs/](docs/) is written in Chinese.
 
 ## Roadmap
 
-See [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status.
+See [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md). Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party components: [NOTICE](NOTICE), [docs/licenses](docs/licenses/README.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE); open Pull Requests using [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md). Report security issues privately via [SECURITY.md](SECURITY.md) (GitHub Security Advisory). Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party components: [NOTICE](NOTICE), [docs/licenses](docs/licenses/README.md).
 
 ## License
 

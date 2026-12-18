@@ -1,0 +1,22 @@
+name: Feature request
+description: 提出功能或体验改进
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标
+      description: 用户想完成什么？验收标准是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 可选：接口、UI、数据落点或交互流程
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案
+      description: 已考虑过的其它做法

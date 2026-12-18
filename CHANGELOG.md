@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- First-run onboarding now offers a direct **Add local machine** action that generates install commands with `--no-restart` and one-time-token safety guidance, and leads into creating the first assistant.
+- Community files: YAML issue forms (bug report / feature request), PR template checklist, GitHub Security Advisory guidance in `SECURITY.md`, and CONTRIBUTING links.
+- Public launch overview in `docs/launch.md` and provider secret encryption design in `docs/llm-providers-secrets.md` (design only; no schema/code change).
+
+### Changed
+
+- `llm-providers-secrets.md` documents the recommended AES-256-GCM encryption, key rotation and backfill plan for `agent.llm_providers` credentials.
+- README links updated for launch overview, roadmap and provider-secrets design.
+
 ## [0.2.1] - 2026-12-19
 
 Patch release for the `/settings/models` deep link, UI screenshots, and CI Docker Compose config validation.
