@@ -1,0 +1,101 @@
+# autobot 5-minute quickstart
+
+Goal: go from zero to **sending your first message to an assistant in the browser and getting a reply** in about **5 minutes**.
+
+> Requires Bun ≥ 1.3.11, Go 1.26+, PostgreSQL 14+ (`scripts/quickstart.sh` checks Bun/Go and the database). Building the local runtime also needs Rust 1.96+ and ALSA headers (see [README](../README.en.md#requirements)).
+
+## 0. Get the code
+
+```bash
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
+```
+
+## 1. Start the service (pick one)
+
+### Option A: one-command script (recommended)
+
+```bash
+./scripts/quickstart.sh
+```
+
+The script checks dependencies, creates `.env` (keeps an existing one), starts a script-managed local PostgreSQL, builds web / server / runtime as needed, launches the gateway in the background, and prints the URL plus next steps.
+
+- Preview only: `./scripts/quickstart.sh --dry-run`
+- Skip the runtime build: `--no-runtime` (you can run `bun run build:runtime` later)
+- All options: `--help`
+
+> The script only manages the processes it starts (PID/log under `.autobot/`) and never stops other services. **Do not** run install scripts that restart an existing runtime on a shared machine.
+
+### Option B: Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Open `http://127.0.0.1:8765/`. `WS_LOCAL_LOGIN=1` in the compose file is for local evaluation only — **never** expose it to the public internet or use it in production.
+
+### Option C: manual
+
+```bash
+bun install
+cp env.example .env          # adjust DATABASE_URL and LLM_* as needed
+createdb autoai
+bun run build:web
+bun run build:server
+bun run build:runtime        # needed for "Add local machine"
+set -a && source .env && set +a
+./dist/server/agent-go       # default port 8765
+```
+
+## 2. Sign in
+
+Open `http://127.0.0.1:8765/` in a browser.
+
+- Local development: set `WS_LOCAL_LOGIN=1` in `.env`, restart the gateway, and the login page shows **Local login (local dev only)**; you can also open `/api/auth/local/login` directly.
+- Teams / production: configure Google (`GOOGLE_CLIENT_*`, see [google-login.md](google-login.md)) or enterprise OIDC (see [sso-oidc.md](sso-oidc.md)).
+
+After logging out, local login works again without restarting — the gateway idempotently re-creates the `local-dev` session (since v0.2.7).
+
+## 3. Configure a model (~1 minute)
+
+An assistant needs a model before it can reply. Two options:
+
+**UI (recommended)**: on the empty workbench or the sidebar **Model settings** → **Add provider** → choose protocol (openai / anthropic / cursor / realtime), Base URL, model name, API key (optional) → save and run **Test** → set as default. Changes apply without restarting the gateway. Keys live server-side only (encrypted at rest since v0.2.3) and are never echoed by the API or UI.
+
+**Environment variables**: fill `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY` in `.env` (the `cursor` protocol needs no Base URL or key), then restart the gateway.
+
+- When env vars are configured, the status card reads "default comes from env LLM_*"; adding a provider and setting it as default overrides that.
+- With no model at all, the first turn fails with "no model configured".
+
+## 4. Add a local workspace (~1 minute)
+
+The agent needs a machine it can execute on (local or SSH):
+
+1. On the empty workbench, click **Add local machine** in step 2 of the onboarding card (with an existing assistant: assistant settings → **Plugin settings** → **Remote control** → **Add environment** → **Add local machine**).
+2. Run the install command shown for your OS (Linux / macOS / Windows) **on the target machine**. If that machine already runs a runtime managed by another service, keep `--no-restart` in the command so it is not interrupted.
+3. Wait until the machine shows online and workspace-ready.
+
+## 5. Create an assistant and send your first message (~1 minute)
+
+1. Click **New assistant** on the empty workbench (or "I've run it, create assistant" in the onboarding card).
+2. Pick the workspace you just added, optionally fill in a name/duty, and keep the default model.
+3. Open the assistant and send something like "introduce yourself in three sentences".
+4. The first turn creates a session and calls the model; a streamed reply means the whole path works.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Assistant says "no model configured" | Configure a provider or `LLM_*` (env vars require a gateway restart). |
+| No "Local login" on the login page | Set `WS_LOCAL_LOGIN=1` and restart; use Google/OIDC in production. |
+| Workspace stays offline after "Add local machine" | Check the runtime process and outbound network on the target machine; make sure the install command completed and is not blocked by a firewall. |
+| Port 8765 already in use | Set `AUTOBOT_PORT` (Docker) or the listen/port env, or free the port. |
+| Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`, and glibc ≥ 2.34. |
+
+## Next steps
+
+- Models and secrets: [llm-config.md](llm-config.md), [llm-providers-secrets.md](llm-providers-secrets.md)
+- Architecture and protocols: [architecture.md](architecture.md), [ws-v4-protocol.md](ws-v4-protocol.md)
+- Runtime and remote execution: [runtime-host.md](runtime-host.md), [remote-control-v2.md](remote-control-v2.md)
+- Roadmap and contributing: [roadmap.md](roadmap.md), [CONTRIBUTING.md](../CONTRIBUTING.md)

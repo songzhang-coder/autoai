@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.0）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.8）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -31,6 +31,12 @@
 - ✅ **Docker Compose 快速体验**：`Dockerfile` + `docker-compose.yml` 单命令拉起网关 + PostgreSQL（本地体验登录；生产警示见 README）。
 
 ## P3 维护批次（2026-12-19）
+## P9 维护批次（2026-12-19）
+
+- ✅ 结构治理第四批：`internal/channel/manager.go` 拆出会话工作区解析与 turn 运行态跟踪（`manager_session_workspace.go`、`manager_turn_runtime.go`）；web 最大组件 `AutoAIHostApp.tsx` 拆出 `HostHome.tsx` 与 `autoAIHostAppModel.ts` 并补单测。
+- ✅ 增长/易用文档：中英文 README 顶部重写（一行定位、CI/Release/License 徽章、30 秒亮点、工作台截图、快速开始入口）；新增 `docs/quickstart.md` 与 `docs/quickstart.en.md` 的 5 分钟上手指南。
+- ✅ v0.2.8：版本统一、CHANGELOG、tag 与 GitHub Release，以及全量重建部署验收。
+
 
 - ✅ 首登引导「添加本机」直达：OnboardingCard 第 2 步可生成安装命令，附 `--no-restart` 与令牌保密提示，并可继续新建助手。
 - ✅ 社区/健康文件：Issue Forms（Bug / Feature request）、PR 模板、`SECURITY.md` 私密披露指引与 `CONTRIBUTING.md` 更新。

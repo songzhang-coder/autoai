@@ -1,10 +1,29 @@
 <h1 align="center">autobot</h1>
 
 <p align="center">
-  <strong>WebSocket Agent 服务 · 多模型 · 远程 MCP · Go AgentLoop</strong>
+  <strong>自托管的 Agent 工作台：浏览器界面 + Go 网关 + 无头 runtime，一条命令跑起来。</strong>
 </p>
 
-<p align="center">简体中文 · <a href="README.en.md">English</a></p>
+<p align="center">
+  <a href="https://github.com/songzhang-coder/autobot/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/songzhang-coder/autobot/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/songzhang-coder/autobot/releases"><img alt="Release" src="https://img.shields.io/github/v/release/songzhang-coder/autobot?display_name=tag"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/songzhang-coder/autobot"></a>
+</p>
+
+<p align="center">简体中文 · <a href="README.en.md">English</a> · <a href="docs/quickstart.md">5 分钟上手</a> · <a href="docs/roadmap.md">路线图</a></p>
+
+![autobot 工作台](docs/images/workbench-empty.png)
+
+**30 秒了解 autobot**
+
+- **浏览器即工作台**：多会话、插件页签、模型设置、远程操作都在一个 Web UI 里，无需本地 IDE。
+- **多模型、可自带 Key**：OpenAI / Anthropic / Cursor / Realtime 等协议；环境变量或 UI 配置均可，改默认模型热生效。
+- **Agent 真的能动手**：Go AgentLoop 内置工具、技能、远程 MCP；配「本机 / SSH 工作环境」后可远程执行与操作页面。
+- **数据自己掌握**：PostgreSQL + 本地文件，无遥测；登录支持 Google / 企业 OIDC / 本机开发登录。
+- **一条命令起步**：`./scripts/quickstart.sh` 检查依赖、起数据库、构建并后台启动网关；也有 Docker Compose 与手动安装。
+- **开源可改**：MIT 许可，server / web / runtime / Flutter 客户端同仓，CI 覆盖 Go、Web、Rust 与 Flutter。
+
+> 第一次使用？直接看 **[5 分钟上手指南](docs/quickstart.md)**：起服务 → 配模型 → 添加本机 → 新建助手 → 发第一条消息。
 
 ---
 
@@ -310,7 +329,7 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 路线图
 
-公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
+5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
 
 ---
 

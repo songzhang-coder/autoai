@@ -1,10 +1,29 @@
 <h1 align="center">autobot</h1>
 
 <p align="center">
-  <strong>WebSocket agent server · multiple model providers · remote MCP · Go AgentLoop</strong>
+  <strong>A self-hosted agent workbench: browser UI + Go gateway + headless runtime, up and running in one command.</strong>
 </p>
 
-<p align="center"><a href="README.md">简体中文</a> · English</p>
+<p align="center">
+  <a href="https://github.com/songzhang-coder/autobot/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/songzhang-coder/autobot/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/songzhang-coder/autobot/releases"><img alt="Release" src="https://img.shields.io/github/v/release/songzhang-coder/autobot?display_name=tag"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/songzhang-coder/autobot"></a>
+</p>
+
+<p align="center"><a href="README.md">简体中文</a> · English · <a href="docs/quickstart.en.md">5-minute quickstart</a> · <a href="docs/roadmap.md">Roadmap</a></p>
+
+![autobot workbench](docs/images/workbench-empty.png)
+
+**autobot in 30 seconds**
+
+- **Browser as the workbench**: multi-session chat, plugin tabs, model settings and remote control in one Web UI — no local IDE required.
+- **Bring your own models**: OpenAI / Anthropic / Cursor / Realtime protocols; configure with env vars or the UI, and default-model changes apply without a restart.
+- **Agents that can actually act**: Go AgentLoop with built-in tools, skills and remote MCP; attach a local or SSH workspace to run commands and drive pages remotely.
+- **Your data stays yours**: PostgreSQL + local files, no telemetry; sign in with Google, enterprise OIDC, or local dev login.
+- **One command to start**: `./scripts/quickstart.sh` checks deps, starts the database, builds and launches the gateway; Docker Compose and manual setup are also available.
+- **Open and hackable**: MIT licensed; server, web, runtime and Flutter client in one repo with CI for Go, web, Rust and Flutter.
+
+> New here? Start with the **[5-minute quickstart](docs/quickstart.en.md)**: start the service → configure a model → add your machine → create an assistant → send the first message.
 
 ---
 
@@ -199,7 +218,7 @@ Most documentation under [docs/](docs/) is written in Chinese.
 
 ## Roadmap
 
-See [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
+Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
 
 ## Contributing
 

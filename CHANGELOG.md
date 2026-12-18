@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Structure (behavior-preserving): `internal/channel/manager.go` 1,296 → 1,108 lines; session workspace resolution (`writeAttachEnv`, `FixSessionWorkspace`, `migrateSessionWorkspaceDevice`, `resolveSessionWorkspaceDevice`, `onlineUserWorkspaceDevice`) moved to `manager_session_workspace.go` (111 lines), and turn runtime tracking (`IsSessionTurnRunning`, `SessionTurnRuntimeSnapshot`, `trackTurnRuntime`, `clearTurnRuntime`) moved to `manager_turn_runtime.go` (98 lines).
+- Structure (web): `features/plugin-host/AutoAIHostApp.tsx` 2,104 → 1,951 lines; the home view moved to `widgets/HostHome.tsx` (104 lines) and pure helpers (`SessionBucket`, `emptyBucket`, `errorText`, `hostEntryView`, `authIdentity`, `selectedWorkspaceId`, `dutyBrief`) to `autoAIHostAppModel.ts` (56 lines), with a new unit test file.
+
+### Docs
+
+- README (zh/en) top rewritten: one-line positioning, CI / release / license badges, 30-second highlights, workbench screenshot, and a prominent quickstart entry.
+- New `docs/quickstart.md` and `docs/quickstart.en.md`: the 5-minute path from install (script / Docker / manual) → sign-in → model setup → add a local machine → create an assistant → send the first message, plus troubleshooting.
+
+### Verified
+
+- Web unit tests 310 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures).
+
 ## [0.2.7] - 2026-12-19
 
 Patch release fixing local development re-login after logout (no gateway restart needed) and continuing the behavior-preserving structure refactor with ACP format helpers.

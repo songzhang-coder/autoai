@@ -1,0 +1,101 @@
+# autobot 5 分钟上手指南
+
+目标：从零到「在浏览器里给助手发一条消息并收到回复」，**大约 5 分钟**。
+
+> 需要 Bun ≥ 1.3.11、Go 1.26+、PostgreSQL 14+（`scripts/quickstart.sh` 会检查前两者与数据库）。构建本机 runtime 还需要 Rust 1.96+ 与 ALSA 开发头（见 [README](../README.md#requirements)）。
+
+## 0. 准备
+
+```bash
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
+```
+
+## 1. 起服务（选一种）
+
+### 方式 A：一键脚本（推荐）
+
+```bash
+./scripts/quickstart.sh
+```
+
+脚本会：检查依赖 → 初始化 `.env`（已存在则不覆盖）→ 启动脚本自管的本地 PostgreSQL → 按需构建 web / server / runtime → 后台启动网关，并在结尾打印访问地址与下一步。
+
+- 只想看会做什么：`./scripts/quickstart.sh --dry-run`
+- 暂时不构建 runtime：`--no-runtime`（后续可在本机重新执行 `bun run build:runtime`）
+- 全部选项：`--help`
+
+> 脚本只管理自己启动的进程（PID / 日志在 `.autobot/`），不会停止或修改其它服务。**不要**在共享机器上执行会停掉既有 runtime 的安装脚本。
+
+### 方式 B：Docker Compose
+
+```bash
+docker compose up --build
+```
+
+打开 `http://127.0.0.1:8765/`。Compose 里的 `WS_LOCAL_LOGIN=1` 仅用于本机体验，**不要**把该配置暴露到公网或用于生产。
+
+### 方式 C：手动
+
+```bash
+bun install
+cp env.example .env          # 按需修改 DATABASE_URL 与 LLM_*
+createdb autoai
+bun run build:web
+bun run build:server
+bun run build:runtime        # 需要「添加本机」时
+set -a && source .env && set +a
+./dist/server/agent-go       # 默认 8765
+```
+
+## 2. 登录
+
+浏览器打开 `http://127.0.0.1:8765/`。
+
+- 本机开发：`.env` 里设 `WS_LOCAL_LOGIN=1` 后重启网关，登录页会出现 **本地登录（仅本机开发）**；也可以直接访问 `/api/auth/local/login`。
+- 团队/生产：配置 Google（`GOOGLE_CLIENT_*`，见 [google-login.md](google-login.md)）或企业 OIDC（见 [sso-oidc.md](sso-oidc.md)）。
+
+登出后再次本地登录也可直接进入——网关会幂等重建 `local-dev` 会话，无需重启（v0.2.7 起）。
+
+## 3. 配置模型（约 1 分钟）
+
+助手要回复消息，必须先有可用模型。两种方式任选：
+
+**UI（推荐）**：工作台空状态或侧栏「模型设置」→「添加服务商」→ 填协议（openai / anthropic / cursor / realtime）、Base URL、模型名、API Key（可选）→ 保存并可点「测试」→ 设为默认。修改热生效，**无需重启网关**。密钥只保存在服务端（v0.2.3 起静态加密），接口与页面都不会回显。
+
+**环境变量**：在 `.env` 中填写 `LLM_PROVIDER`、`LLM_MODEL`、`LLM_BASE_URL`、`LLM_API_KEY`（`cursor` 协议不需要 Base URL / Key），然后重启网关。
+
+- 已配置环境变量时，UI 状态卡会显示「当前默认来自环境变量 LLM_*」，新增服务商并设为默认即可覆盖。
+- 完全没有模型时，助手首轮会提示「未配置模型…」。
+
+## 4. 添加本机工作环境（约 1 分钟）
+
+Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
+
+1. 空工作台的首次引导卡片第 2 步点 **「添加本机」**（已有助手时：助手设置 →「插件设置」→「远控」→「添加环境」→「添加本机」）。
+2. 在**目标机器**上执行页面给出的安装命令（Linux / macOS / Windows 各有对应命令）。若该机器已装有被其它服务管理的 runtime，命令里请保留 `--no-restart`，避免中断既有运行。
+3. 等待该机器显示「在线 / 工作区可用」。
+
+## 5. 新建助手并发送第一条消息（约 1 分钟）
+
+1. 空工作台点「新建助手」，或在引导卡片点「我已执行，去新建助手」。
+2. 选择刚添加的工作环境，填写名称/岗位职责（可留默认），模型选择默认服务商。
+3. 打开该助手，输入一句话（例如「用三句话介绍你自己」）发送。
+4. 首次回合会创建会话并调用模型；看到流式回复即表示整条链路打通。
+
+## 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| 助手回复「未配置模型」 | 回到第 3 步配置服务商或 `LLM_*`；环境变量需重启网关。 |
+| 登录页没有「本地登录」 | `.env` 里 `WS_LOCAL_LOGIN=1` 后重启网关；生产环境请改用 Google/OIDC。 |
+| 「添加本机」后环境一直离线 | 在目标机检查 runtime 进程与网络出站；确认安装命令完整执行、未被防火墙拦截。 |
+| 端口 8765 被占用 | 设 `AUTOBOT_PORT`（Docker）或 `WS_LISTEN`/端口相关 env；或先释放端口。 |
+| 构建 runtime 失败 | 检查 Rust ≥ 1.96、`build-essential`、`pkg-config`、`libasound2-dev`，glibc ≥ 2.34。 |
+
+## 下一步
+
+- 模型与密钥：[llm-config.md](llm-config.md)、[llm-providers-secrets.md](llm-providers-secrets.md)
+- 架构与协议：[architecture.md](architecture.md)、[ws-v4-protocol.md](ws-v4-protocol.md)
+- 运行时与远程执行：[runtime-host.md](runtime-host.md)、[remote-control-v2.md](remote-control-v2.md)
+- 路线图与参与方式：[roadmap.md](roadmap.md)、[CONTRIBUTING.md](../CONTRIBUTING.md)
