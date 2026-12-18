@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-19
+
+Patch release with the first behavior-preserving structure refactor of the Go gateway, refreshed UI screenshots, and documentation updates.
+
+### Changed
+
+- `internal/gateway`: static/SPA handlers (root, static files, downloads, SPA fallback and path helpers) moved from `gateway.go` into `static.go`; routes, responses, caching headers and log behavior are unchanged. Added table tests for the static route helpers.
+- `internal/desktop`: shell and PowerShell installer renderers (`renderInstallSH`, `renderInstallPS1`) moved from `runtime_install.go` into `runtime_install_sh.go` and `runtime_install_ps1.go`; generated install scripts are byte-for-byte unchanged.
+- Refreshed `docs/images/onboarding.png`, `model-settings.png`, `model-provider-form.png` and `workbench-empty.png` to match the current UI (local-login notice bar, "添加本机" onboarding action, encrypted-storage status line, provider presets).
+
 ## [0.2.4] - 2026-12-19
 
 Patch release adding credential-encryption visibility, provider presets, the local-login security notice, and broader rotation/migration tests.
@@ -222,7 +232,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.5
 [0.2.4]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.4
 [0.2.3]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.3
 [0.2.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.2
