@@ -13,26 +13,21 @@ import {
   botPaused,
   botSessionIdOf,
   botTasksOf,
-  botWorkspaceDeviceLabelOf,
-  botWorkspaceDeviceOf,
   type BotListItem,
 } from '../botListApi'
 import type { HostTerminalRow } from '../hostTerminalsApi'
 import { Codicon } from '@/shared/ui'
 import { HostBotAvatar } from './HostBotSettingsModal'
+import {
+  railCardPlacement,
+  railItemDutyBrief,
+  railItemStatusLabel,
+  railItemWorkspaceLabel,
+  type RailCardPlace,
+} from './hostBotRailItemModel'
 
-const RAIL_CARD_PAD = 8
 const RAIL_CARD_CLOSE_MS = 160
 
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n))
-}
-
-type RailCardPlace = {
-  top: number
-  left: number
-  bridge: { top: number; left: number; width: number; height: number }
-}
 
 /** 头像轨：名牌贴着栏边展开，通道盖住栏与名牌之间，指针滑过去不会收起。 */
 export function HostBotRailItem({
@@ -59,17 +54,13 @@ export function HostBotRailItem({
   const selected =
     (!!sid && sid === activeSession) ||
     tasks.some((task) => task.sessionId === activeSession)
-  const paused = botPaused(item)
+    const paused = botPaused(item)
   const title = botListTitle(item)
-  const duty = botDutyOf(item).trim()
-  const dutyBrief = duty.split(/\r?\n/).map((row) => row.trim()).find(Boolean) || ''
-  const workspaceLabel =
-    botWorkspaceDeviceLabelOf(item) ||
-    terminal?.displayName ||
-    terminal?.label ||
-    botWorkspaceDeviceOf(item)
+  const dutyBrief = railItemDutyBrief(botDutyOf(item))
+  const workspaceLabel = railItemWorkspaceLabel(item, terminal)
   const workspaceOnline = terminal?.online === true
-  const statusLabel = item.migrating ? '迁移中' : paused ? '已暂停' : ''
+  const statusLabel = railItemStatusLabel(item)
+
 
   const triggerRef = useRef<HTMLDivElement | null>(null)
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -105,35 +96,16 @@ export function HostBotRailItem({
       setPos(null)
       return
     }
-    const trigger = triggerRef.current?.getBoundingClientRect()
+        const trigger = triggerRef.current?.getBoundingClientRect()
     const card = cardRef.current?.getBoundingClientRect()
-    if (!trigger || !card || !card.width || !card.height) return
-    const vh = window.innerHeight
-    const vw = window.innerWidth
-    const top = clamp(
-      trigger.top + trigger.height / 2 - card.height / 2,
-      RAIL_CARD_PAD,
-      Math.max(RAIL_CARD_PAD, vh - card.height - RAIL_CARD_PAD),
-    )
-    const left = clamp(
-      trigger.right,
-      RAIL_CARD_PAD,
-      Math.max(RAIL_CARD_PAD, vw - card.width - RAIL_CARD_PAD),
-    )
-    const bridgeTop = Math.min(trigger.top, top)
-    const bridgeBottom = Math.max(trigger.bottom, top + card.height)
-    const bridgeLeft = trigger.right - 2
-    setPos({
-      top,
-      left,
-      bridge: {
-        top: bridgeTop,
-        left: bridgeLeft,
-        width: Math.max(8, left + 1 - bridgeLeft),
-        height: Math.max(trigger.height, bridgeBottom - bridgeTop),
-      },
+    const place = railCardPlacement(trigger ?? null, card ?? null, {
+      width: window.innerWidth,
+      height: window.innerHeight,
     })
+    if (!place) return
+    setPos(place)
   }, [open, title, dutyBrief, workspaceLabel, statusLabel])
+
 
   useEffect(() => {
     if (!open) return
