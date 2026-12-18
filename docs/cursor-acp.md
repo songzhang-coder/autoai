@@ -68,7 +68,7 @@ Cursor CLI **由部署方或首次启用时自动安装**，本仓库不附带�
 - **`SESSION_KEEPALIVE` 开着时复用同一 ACP 进程**。下一轮 `ensureCursorBackend` 读本进程 accessToken 的 `exp`，距过期不足 5 分钟则重新换票、经 runtime `prepareAuth` 写 `auth.json`、起新进程，优先 `session/resume`，失败再 `session/load`。读不出 `exp` 时按换票后 50 分钟续期。普通会话每轮结束后关闭，下一轮同样换票起进程。
 - 进程带环境变量 `AUTOAI_ACP_SESSION=<autoaiSessionId>`；启动前、关闭后与设备重连时按该标记清扫残留，防止泄漏。
 - 用户点中断：对 Cursor 只发 `session/cancel` 并软等待收口，**默认不 Kill**；超时仍 Kill，下次 prompt 走 resume/load。
-- 删除 AutoAI 会话时清除对应映射文件。
+- 删除 autobot 会话时清除对应映射文件。
 
 ## 方言拆分（Go runner）
 

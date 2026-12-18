@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Renamed the product to autobot.
+
 ## [0.1.1] - 2026-12-19
 
 Second public release: installer hardening, docs/compliance updates, dependency upgrades, and TypeScript 7 / cpal 0.18 migrations.

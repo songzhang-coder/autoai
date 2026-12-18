@@ -59,7 +59,7 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 48),
-              Text('AutoAI', style: Theme.of(context).textTheme.headlineLarge),
+              Text('autobot', style: Theme.of(context).textTheme.headlineLarge),
               const SizedBox(height: 8),
               Text('登录后进入助手主会话', style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 32),

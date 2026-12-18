@@ -38,9 +38,9 @@ a{display:inline-block;margin-top:20px;padding:10px 18px;background:#111;color:#
 </head>
 <body>
 <div class="panel" data-device=` + jsJSON(strings.TrimSpace(deviceID)) + `>
-<h1>已授权 autoai</h1>
+<h1>已授权 autobot</h1>
 <p>可以关闭此页，桌面端会自动进入。若窗口未到前台，请点下面按钮。</p>
-<a href="` + DesktopAppReturnURL + `">打开 autoai</a>
+<a href="` + DesktopAppReturnURL + `">打开 autobot</a>
 </div>
 <script>
 (function () {

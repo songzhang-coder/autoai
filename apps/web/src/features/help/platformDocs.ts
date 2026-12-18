@@ -31,7 +31,7 @@ export const PLATFORM_DOCS: PlatformDoc[] = [
     id: 'overview',
     group: 'start',
     title: '概览',
-    lead: 'AutoAI 是什么、文档怎么读、三个核心概念',
+    lead: 'autobot 是什么、文档怎么读、三个核心概念',
     markdown: overview,
     keywords: '文档 首页 hub 概念 工作环境 会话 插件',
   },

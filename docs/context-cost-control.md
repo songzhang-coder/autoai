@@ -55,11 +55,11 @@ worker 会话取 400k：单个任务通常 5 回合内结束，阈值只是兜�
 
 ## 4. 会不会影响 bot 交互
 
-按「只换 Cursor 侧上下文、不动 AutoAI 会话」设计：
+按「只换 Cursor 侧上下文、不动 autobot 会话」设计：
 
 | 项 | 是否受影响 | 说明 |
 |---|---|---|
-| Web 对话历史 | 不受影响 | AutoAI 会话不变，事件照常落库与回放 |
+| Web 对话历史 | 不受影响 | autobot 会话不变，事件照常落库与回放 |
 | 岗位职责（session rules） | 不受影响 | 存在 `session_overrides`，与 Cursor 会话无关 |
 | `MEMORY.md` | 不受影响 | bot 级文件，换会话照常注入 |
 | cwd / 工作区绑定 | 不受影响 | 由 `WS_WORKSPACE_DEVICE` 决定 |

@@ -502,7 +502,7 @@ export function WorkspaceManager({ category, title, description }: WorkspaceMana
           }
         >
           <p className="pc-field-desc">
-            复制对应系统命令，在目标机执行后上线。Android 请安装 AutoAI App（设置里开远控），上线后只作远控调试。
+            复制对应系统命令，在目标机执行后上线。Android 请安装 autobot App（设置里开远控），上线后只作远控调试。
           </p>
           <div className="pc-workspace-install">
             {INSTALL_ORDER.map((row) => (

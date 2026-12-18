@@ -21,7 +21,7 @@ UI 在浏览器（`apps/web`）与 Flutter 客户端（`apps/mobile`，Android �
 
 `autoai-runtime` 的配置文件路径优先级：`--config PATH` > `AUTOAI_CONFIG` > `~/.autoai/config.json`；文件字段为 `url`、`token`、`workspaceRoot`（字段值默认仍由环境变量 `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` / `HOME` 覆盖）。
 
-在已有 AutoAI 会话的 shell 里直接启动第二个 runtime 时，环境里可能继承了宿主 runtime 的 `AUTOAI_CONFIG`、`AUTOAI_RUNTIME_URL`、`AUTOAI_RUNTIME_TOKEN`。这些变量会让新实例连到宿主网关、甚至用宿主令牌重复 claim 设备，顶掉宿主 workspace（日志表现为 `Connection reset without closing handshake` 重连循环）。隔离运行请用下面两种方式之一：
+在已有 autobot 会话的 shell 里直接启动第二个 runtime 时，环境里可能继承了宿主 runtime 的 `AUTOAI_CONFIG`、`AUTOAI_RUNTIME_URL`、`AUTOAI_RUNTIME_TOKEN`。这些变量会让新实例连到宿主网关、甚至用宿主令牌重复 claim 设备，顶掉宿主 workspace（日志表现为 `Connection reset without closing handshake` 重连循环）。隔离运行请用下面两种方式之一：
 
 ```bash
 # 方式一：显式 --config（自动忽略继承的 AUTOAI_CONFIG / AUTOAI_RUNTIME_*，并打印 warning）

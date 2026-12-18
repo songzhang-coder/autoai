@@ -25,7 +25,7 @@ class AutoAIApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'AutoAI',
+        title: 'autobot',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1F6FEB)),
           useMaterial3: true,

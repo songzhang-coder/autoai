@@ -1,7 +1,7 @@
 [package]
 name = "autoai-runtime"
 version = "0.1.1"
-description = "autoai 执行目标运行时：runtime.exec / fs / pty / proc / search / rc / computer 数据面"
+description = "autobot 执行目标运行时：runtime.exec / fs / pty / proc / search / rc / computer 数据面"
 authors = ["Auto AI"]
 license = "MIT"
 repository = "https://github.com/songzhang-coder/autoai"

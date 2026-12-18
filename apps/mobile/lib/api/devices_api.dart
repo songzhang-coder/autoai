@@ -20,7 +20,7 @@ class DevicesApi {
   final ApiClient client;
 
   /// 签发本机安装票（登录后自助），供内嵌 runtime 连 `/ws/device`。
-  Future<DeviceTicket> issueTicket({String label = 'AutoAI App', String osHint = 'android'}) async {
+  Future<DeviceTicket> issueTicket({String label = 'autobot App', String osHint = 'android'}) async {
     final data = await client.postJson('/api/runtime/devices', body: {
       'label': label,
       'osHint': osHint,

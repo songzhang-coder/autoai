@@ -125,7 +125,7 @@ class SettingsStore extends ChangeNotifier {
       final cached = deviceToken?.trim() ?? '';
       if (cached.isNotEmpty) return cached;
     }
-    final ticket = await DevicesApi(auth.client).issueTicket(label: 'AutoAI App');
+    final ticket = await DevicesApi(auth.client).issueTicket(label: 'autobot App');
     final token = ticket.token.trim();
     if (token.isEmpty) throw StateError('device token missing');
     deviceToken = token;
@@ -149,7 +149,7 @@ class SettingsStore extends ChangeNotifier {
     return live == 'unknown' ? status : live;
   }
 
-  /// 打开系统无障碍页，开启「AutoAI 远控键鼠」（不打断录屏/上线）。
+  /// 打开系统无障碍页，开启「autobot 远控键鼠」（不打断录屏/上线）。
   Future<void> openInputServiceSettings() =>
       RuntimeController.instance.ensureInputService();
 

@@ -1,4 +1,4 @@
-<h1 align="center">autoai</h1>
+<h1 align="center">autobot</h1>
 
 <p align="center">
   <strong>WebSocket agent server · multiple model providers · remote MCP · Go AgentLoop</strong>
@@ -8,7 +8,7 @@
 
 ---
 
-autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`). The web workbench connects to sessions over `/ws`. Sessions that use openai/anthropic and similar providers run in the in-process **AgentLoop**; sessions that use the `cursor` protocol go through **Cursor ACP**.
+autobot is an agent runtime built around a **Go WebSocket gateway** (`agent-go`). The web workbench connects to sessions over `/ws`. Sessions that use openai/anthropic and similar providers run in the in-process **AgentLoop**; sessions that use the `cursor` protocol go through **Cursor ACP**.
 
 - **No telemetry**: outbound OpenTelemetry / GrowthBook / Sentry paths have been removed or stubbed.
 - **Configurable guardrails**: system prompts and permission policies can be adjusted per deployment.
@@ -46,7 +46,7 @@ By default the server listens on port 8765 on all interfaces; open `http://127.0
 WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server run ./cmd/agent
 ```
 
-Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime` and copies it to `{WS_AGENTS_ROOT}/runtime-artifacts` (or `AUTOAI_RUNTIME_ARTIFACTS`) as `autoai-runtime-<os>-<arch>`. The "Add local machine" install command downloads the runtime from that directory, so run `bun run build:runtime` before using it; until then the download returns 404 and the install command stops and prints the reason from the gateway, for example `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`. Without Docker, a local machine running the runtime is the work environment to use. See [docs/runtime-host.md](docs/runtime-host.md). When starting an isolated second runtime from inside an existing AutoAI session shell, inherited `AUTOAI_CONFIG` / `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` variables override the config file and can take over the host workspace: use a separate `HOME` (affects `machine-id`) and launch with `autoai-runtime --config <isolated-config>` (or `--no-env-overrides`); an explicit `--config` ignores inherited variables and logs a warning. You can also start it via `env -i`. Config path precedence: `--config` > `AUTOAI_CONFIG` > `~/.autoai/config.json`.
+Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime` and copies it to `{WS_AGENTS_ROOT}/runtime-artifacts` (or `AUTOAI_RUNTIME_ARTIFACTS`) as `autoai-runtime-<os>-<arch>`. The "Add local machine" install command downloads the runtime from that directory, so run `bun run build:runtime` before using it; until then the download returns 404 and the install command stops and prints the reason from the gateway, for example `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`. Without Docker, a local machine running the runtime is the work environment to use. See [docs/runtime-host.md](docs/runtime-host.md). When starting an isolated second runtime from inside an existing autobot session shell, inherited `AUTOAI_CONFIG` / `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` variables override the config file and can take over the host workspace: use a separate `HOME` (affects `machine-id`) and launch with `autoai-runtime --config <isolated-config>` (or `--no-env-overrides`); an explicit `--config` ignores inherited variables and logs a warning. You can also start it via `env -i`. Config path precedence: `--config` > `AUTOAI_CONFIG` > `~/.autoai/config.json`.
 
 **Work environment and Docker:** creating a session requires an available work environment. Without a local Docker daemon (or without the `autoai/user-desktop:latest` image), cloud desktops are unavailable and `POST /api/sessions` returns 400 ("工作环境不可用…Docker 不可用…可以改用『添加本机』"). In that case, use "添加本机" (Add local machine) from the "新建助手" dialog or from assistant settings → "插件设置" → "远控" → "添加环境", run its install command on a machine that will host `autoai-runtime`, and create the session after that machine is online.
 

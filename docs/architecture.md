@@ -1,10 +1,10 @@
-# autoai 架构
+# autobot 架构
 
 本文描述仓库当前的运行时拓扑、数据流与目录映射，便于二次开发与部署时快速定位代码。文中路径均对应本仓库实际目录；协议细节见 [ws-v4-protocol.md](ws-v4-protocol.md)、[remote-control-v2.md](remote-control-v2.md)、[plugin-kernel.md](plugin-kernel.md)、[runtime-host.md](runtime-host.md)。
 
 ## 1. 总览
 
-autoai 是「WebSocket 网关 + 无头执行端」的结构：浏览器/Flutter 客户端连网关的 `/ws` 走会话与模型调用；每台工作环境跑一个 `autoai-runtime` 进程，出站连网关的 `/ws/device`，承接终端、文件、桌面与远控数据面。网关是唯一持久化与鉴权入口，runtime 不直接连数据库、不接受公网入站。
+autobot 是「WebSocket 网关 + 无头执行端」的结构：浏览器/Flutter 客户端连网关的 `/ws` 走会话与模型调用；每台工作环境跑一个 `autoai-runtime` 进程，出站连网关的 `/ws/device`，承接终端、文件、桌面与远控数据面。网关是唯一持久化与鉴权入口，runtime 不直接连数据库、不接受公网入站。
 
 ```mermaid
 flowchart LR

@@ -131,7 +131,7 @@ export function HostLoginPage({
               href={DESKTOP_APP_RETURN_URL}
               onClick={() => openDesktopApp()}
             >
-              打开 autoai
+              打开 autobot
             </a>
             <p className="host-login-hint">若窗口未到前台，可再点打开</p>
           </div>

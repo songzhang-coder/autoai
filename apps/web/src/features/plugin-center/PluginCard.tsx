@@ -74,7 +74,7 @@ export function PluginCard({ row, tab, busy, configurable, onAction, onOpen, chi
           ) : null}
         </div>
         {version ? <p className="pc-card-meta">v{version}</p> : null}
-        <p className="pc-card-desc">{row.description || 'autoai 插件'}</p>
+        <p className="pc-card-desc">{row.description || 'autobot 插件'}</p>
         {tab === 'installed' && row.unavailable ? (
           <p className="pc-card-error" title={row.unavailable}>{row.unavailable}</p>
         ) : null}
