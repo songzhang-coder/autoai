@@ -76,3 +76,56 @@ func TestSPAFallbackHTMLNavigationButNotMissingAssetsOrAPI(t *testing.T) {
 		t.Fatalf("traversal path returned 200: %s", string(body))
 	}
 }
+
+func TestStaticRouteHelpers(t *testing.T) {
+	for _, p := range []string{"/", "/login", "/work", "/plugin", "/admin", "/settings/models", "/work/abc", "/plugin/x", "/admin/y"} {
+		if !isSpaRoute(p) {
+			t.Fatalf("isSpaRoute(%q) = false, want true", p)
+		}
+	}
+	for _, p := range []string{"", "/api", "/assets/app.js", "/settings", "/workbench"} {
+		if isSpaRoute(p) {
+			t.Fatalf("isSpaRoute(%q) = true, want false", p)
+		}
+	}
+	for _, p := range []string{"/ws", "/ws/device", "/api", "/api/llm/status"} {
+		if !skipStaticForPath(p) {
+			t.Fatalf("skipStaticForPath(%q) = false, want true", p)
+		}
+	}
+	for _, p := range []string{"/", "/settings/models", "/assets/app.js", "/wsx"} {
+		if skipStaticForPath(p) {
+			t.Fatalf("skipStaticForPath(%q) = true, want false", p)
+		}
+	}
+	cases := []struct {
+		in   string
+		want string
+		ok   bool
+	}{
+		{"/index.html", "index.html", true},
+		{"/assets/app.js", "assets/app.js", true},
+		{"/", "", false},
+		{"/../etc/passwd", "", false},
+		{"/a/../b", "b", true},
+		{"/bad\x00name", "", false},
+	}
+	for _, c := range cases {
+		got, ok := staticRelPath(c.in)
+		if got != c.want || ok != c.ok {
+			t.Fatalf("staticRelPath(%q) = (%q,%v), want (%q,%v)", c.in, got, ok, c.want, c.ok)
+		}
+	}
+	req := httptest.NewRequest(http.MethodGet, "/settings/models", nil)
+	if !isSPACandidate(req) {
+		t.Fatal("explicit SPA route should be candidate")
+	}
+	req = httptest.NewRequest(http.MethodGet, "/assets/missing.js", nil)
+	req.Header.Set("Accept", "text/html")
+	if isSPACandidate(req) {
+		t.Fatal("asset path must not be SPA candidate")
+	}
+	if isSPACandidate(nil) {
+		t.Fatal("nil request must not be SPA candidate")
+	}
+}
