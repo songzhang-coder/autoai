@@ -82,6 +82,19 @@ DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-
 
 The related files are in `images/kylin-desktop/`. If you do not build any cloud desktop image, use "添加本机" (Add local machine) to connect a machine that runs autoai-runtime; local and SSH runtimes work without it.
 
+## Docker quick start
+
+Requires Docker and Docker Compose v2. The repository ships a multi-stage `Dockerfile` (web workbench + Go gateway) and `docker-compose.yml` (gateway + PostgreSQL):
+
+```bash
+docker compose up --build
+# open http://127.0.0.1:8765/ (override host port with AUTOBOT_PORT)
+# local demo login: http://127.0.0.1:8765/api/auth/local/login
+docker compose down        # add -v to remove the data volume
+```
+
+For local demos the compose file enables `WS_LOCAL_LOGIN=1` and auto-provisions the `local-dev` session; **do not use this for production** — disable `WS_LOCAL_LOGIN` and configure Google/OIDC login instead. Configure the default model from the Models settings after login, or pass `LLM_*` env vars. The container does not bundle the `autoai-runtime` execution agent; register a runtime from a host/target machine ("Add local machine") and point it at this gateway.
+
 ## Health check
 
 The real health endpoint is `GET /healthz`, which returns `{"ok":true,"data":{"modules":[...]}}` (for example `auth`, `bots`, `session`, `runtimepkg`). `/api/version` and `/api/health` are not routes on this server and return 404. When no runtime artifact has been published yet, `GET /api/runtime/version` returns `ok:true` with an empty `version` string; treat `ok` as authoritative.

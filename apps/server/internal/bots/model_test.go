@@ -162,3 +162,20 @@ func TestWriteBotModelProviders(t *testing.T) {
 		t.Fatalf("rr=%v", rrPatch)
 	}
 }
+
+func TestModelPatchFromDBProvider(t *testing.T) {
+	p := store.LLMProvider{
+		ID: "prov-1", Name: "OpenAI", Protocol: "openai",
+		BaseURL: "https://api.example/v1/", Model: "gpt-x", APIKey: "sk-db", AuthToken: "tok-db",
+	}
+	got := modelPatchFromDBProvider(p)
+	if got[kernel.KeyModelProviderID] != "prov-1" ||
+		got[kernel.KeyModelProtocol] != "openai" ||
+		got[kernel.KeyModelBaseURL] != "https://api.example/v1" ||
+		got[kernel.KeyModel] != "gpt-x" ||
+		got[kernel.KeyModelAPIKey] != "sk-db" ||
+		got[kernel.KeyModelAuthToken] != "tok-db" ||
+		got[kernel.KeyContextWindow] != strconv.Itoa(kernel.DefaultModelContextWindow) {
+		t.Fatalf("patch=%v", got)
+	}
+}

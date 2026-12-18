@@ -1002,7 +1002,7 @@ export function HostBotSettingsModal({
                     主 bot 模型
                   </div>
                   <div className="host-bot-setting-desc">
-                    可选的模型服务商来自 llm 插件（LLM Switch）；不选择时使用网关默认模型（环境变量 LLM_*）。Realtime 协议同时用于通话与快速模式
+                    可选的模型服务商来自「模型设置」（或 llm 插件）；不选择时使用网关默认模型（数据库默认或环境变量 LLM_*）。Realtime 协议同时用于通话与快速模式
                   </div>
                   <div className="host-bot-setting-control">
                     <Combobox

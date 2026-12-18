@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.1.2）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.0）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -24,11 +24,11 @@
 
 ## 下一阶段（1–2 周）：不碰终端也能用
 
-- **首次登录引导（Onboarding）**：选择模型服务商、填写 API Key、测试连通性、创建第一个会话。
-- **模型配置 UI + 管理接口**：后端 `/api/llm/providers`（CRUD、默认切换、连通性测试）与 `/api/llm/status` 已落地；Web「助手设置 → 模型」页已接入，支持状态卡、服务商增删改、默认切换与连通性测试。数据库默认模型优先于 `LLM_*` 且热生效（无需重启网关），密钥只在服务端保存且不出现在响应/日志。
-- **本地登录零配置**：一行命令生成管理员会话，或提供明确的 `WS_LOCAL_LOGIN` 本地开发开关与安全提示，不再需要手工 `psql`。
-- **v0.2.0 发布**：同版本发布 web / runtime / server 制品，并完成部署验收。
-- **Docker Compose 快速体验**：单命令拉起 web + server + PostgreSQL。
+- ✅ **首次登录引导（Onboarding）**：无助手空工作台提供可关闭的三步引导卡片（配置模型 → 添加工作环境/新建助手 → 发第一条消息），并支持独立「模型设置」入口（侧栏/空状态直达，无需已有助手）。
+- ✅ **模型配置 UI + 管理接口**：后端 `/api/llm/providers`（CRUD、默认切换、连通性测试）与 `/api/llm/status` 已落地；Web 独立模型设置与「助手设置 → 模型」页已接入，支持状态卡、服务商增删改、默认切换与连通性测试。数据库默认模型优先于 `LLM_*` 且热生效（无需重启网关），密钥只在服务端保存且不出现在响应/日志。
+- ✅ **本地登录零配置**：`WS_LOCAL_LOGIN=1` 时网关启动自动创建/刷新 `local-dev` 会话并打印仅限本机开发的警示，不再需要手工 `psql`。
+- ✅ **v0.2.0 发布**：web / runtime / server 同版本制品与部署验收。
+- ✅ **Docker Compose 快速体验**：`Dockerfile` + `docker-compose.yml` 单命令拉起网关 + PostgreSQL（本地体验登录；生产警示见 README）。
 
 ## 长期（持续）
 
@@ -43,7 +43,7 @@
 
 **Near term (done in v0.1.2):** public roadmap, `scripts/quickstart.sh` one-command setup (dependency checks, local dev PostgreSQL, builds, local login and model setup hints; `--dry-run` / `--no-runtime`), and consistent autobot branding.
 
-**Next (1–2 weeks):** onboarding and model-provider settings in the UI (no `.env` editing or gateway restart), zero-config local login, a synchronized v0.2.0 release, and a Docker Compose quick start.
+**Delivered in v0.2.0:** dismissible three-step onboarding and standalone model settings, model-provider API + UI with hot default switching, zero-config local login with `WS_LOCAL_LOGIN=1`, synchronized v0.2.0 artifacts, and a Docker Compose quick start.
 
 **Long term:** documentation and demo improvements, release automation, stability and test coverage, code cleanup, runtime installation UX, plugin/template ecosystem, and mobile distribution notes.
 

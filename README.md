@@ -71,6 +71,21 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 ---
 
+## Docker 一键体验
+
+需要 Docker 与 Docker Compose v2。仓库自带多阶段 `Dockerfile`（构建 Web 工作台 + Go 网关）与 `docker-compose.yml`（网关 + PostgreSQL）：
+
+```bash
+docker compose up --build
+# 打开 http://127.0.0.1:8765/（默认端口可用 AUTOBOT_PORT 修改）
+# 本地体验登录：http://127.0.0.1:8765/api/auth/local/login
+docker compose down        # 加 -v 同时删除数据卷
+```
+
+`docker compose` 会为本地体验启用 `WS_LOCAL_LOGIN=1` 并自动创建 `local-dev` 登录态；**仅限本机体验，生产部署请关闭 `WS_LOCAL_LOGIN` 并配置 Google/OIDC 登录**。默认模型可在登录后打开「模型设置」配置，或通过 `.env`/compose 的 `LLM_*` 环境变量提供。容器内未内置 `autoai-runtime` 执行端；需要工作环境时，可在宿主机/目标机按 README 的「添加本机」方式运行 runtime 并指向该网关。
+
+---
+
 ## 截图
 
 以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，无助手与可用工作环境时的空状态；未展示 AI 对话）：

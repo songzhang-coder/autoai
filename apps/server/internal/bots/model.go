@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"autoai/agent/internal/common/store"
 	"autoai/agent/internal/kernel"
 )
 
@@ -85,7 +86,35 @@ func (m *Module) userLLMProviders(ctx context.Context, user, botID string) (any,
 	return env[userKeyLLMProviders], nil
 }
 
+// modelPatchFromDBProvider 把设置页保存的 llm_providers 记录解析成会话级 LLM_*。
+func modelPatchFromDBProvider(p store.LLMProvider) map[string]string {
+	return map[string]string{
+		kernel.KeyModelProviderID: p.ID,
+		kernel.KeyModelProtocol:   strings.ToLower(strings.TrimSpace(p.Protocol)),
+		kernel.KeyModelBaseURL:    strings.TrimRight(strings.TrimSpace(p.BaseURL), "/"),
+		kernel.KeyModel:           strings.TrimSpace(p.Model),
+		kernel.KeyModelAPIKey:     strings.TrimSpace(p.APIKey),
+		kernel.KeyModelAuthToken:  strings.TrimSpace(p.AuthToken),
+		kernel.KeyContextWindow:   strconv.Itoa(kernel.DefaultModelContextWindow),
+	}
+}
+
 func (m *Module) writeModelProvider(ctx context.Context, user, botID, sessionID, providerID string) error {
+	pid := strings.TrimSpace(providerID)
+	if pid == "" {
+		patch, err := resolveModelProviderPatch(nil, "")
+		if err != nil {
+			return err
+		}
+		return m.writeSessionEnv(ctx, user, sessionID, patch)
+	}
+	if m.ctx != nil && m.ctx.Store != nil {
+		if rec, ok, err := m.ctx.Store.GetLLMProvider(ctx, pid); err != nil {
+			return err
+		} else if ok {
+			return m.writeSessionEnv(ctx, user, sessionID, modelPatchFromDBProvider(rec))
+		}
+	}
 	providers, err := m.userLLMProviders(ctx, user, botID)
 	if err != nil {
 		return err
@@ -104,12 +133,40 @@ func (m *Module) writeSubtaskModelProviders(ctx context.Context, user, botID, se
 		if err != nil {
 			return err
 		}
-		ids = filterKnownProviderIDs(providers, ids)
+		ids = m.filterKnownModelProviderIDs(ctx, providers, ids)
 	}
 	return m.writeSessionEnv(ctx, user, sessionID, map[string]string{
 		kernel.KeySubtaskModelProviderID: kernel.FormatSubtaskModelProviderIDs(ids),
 		kernel.KeySubtaskModelProviderRR: "0",
 	})
+}
+
+// filterKnownModelProviderIDs 同时识别设置页的数据库 provider 与插件商店 llm 服务商。
+func (m *Module) filterKnownModelProviderIDs(ctx context.Context, providers any, ids []string) []string {
+	out := make([]string, 0, len(ids))
+	seen := map[string]bool{}
+	for _, raw := range ids {
+		pid := strings.TrimSpace(raw)
+		if pid == "" || seen[pid] {
+			continue
+		}
+		known := false
+		if m.ctx != nil && m.ctx.Store != nil {
+			if _, ok, err := m.ctx.Store.GetLLMProvider(ctx, pid); err == nil && ok {
+				known = true
+			}
+		}
+		if !known {
+			if _, err := findLLMProvider(providers, pid); err == nil {
+				known = true
+			}
+		}
+		if known {
+			seen[pid] = true
+			out = append(out, pid)
+		}
+	}
+	return out
 }
 
 // filterKnownProviderIDs 去掉目录里已不存在的服务商 id，保持原有顺序与去重。

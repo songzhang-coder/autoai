@@ -15,6 +15,8 @@ import { chatSessions } from '@/features/chat/session/chatSessions'
 import { useChatSession } from '@/features/chat/session/hooks'
 import { setCurrentSessionId } from '@/features/workbench/WorkbenchRuntime'
 import { applyHostEnvelope } from './hostEnvelope'
+import { ModelSettingsDialog } from '@/features/llm-config/ModelSettingsDialog'
+import { OnboardingCard } from '@/features/llm-config/OnboardingCard'
 import { setOpenPluginViewHandler } from './openPluginView'
 import { hydrateAuthUser } from '@/shared/auth'
 import { redirectToLogin } from '@/shared/loginRedirect'
@@ -254,16 +256,29 @@ function HostHome({
   onOpen,
   onCreate,
   onOpenSettings,
+  onOpenModelSettings,
+  onboardingDismissed,
+  onDismissOnboarding,
 }: {
   title: string
   bots?: BotListItem[]
   onOpen?: (sessionId: string) => void
   onCreate?: () => void
   onOpenSettings?: (botId: string) => void
+  onOpenModelSettings?: () => void
+  onboardingDismissed?: boolean
+  onDismissOnboarding?: () => void
 }) {
   return (
     <div className="host-home">
       <h1 className="host-home-title">{title}</h1>
+      {bots.length === 0 && onOpenModelSettings && !onboardingDismissed ? (
+        <OnboardingCard
+          onOpenModelSettings={onOpenModelSettings}
+          onCreateAssistant={() => onCreate?.()}
+          onDismiss={() => onDismissOnboarding?.()}
+        />
+      ) : null}
       <ul className="host-home-list">
         {bots.map((item) => {
           const sid = botSessionIdOf(item)
@@ -303,6 +318,22 @@ function HostHome({
             </button>
           </li>
         ) : null}
+        {onOpenModelSettings ? (
+          <li>
+            <button
+              type="button"
+              className="host-home-row is-model-settings"
+              onClick={onOpenModelSettings}
+              aria-label="打开模型设置"
+            >
+              <span className="host-bot-rail-add-face" aria-hidden>
+                <Codicon name="settings-gear" size={18} />
+              </span>
+              <span className="host-home-row-title">模型设置</span>
+              <span className="host-home-row-duty">配置默认模型与连通性测试</span>
+            </button>
+          </li>
+        ) : null}
       </ul>
     </div>
   )
@@ -328,6 +359,22 @@ export function AutoAIHostApp() {
   const mainSidRef = useRef('')
   const botEditRef = useRef<HostBotEditHandle | null>(null)
   const [botsLoading, setBotsLoading] = useState(true)
+  const [modelSettingsOpen, setModelSettingsOpen] = useState(false)
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem('autobot.onboarding.dismissed') === '1'
+    } catch {
+      return false
+    }
+  })
+  const dismissOnboarding = useCallback(() => {
+    setOnboardingDismissed(true)
+    try {
+      window.localStorage.setItem('autobot.onboarding.dismissed', '1')
+    } catch {
+      /* 本地存储不可用时只关闭本次引导 */
+    }
+  }, [])
   const [assistantSessionIds, setAssistantSessionIds] = useState<string[]>([])
   const [bots, setBots] = useState<BotListItem[]>([])
   const [migratingBotId, setMigratingBotId] = useState('')
@@ -1386,12 +1433,16 @@ export function AutoAIHostApp() {
   const openBotDesktop = (botId: string) => {
     botEditRef.current?.openBot(botId, 'desktop')
   }
+  const openModelSettings = () => setModelSettingsOpen(true)
   const pickWorkspacePage = (
     <HostHome
       title="先给助手选工作环境"
       bots={bots}
       onOpenSettings={openBotDesktop}
       onCreate={() => botEditRef.current?.openCreate()}
+      onOpenModelSettings={openModelSettings}
+      onboardingDismissed={onboardingDismissed}
+      onDismissOnboarding={dismissOnboarding}
     />
   )
   const pickBotPage = !hasUsableWorkspace ? (
@@ -1402,6 +1453,9 @@ export function AutoAIHostApp() {
       bots={bots}
       onOpen={handleActivateBot}
       onCreate={() => botEditRef.current?.openCreate()}
+      onOpenModelSettings={openModelSettings}
+      onboardingDismissed={onboardingDismissed}
+      onDismissOnboarding={dismissOnboarding}
     />
   )
 
@@ -1451,6 +1505,15 @@ export function AutoAIHostApp() {
         </div>
         <div className="host-sidebar-foot">
           <div className="host-sidebar-foot-actions">
+            <IconButton
+              className="host-sidebar-foot-btn"
+              label="模型设置"
+              title="模型设置"
+              tooltipPlacement="right"
+              onClick={openModelSettings}
+            >
+              <Codicon name="settings-gear" size={DS_ICON_MD} />
+            </IconButton>
             <IconButton
               className="host-sidebar-foot-btn"
               label="帮助"
@@ -2005,6 +2068,7 @@ export function AutoAIHostApp() {
           onAllow={(updatedInput) => finishHostPermission('allow', updatedInput)}
         />
       ) : null}
+      <ModelSettingsDialog open={modelSettingsOpen} onClose={() => setModelSettingsOpen(false)} />
     </div>
   )
 }

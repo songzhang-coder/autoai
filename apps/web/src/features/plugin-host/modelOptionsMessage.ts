@@ -10,12 +10,12 @@
  */
 export function modelOptionsEmptyText(error: string): string {
   const message = String(error || '').trim()
-  if (!message) return 'llm 插件还没有配置模型服务商，请在该助手设置的「插件设置」里为 llm 插件添加；不选择时使用网关默认模型（环境变量 LLM_*）'
+  if (!message) return '还没有配置模型服务商，请打开「模型设置」添加；不选择时使用网关默认模型（数据库默认或环境变量 LLM_*）'
   if (/^插件未安装:\s*llm$/.test(message)) {
-    return '未安装 llm 插件（LLM Switch），没有可选的模型服务商；不选择时使用网关默认模型（环境变量 LLM_*）'
+    return '未安装 llm 插件（LLM Switch），也没有设置页服务商；不选择时使用网关默认模型（数据库默认或环境变量 LLM_*）'
   }
   if (message === '无会话的动作调用须指定终端') {
-    return '暂时无法列出模型服务商；不选择时使用网关默认模型（环境变量 LLM_*）'
+    return '暂时无法列出模型服务商；不选择时使用网关默认模型（数据库默认或环境变量 LLM_*）'
   }
   return message
 }

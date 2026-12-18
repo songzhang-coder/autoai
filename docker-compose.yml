@@ -1,0 +1,52 @@
+# autobot Docker 一键体验（网关 + PostgreSQL）。
+# 仅用于本机体验：WS_LOCAL_LOGIN=1 方便无 Google/SSO 时直接登录；对外部署请关闭它并配置 Google/OIDC。
+# 用法：docker compose up --build   （默认访问 http://127.0.0.1:8765/）
+# 停止：docker compose down        （加 -v 删除数据卷）
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: autoai
+      POSTGRES_PASSWORD: autoai-dev
+      POSTGRES_DB: autoai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autoai -d autoai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  autobot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${AUTOBOT_PORT:-8765}:8765"
+    environment:
+      DATABASE_URL: postgres://autoai:autoai-dev@db:5432/autoai?sslmode=disable
+      WS_STATIC_DIR: /app/dist/web
+      WS_AGENTS_ROOT: /app/.ws-agents
+      WS_PORT: "8765"
+      WS_LISTEN: "0.0.0.0"
+      # 仅本机体验；生产部署请删除/设为 0，并配置 GOOGLE_CLIENT_* 或 SSO_OIDC_*。
+      WS_LOCAL_LOGIN: "1"
+      AUTH_PUBLIC_URL: http://localhost:${AUTOBOT_PORT:-8765}
+      LOG_LEVEL: info
+      # 默认模型可按需注入（也可登录后在「模型设置」中配置，热生效）：
+      # LLM_PROVIDER: openai
+      # LLM_MODEL: gpt-4o-mini
+      # LLM_BASE_URL: https://api.openai.com/v1
+      # LLM_API_KEY: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8765/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  pgdata:
