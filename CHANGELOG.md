@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-19
+
+Maintenance release: sixth behavior-preserving structure refactor, real-LLM isolated end-to-end verification, and a bilingual FAQ.
+
+### Added
+
+- `docs/faq.md`: bilingual FAQ covering local-login safety, model configuration and secret encryption, adding a machine (`--no-restart` and ticket hygiene), Docker limitations, runtime artifact sources, and common error troubleshooting; linked from README and README.en.
+
+### Changed
+
+- Structure (behavior-preserving): `internal/bots/module.go` 923 → 762 lines; JSON serialization/validation helpers moved to `module_json.go`, with 6 new unit tests (`module_json_test.go`).
+- Structure (web): `features/plugin-host/AutoAIHostApp.tsx` extracts `widgets/HostSidebarRail.tsx`, `hostAuthGate.tsx`, `hostDismissFlags.ts`, and `useDismissibleFlag.ts`, with new unit tests.
+
+### Verified
+
+- Web unit tests all pass (0 fail); `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures).
+- Isolated end-to-end run with a real model reply (temporary PostgreSQL on 56432 + gateway on 18766 + runtime started directly with `AUTOAI_CONFIG`): login → device ticket → runtime online (`rt-ab4be26213411de7`) → assistant created → `/ws` listen + prompt → real assistant reply (`channel.reply` "收到回复") and `turn.terminal`; request-to-terminal ~1.26s, 0 `session.error`, events persisted to `agent.session_events` (54 rows). No live port (18080 / 15432) or host process was touched; all temporary processes, data and directories were removed afterwards.
+
+
 ## [0.2.9] - 2026-12-19
 
 Maintenance release: fifth behavior-preserving structure refactor, plus an isolated end-to-end verification of the core flow (device ticket → runtime registration → assistant → first message).
