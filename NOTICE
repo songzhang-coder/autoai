@@ -11,6 +11,21 @@ packages declared in:
 - `apps/web/package.json` and the Bun workspace root `package.json` (Web workbench)
 
 How to regenerate license inventories: see `docs/licenses/README.md`.
+The summarized third-party license inventory is in
+`docs/licenses/third-party-inventory.md`.
+
+Attribution notices for bundled CC-BY-4.0 assets:
+
+- VS Code Codicons (icon font and icon artwork) — Copyright (c) Microsoft
+  Corporation, licensed under Creative Commons Attribution 4.0 International
+  (CC-BY-4.0). The Codicons code is licensed under MIT (see LICENSE-CODE in
+  the `@vscode/codicons` package).
+- caniuse-lite browser support data (build-time dependency) — Copyright (c)
+  Alexis Deveria and contributors, licensed under CC-BY-4.0.
+
+The license summaries in this repository are engineering inventories and are
+not legal advice; confirm codec patent and redistribution questions with
+legal counsel before publishing binary artifacts.
 
 This repository does not redistribute Cursor CLI or other proprietary agent
 binaries; install those separately under their own terms if you use the cursor
