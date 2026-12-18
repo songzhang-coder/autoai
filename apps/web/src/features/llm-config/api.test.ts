@@ -8,6 +8,8 @@ import {
   updateLLMProvider,
 } from './api'
 import {
+  PROVIDER_PRESETS,
+  applyProviderPreset,
   encryptionStatusView,
   emptyProviderForm,
   isModelSettingsPath,
@@ -144,5 +146,46 @@ describe('model settings helpers', () => {
     const text = [enabled.label, enabledNoVersion.label, plaintext.label, unknown.label].join(' ')
     expect(text).not.toContain('sk-')
     expect(text).not.toContain('enc:v1:')
+  })
+
+  it('applies provider presets without touching name or secrets', () => {
+    const base = {
+      ...emptyProviderForm(),
+      name: 'My Provider',
+      apiKey: 'sk-user-typed',
+      authToken: 'tok-user-typed',
+      clearApiKey: true,
+    }
+    const pick = (id: string) => applyProviderPreset(base, PROVIDER_PRESETS.find((p) => p.id === id)!)
+
+    const deepseek = pick('deepseek')
+    expect(deepseek.protocol).toBe('openai')
+    expect(deepseek.baseUrl).toBe('https://api.deepseek.com/v1')
+    expect(deepseek.model).toBe('deepseek-chat')
+    // Presets only fill protocol/baseUrl/model; name, keys and clear flags stay untouched.
+    expect(deepseek.name).toBe('My Provider')
+    expect(deepseek.apiKey).toBe('sk-user-typed')
+    expect(deepseek.authToken).toBe('tok-user-typed')
+    expect(deepseek.clearApiKey).toBe(true)
+
+    const anthropic = pick('anthropic')
+    expect(anthropic.protocol).toBe('anthropic')
+    expect(anthropic.baseUrl).toBe('https://api.anthropic.com')
+    expect(anthropic.model).toContain('claude')
+
+    const openai = pick('openai')
+    expect(openai.protocol).toBe('openai')
+    expect(openai.baseUrl).toBe('https://api.openai.com/v1')
+
+    const custom = pick('custom')
+    expect(custom.protocol).toBe('openai')
+    expect(custom.baseUrl).toBe('')
+    expect(custom.model).toBe('')
+    expect(custom.name).toBe('My Provider')
+
+    expect(PROVIDER_PRESETS.map((p) => p.label)).toEqual(['OpenAI 兼容', 'DeepSeek', 'Anthropic', '自定义'])
+    expect(JSON.stringify(PROVIDER_PRESETS)).not.toContain('sk-')
+    expect(JSON.stringify(PROVIDER_PRESETS)).not.toContain('apiKey')
+    expect(JSON.stringify(PROVIDER_PRESETS)).not.toContain('authToken')
   })
 })

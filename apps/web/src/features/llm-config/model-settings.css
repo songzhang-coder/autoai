@@ -104,6 +104,33 @@
   font-size: 14px;
 }
 
+.llm-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.llm-presets-label {
+  color: var(--pc-muted);
+}
+
+.llm-preset-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--pc-border);
+  border-radius: 999px;
+  background: var(--pc-bg);
+  color: var(--pc-text-soft);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.llm-preset-btn:hover {
+  background: var(--pc-hover);
+  border-color: #c9c9c9;
+}
+
 .llm-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -3,6 +3,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LOCAL_INSTALL_SAFETY_NOTE, OnboardingCard } from './OnboardingCard'
 import { EncryptionStatusNote } from './EncryptionStatusNote'
+import { ProviderPresets } from './ProviderPresets'
+import { LOCAL_LOGIN_NOTICE_TEXT, LocalLoginNotice } from '../plugin-host/LocalLoginNotice'
 
 describe('first-run onboarding entry', () => {
   it('renders the three steps and direct actions', () => {
@@ -43,5 +45,27 @@ describe('first-run onboarding entry', () => {
       createElement(EncryptionStatusNote, { encryption: { label: '', tone: 'muted' } }),
     )
     expect(hidden).toBe('')
+  })
+
+  it('renders provider presets in the add-provider form', () => {
+    const html = renderToStaticMarkup(createElement(ProviderPresets, { onPick: () => undefined }))
+    expect(html).toContain('常见服务商预设')
+    expect(html).toContain('OpenAI 兼容')
+    expect(html).toContain('DeepSeek')
+    expect(html).toContain('Anthropic')
+    expect(html).toContain('自定义')
+    expect(html).not.toContain('sk-')
+  })
+
+  it('renders the local login security notice as a dismissible warning banner', () => {
+    const on = renderToStaticMarkup(createElement(LocalLoginNotice, { enabled: true, onDismiss: () => undefined }))
+    expect(on).toContain('本机免登模式已开启（WS_LOCAL_LOGIN=1），仅限本机体验，请勿暴露公网或用于生产')
+    expect(on).toContain('local-login-notice')
+    expect(on).toContain('role="status"')
+    expect(on).toContain('关闭本机免登提示')
+    expect(LOCAL_LOGIN_NOTICE_TEXT).toContain('WS_LOCAL_LOGIN=1')
+
+    const off = renderToStaticMarkup(createElement(LocalLoginNotice, { enabled: false }))
+    expect(off).toBe('')
   })
 })

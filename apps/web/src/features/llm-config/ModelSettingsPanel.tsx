@@ -14,6 +14,7 @@ import {
 } from './api'
 import {
   LLM_PROTOCOLS,
+  applyProviderPreset,
   emptyProviderForm,
   encryptionStatusView,
   providerKeyLabel,
@@ -23,6 +24,7 @@ import {
   type ProviderForm,
 } from './modelSettings'
 import { EncryptionStatusNote } from './EncryptionStatusNote'
+import { ProviderPresets } from './ProviderPresets'
 import './model-settings.css'
 
 function humanError(err: unknown): string {
@@ -236,6 +238,13 @@ function ModelSettingsBody() {
               取消
             </button>
           </div>
+          {!editingId ? (
+            <ProviderPresets
+              onPick={(preset) =>
+                setForm((prev) => (prev ? applyProviderPreset(prev, preset) : prev))
+              }
+            />
+          ) : null}
           <div className="llm-form-grid">
             <label className="llm-field">
               <span>名称</span>

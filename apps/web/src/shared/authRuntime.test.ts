@@ -4,7 +4,9 @@ import {
   getCurrentAuthUser,
   getCurrentAuthUserId,
   getCurrentAuthUserOrNull,
+  getLocalLoginEnabled,
   setCurrentAuthUser,
+  setLocalLoginEnabled,
   subscribeCurrentAuthUser,
 } from './authRuntime'
 
@@ -23,6 +25,30 @@ describe('authRuntime', () => {
     clearCurrentAuthUser()
     expect(getCurrentAuthUserOrNull()).toBeNull()
     expect(ticks).toBe(2)
+    stop()
+  })
+
+  it('tracks the local-login runtime flag and resets it on sign-out', () => {
+    clearCurrentAuthUser()
+    expect(getLocalLoginEnabled()).toBe(false)
+    let ticks = 0
+    const stop = subscribeCurrentAuthUser(() => {
+      ticks += 1
+    })
+    setLocalLoginEnabled(true)
+    expect(getLocalLoginEnabled()).toBe(true)
+    expect(ticks).toBe(1)
+    // No-op when unchanged.
+    setLocalLoginEnabled(true)
+    expect(ticks).toBe(1)
+    setLocalLoginEnabled(false)
+    expect(getLocalLoginEnabled()).toBe(false)
+    expect(ticks).toBe(2)
+
+    setCurrentAuthUser({ id: 'local', name: 'local' })
+    setLocalLoginEnabled(true)
+    clearCurrentAuthUser()
+    expect(getLocalLoginEnabled()).toBe(false)
     stop()
   })
 })

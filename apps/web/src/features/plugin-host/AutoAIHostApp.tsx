@@ -17,6 +17,7 @@ import { setCurrentSessionId } from '@/features/workbench/WorkbenchRuntime'
 import { applyHostEnvelope } from './hostEnvelope'
 import { ModelSettingsDialog } from '@/features/llm-config/ModelSettingsDialog'
 import { OnboardingCard } from '@/features/llm-config/OnboardingCard'
+import { LOCAL_LOGIN_NOTICE_DISMISS_KEY, LocalLoginNotice } from './LocalLoginNotice'
 import { isModelSettingsPath } from '@/features/llm-config/modelSettings'
 import { setOpenPluginViewHandler } from './openPluginView'
 import { hydrateAuthUser } from '@/shared/auth'
@@ -24,6 +25,7 @@ import { redirectToLogin } from '@/shared/loginRedirect'
 import {
   clearCurrentAuthUser,
   getCurrentAuthUserOrNull,
+  getLocalLoginEnabled,
   setCurrentAuthUser,
   subscribeCurrentAuthUser,
 } from '@/shared/authRuntime'
@@ -380,6 +382,21 @@ export function AutoAIHostApp() {
       /* 本地存储不可用时只关闭本次引导 */
     }
   }, [])
+  const [localLoginNoticeDismissed, setLocalLoginNoticeDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem(LOCAL_LOGIN_NOTICE_DISMISS_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const dismissLocalLoginNotice = useCallback(() => {
+    setLocalLoginNoticeDismissed(true)
+    try {
+      window.localStorage.setItem(LOCAL_LOGIN_NOTICE_DISMISS_KEY, '1')
+    } catch {
+      /* 本地存储不可用时只关闭本次提示 */
+    }
+  }, [])
   const [assistantSessionIds, setAssistantSessionIds] = useState<string[]>([])
   const [bots, setBots] = useState<BotListItem[]>([])
   const [migratingBotId, setMigratingBotId] = useState('')
@@ -411,6 +428,10 @@ export function AutoAIHostApp() {
   const authUser = useSyncExternalStore(
     subscribeCurrentAuthUser,
     getCurrentAuthUserOrNull,
+  )
+  const localLoginEnabled = useSyncExternalStore(
+    subscribeCurrentAuthUser,
+    getLocalLoginEnabled,
   )
   const loggedIn = !!authUser
 
@@ -1542,6 +1563,10 @@ export function AutoAIHostApp() {
       </aside>
       </div>
       <main className="autoai-host-main">
+        <LocalLoginNotice
+          enabled={localLoginEnabled && !localLoginNoticeDismissed}
+          onDismiss={dismissLocalLoginNotice}
+        />
         {!showWorkspace ? (
           <>
             {nativeHost ? (

@@ -13,6 +13,35 @@ export type ProviderForm = {
   clearAuthToken: boolean
 }
 
+export type ProviderPreset = {
+  id: string
+  label: string
+  protocol: string
+  baseUrl: string
+  model: string
+}
+
+/**
+ * 「添加服务商」的常见服务商快捷预设：只包含协议 / Base URL / 建议模型名。
+ * 不包含任何 API Key、Auth Token，也不会自动保存。
+ */
+export const PROVIDER_PRESETS: ProviderPreset[] = [
+  { id: 'openai', label: 'OpenAI 兼容', protocol: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { id: 'deepseek', label: 'DeepSeek', protocol: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  { id: 'anthropic', label: 'Anthropic', protocol: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-3-5-sonnet-latest' },
+  { id: 'custom', label: '自定义', protocol: 'openai', baseUrl: '', model: '' },
+]
+
+/** 应用预设：只填充 protocol / baseUrl / model；名称与密钥保持不变，用户仍可继续修改。 */
+export function applyProviderPreset(form: ProviderForm, preset: ProviderPreset): ProviderForm {
+  return {
+    ...form,
+    protocol: preset.protocol,
+    baseUrl: preset.baseUrl,
+    model: preset.model,
+  }
+}
+
 export function emptyProviderForm(): ProviderForm {
   return {
     name: '',

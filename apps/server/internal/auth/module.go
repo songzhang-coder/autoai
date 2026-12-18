@@ -40,6 +40,12 @@ func (m *Module) SetOnUserReady(fn UserReadyFunc) {
 	m.onUserReady = fn
 }
 
+// LocalLoginEnabled 返回本机免登模式（WS_LOCAL_LOGIN=1）当前是否启用。
+// 只读取运行态布尔，不暴露其它配置；供 /api/auth/me、登录页与登录入口共用。
+func LocalLoginEnabled() bool {
+	return strings.TrimSpace(os.Getenv("WS_LOCAL_LOGIN")) == "1"
+}
+
 // NewModule 创建鉴权领域模块。
 func NewModule() *Module {
 	return &Module{BaseModule: app.BaseModule{ModuleName: "auth"}}
@@ -53,7 +59,7 @@ func (m *Module) Init(ctx *app.AppContext) error {
 		return nil
 	}
 	ConfigureWebSessionStore(ctx.Store)
-	if strings.TrimSpace(os.Getenv("WS_LOCAL_LOGIN")) != "1" {
+	if !LocalLoginEnabled() {
 		return nil
 	}
 	if ctx.Store == nil {
@@ -94,7 +100,7 @@ func (m *Module) RegisterRoutes(mux *http.ServeMux) error {
 
 // handleLocalLogin 本机自测入口：WS_LOCAL_LOGIN=1 时用已有 web_sessions token 种 Cookie。
 func (m *Module) handleLocalLogin(w http.ResponseWriter, r *http.Request) {
-	if strings.TrimSpace(os.Getenv("WS_LOCAL_LOGIN")) != "1" {
+	if !LocalLoginEnabled() {
 		http.NotFound(w, r)
 		return
 	}
@@ -134,7 +140,7 @@ func (m *Module) handleProviders(w http.ResponseWriter, r *http.Request) {
 		providers = append(providers, map[string]any{"id": ProviderGoogle, "label": "Google 账号"})
 	}
 	// 本机开发登录：WS_LOCAL_LOGIN=1 时登录页给出 /api/auth/local/login 入口。
-	if strings.TrimSpace(os.Getenv("WS_LOCAL_LOGIN")) == "1" {
+	if LocalLoginEnabled() {
 		providers = append(providers, map[string]any{"id": "local", "label": "本地登录"})
 	}
 	httpx.Success(w, map[string]any{"providers": providers})
@@ -156,7 +162,8 @@ func (m *Module) handleWebMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	profile, _ := GetUser(r.Context(), m.store(), userID)
-	httpx.Success(w, map[string]any{"user": UserAPIMap(userID, provider, profile)})
+	// localLogin 仅表示本机免登模式（WS_LOCAL_LOGIN=1）是否开启，用于前端展示安全提示；不返回其它配置。
+	httpx.Success(w, map[string]any{"user": UserAPIMap(userID, provider, profile), "localLogin": LocalLoginEnabled()})
 }
 
 func (m *Module) handleWebLogout(w http.ResponseWriter, r *http.Request) {

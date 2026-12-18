@@ -5,23 +5,31 @@
 
 import { apiUrl, parseApiResponse } from './api'
 import { readLoginRedirectParam, redirectToLogin } from './loginRedirect'
-import { clearCurrentAuthUser, setCurrentAuthUser } from './authRuntime'
+import { clearCurrentAuthUser, setCurrentAuthUser, setLocalLoginEnabled } from './authRuntime'
 import type { AuthUser } from './types'
+
+export type AuthMeInfo = { user: AuthUser | null; localLogin: boolean }
+
+/** 查询当前 Cookie 会话与是否开启本机免登模式（WS_LOCAL_LOGIN=1）；未登录返回 null。 */
+export async function fetchAuthMeInfo(): Promise<AuthMeInfo> {
+  const r = await fetch(apiUrl('/api/auth/me'))
+  if (r.status === 401) return { user: null, localLogin: false }
+  const data = await parseApiResponse<{ user?: AuthUser; localLogin?: boolean }>(r)
+  return { user: data && data.user ? data.user : null, localLogin: !!data?.localLogin }
+}
 
 /** 查询当前 Cookie 会话对应用户；未登录返回 null。 */
 export async function fetchAuthMe(): Promise<AuthUser | null> {
-  const r = await fetch(apiUrl('/api/auth/me'))
-  if (r.status === 401) return null
-  const data = await parseApiResponse<{ user?: AuthUser }>(r)
-  return data && data.user ? data.user : null
+  return (await fetchAuthMeInfo()).user
 }
 
-/** 用 /api/auth/me 写入或清空当前身份。 */
+/** 用 /api/auth/me 写入或清空当前身份，并同步本机免登模式开关。 */
 export async function hydrateAuthUser(): Promise<AuthUser | null> {
-  const user = await fetchAuthMe()
-  if (user) {
-    setCurrentAuthUser(user)
-    return user
+  const info = await fetchAuthMeInfo()
+  if (info.user) {
+    setLocalLoginEnabled(info.localLogin)
+    setCurrentAuthUser(info.user)
+    return info.user
   }
   clearCurrentAuthUser()
   return null

@@ -1,0 +1,31 @@
+.local-login-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #f1d9b5;
+  background: #fff7e6;
+  color: #8a4b08;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.local-login-notice-text {
+  flex: 1 1 auto;
+}
+
+.local-login-notice-close {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid #e3b97a;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #8a4b08;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.local-login-notice-close:hover {
+  background: #fff1d6;
+}

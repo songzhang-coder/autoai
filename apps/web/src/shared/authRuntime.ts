@@ -1,6 +1,8 @@
 import type { AuthUser } from './types'
 
 let currentUser: AuthUser | null = null
+/** 本机免登模式（WS_LOCAL_LOGIN=1）运行态；来自 /api/auth/me 的 localLogin 布尔。 */
+let localLoginEnabled = false
 const listeners = new Set<() => void>()
 
 function emit(): void {
@@ -16,7 +18,20 @@ export function setCurrentAuthUser(user: AuthUser): void {
 /** 清掉当前身份，随后由登录守卫进入登录页。 */
 export function clearCurrentAuthUser(): void {
   currentUser = null
+  localLoginEnabled = false
   emit()
+}
+
+/** 设置本机免登模式开关（仅布尔状态，不包含任何配置）。 */
+export function setLocalLoginEnabled(enabled: boolean): void {
+  if (localLoginEnabled === enabled) return
+  localLoginEnabled = enabled
+  emit()
+}
+
+/** 读取本机免登模式开关，供工作台顶部黄色提示条使用。 */
+export function getLocalLoginEnabled(): boolean {
+  return localLoginEnabled
 }
 
 /** 订阅身份变化，供 Host 与工作台共用同一份登录态。 */
