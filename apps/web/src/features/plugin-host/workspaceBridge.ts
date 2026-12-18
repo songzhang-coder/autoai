@@ -72,7 +72,7 @@ function mimeFromName(name: string): string {
   return map[ext] || ''
 }
 
-function decodeBase64(b64: string): Uint8Array {
+function decodeBase64(b64: string): Uint8Array<ArrayBuffer> {
   const bin = atob(b64)
   const out = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
@@ -116,7 +116,7 @@ export const workspaceOps = {
         method: 'POST',
         credentials: 'include',
         headers: base64 ? undefined : { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: base64 ? decodeBase64(String(p.content ?? '')) : String(p.content ?? ''),
+        body: base64 ? new Blob([decodeBase64(String(p.content ?? ''))]) : String(p.content ?? ''),
       }),
     )
     return { path }

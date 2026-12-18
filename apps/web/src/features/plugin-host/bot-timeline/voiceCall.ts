@@ -26,7 +26,7 @@ function pcm16FromFloat32(input: Float32Array): ArrayBuffer {
 }
 
 /** 线性重采样到目标采样率。 */
-function resampleLinear(input: Float32Array, fromHz: number, toHz: number): Float32Array {
+function resampleLinear(input: Float32Array<ArrayBuffer>, fromHz: number, toHz: number): Float32Array<ArrayBuffer> {
   if (!input.length || fromHz <= 0 || toHz <= 0 || fromHz === toHz) {
     return input
   }

@@ -15,9 +15,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
+      "@/*": ["./src/*"],
       "@auto-ai/plugin-sdk/*": ["../../packages/plugin-sdk/src/*"],
       "@auto-ai/plugin-contract": ["../../packages/plugin-contract/src/generated.ts"]
     }
