@@ -24,6 +24,20 @@ import {
 } from '@/features/plugin-center/BotPluginSections'
 import { createCloudTerminal, createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
 import { ModelSettingsPanel } from '@/features/llm-config/ModelSettingsPanel'
+import {
+  BASE_TOC,
+  buildSettingsCatalog,
+  noSettingsSearchHits,
+  sectionHasVisibleHit,
+  settingHasVisibleHit,
+  settingsDialogTitle,
+  settingsSearchPlaceholder,
+  settingsSubmitDisabled,
+  settingsTocFor,
+  toggleId,
+  visibleSettingIdsFor,
+  type SettingHit,
+} from './botSettingsModel'
 
 export const BOT_SETTINGS_TAB_TYPE_ID = 'builtin:bot-settings'
 
@@ -97,25 +111,6 @@ export type HostBotSettingsModalProps = {
 
 const AVATAR_SIZE = 128
 
-const BASE_TOC = [
-  { id: 'profile', title: '资料' },
-  { id: 'workspace', title: '工作环境' },
-  { id: 'channel', title: 'channel' },
-  { id: 'wake', title: 'wake' },
-  { id: 'model', title: '模型' },
-  { id: 'duty', title: '岗位职责' },
-] as const
-
-type BotSettingsSectionId = (typeof BASE_TOC)[number]['id']
-
-type SettingHit = {
-  id: string
-  section: BotSettingsSectionId
-  title: string
-  desc?: string
-  keywords?: string
-}
-
 async function readAvatarFile(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file)
   const canvas = document.createElement('canvas')
@@ -131,10 +126,6 @@ async function readAvatarFile(file: File): Promise<string> {
   const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
   if (dataUrl.length > 180_000) throw new Error('图片太大，请换一张')
   return dataUrl
-}
-
-function matchText(hay: string, q: string): boolean {
-  return hay.toLowerCase().includes(q)
 }
 
 export function HostBotAvatar({
@@ -213,24 +204,10 @@ export function HostBotSettingsModal({
   const subtaskSelected = new Set(subtaskModelProviderIds)
   const channelSelected = new Set(channelSlots)
   const wakeSelected = new Set(wakeSlots)
-  const toggleSubtaskModel = (id: string) => {
-    const next = subtaskSelected.has(id)
-      ? subtaskModelProviderIds.filter((row) => row !== id)
-      : [...subtaskModelProviderIds, id]
-    onSubtaskModelProviderIdsChange(next)
-  }
-  const toggleChannelSlot = (id: string) => {
-    const next = channelSelected.has(id)
-      ? channelSlots.filter((row) => row !== id)
-      : [...channelSlots, id]
-    onChannelSlotsChange(next)
-  }
-  const toggleWakeSlot = (id: string) => {
-    const next = wakeSelected.has(id)
-      ? wakeSlots.filter((row) => row !== id)
-      : [...wakeSlots, id]
-    onWakeSlotsChange(next)
-  }
+  const toggleSubtaskModel = (id: string) =>
+    onSubtaskModelProviderIdsChange(toggleId(subtaskModelProviderIds, id))
+  const toggleChannelSlot = (id: string) => onChannelSlotsChange(toggleId(channelSlots, id))
+  const toggleWakeSlot = (id: string) => onWakeSlotsChange(toggleId(wakeSlots, id))
   // 新建助手且还没有可用环境时，允许直接在这里添加本机或云桌面：
   // 远控设置在已有助手里，第一个助手创建前没有入口。
   const [addingEnv, setAddingEnv] = useState(false)
@@ -276,115 +253,27 @@ export function HostBotSettingsModal({
   const [jumpPlugin, setJumpPlugin] = useState('')
   const [jumpSeq, setJumpSeq] = useState(0)
   const [query, setQuery] = useState('')
-  const toc = useMemo(() => {
-    if (!botId || tab === 'bot') return [...BASE_TOC]
-    if (tab === 'plugins') return extraToc
-    return []
-  }, [botId, extraToc, tab])
+  const toc = settingsTocFor(botId, tab, extraToc)
   const category = mode === 'create' ? '新建助手' : '助手'
   const modelEmpty = modelOptionsEmptyText(modelOptionsError)
   const modelPlaceholder = modelOptionsLoading ? '加载模型…' : '选择模型服务'
   const pickAvatar = () => avatarInputRef.current?.click()
   const q = query.trim().toLowerCase()
 
-  const settingsCatalog = useMemo<SettingHit[]>(
-    () => [
-      {
-        id: 'env',
-        section: 'profile',
-        title: '所在环境',
-        keywords: '环境 工作环境',
-      },
-      {
-        id: 'name',
-        section: 'profile',
-        title: '名称',
-        keywords: '名字 标题',
-      },
-      {
-        id: 'avatar',
-        section: 'profile',
-        title: '头像',
-        desc: '点击头像或按钮更换；正方形图片效果更好',
-      },
-      {
-        id: 'workspace',
-        section: 'workspace',
-        title: '目标环境',
-        desc:
-          mode === 'create'
-            ? '创建助手必须选择一台可用工作环境'
-            : '迁移会拷贝岗位目录与记忆到目标机，并改助手绑定',
-        keywords: '工作环境 迁移',
-      },
-      {
-        id: 'channel',
-        section: 'channel',
-        title: 'channel',
-        desc: '把插件登记的 IM / 机器人插槽绑到本助手；同一插槽可多助手同时绑，入站 WS 复制到每一份。',
-        keywords: '通道 channel IM 机器人 插槽 复制',
-      },
-      {
-        id: 'wake',
-        section: 'wake',
-        title: 'wake',
-        desc: '入站只进下次醒来词；同一插槽可多助手同时绑，各自 append 唤醒词。',
-        keywords: '唤醒 wake IM 插槽 append',
-      },
-      {
-        id: 'fast-mode',
-        section: 'model',
-        title: '快速模式',
-        desc: '开启后本尊主会话走追加协议；默认关闭，不影响现有助手',
-        keywords: '快速模式 快慢机 realtime append',
-      },
-      {
-        id: 'main-model',
-        section: 'model',
-        title: '主 bot 模型',
-        desc: '主会话模型（含 Realtime 语音）；长任务另选',
-        keywords: '模型 llm realtime 语音',
-      },
-      {
-        id: 'subtask-model',
-        section: 'model',
-        title: '长任务模型',
-        desc: '可多选；每新建一条长任务按勾选顺序轮询一台。不选则与主 bot 相同。',
-        keywords: '子任务 长任务',
-      },
-      {
-        id: 'duty',
-        section: 'duty',
-        title: '职责说明',
-        desc: '每轮都会带上，写清边界与默认动作',
-        keywords: '岗位 职责 prompt',
-      },
-    ],
-    [mode],
+  const settingsCatalog = useMemo<SettingHit[]>(() => buildSettingsCatalog(mode), [mode])
+
+  const visibleSettingIds = useMemo(
+    () => visibleSettingIdsFor(settingsCatalog, query),
+    [query, settingsCatalog],
   )
 
-  const visibleSettingIds = useMemo(() => {
-    if (!q) return null
-    const ids = new Set<string>()
-    for (const row of settingsCatalog) {
-      const sectionTitle = BASE_TOC.find((t) => t.id === row.section)?.title || ''
-      const blob = [row.title, row.desc || '', row.keywords || '', sectionTitle].join(' ')
-      if (matchText(blob, q)) ids.add(row.id)
-    }
-    return ids
-  }, [q, settingsCatalog])
-
   const sectionVisible = useCallback(
-    (id: string) => {
-      if (extraToc.some((row) => row.id === id)) return true
-      if (!visibleSettingIds) return true
-      return settingsCatalog.some((row) => row.section === id && visibleSettingIds.has(row.id))
-    },
+    (id: string) => sectionHasVisibleHit(id, extraToc, settingsCatalog, visibleSettingIds),
     [extraToc, settingsCatalog, visibleSettingIds],
   )
 
   const settingVisible = useCallback(
-    (id: string) => !visibleSettingIds || visibleSettingIds.has(id),
+    (id: string) => settingHasVisibleHit(id, visibleSettingIds),
     [visibleSettingIds],
   )
 
@@ -478,10 +367,14 @@ export function HostBotSettingsModal({
       <Button
         variant="primary"
         disabled={
-          saving ||
-          migrating ||
-          (mode === 'create' &&
-            (!workspaceDevice || workspaceOptionsLoading || !workspaceOptions.length))
+          settingsSubmitDisabled(
+            mode,
+            saving,
+            migrating,
+            workspaceDevice,
+            workspaceOptionsLoading,
+            workspaceOptions.length,
+          )
         }
         onClick={onSubmit}
       >
@@ -500,11 +393,7 @@ export function HostBotSettingsModal({
   const modelTab = tab === 'models'
   const pluginTab = tab === 'plugins'
   const directory = (botTab || pluginTab) && !modelTab
-  const noHits = Boolean(
-    q &&
-      ((botTab && visibleSettingIds && visibleSettingIds.size === 0) ||
-        (pluginTab && extraToc.length === 0)),
-  )
+  const noHits = noSettingsSearchHits(query, botTab, pluginTab, visibleSettingIds, extraToc.length)
 
   if (open && botId) setPluginRequestScope(botId, workspaceDevice || currentWorkspaceDevice)
   else setPluginRequestScope('', '')
@@ -528,29 +417,8 @@ export function HostBotSettingsModal({
   }, [])
 
   const searchVisible = query.length > 0 && !modelTab
-  const searchPlaceholder =
-    tab === 'plugins'
-      ? '搜索插件设置'
-      : tab === 'installed'
-        ? '搜索本地插件'
-        : tab === 'store'
-          ? '搜索商店插件'
-          : tab === 'mrs'
-            ? '搜索待合并'
-            : '搜索 bot 设置'
-  const dialogTitle = !botId
-    ? '新建助手'
-    : tab === 'models'
-      ? '模型设置'
-      : tab === 'plugins'
-        ? '插件设置'
-        : tab === 'installed'
-          ? '本地'
-          : tab === 'store'
-            ? '商店'
-            : tab === 'mrs'
-              ? '待合并'
-              : 'bot设置'
+  const searchPlaceholder = settingsSearchPlaceholder(tab)
+  const dialogTitle = settingsDialogTitle(botId, tab)
 
   return (
     <Modal
