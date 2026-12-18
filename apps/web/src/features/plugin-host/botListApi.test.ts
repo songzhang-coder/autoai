@@ -193,6 +193,10 @@ describe('formatBotWakeParts', () => {
 })
 
 describe('formatBotTaskState', () => {
+  // 用本地时间构造 ISO 字符串，断言不依赖运行机器的时区；年份取当前年，避免跨年后多出 "YYYY/" 前缀。
+  const localIso = (month: number, day: number, hour: number, minute: number) =>
+    new Date(new Date().getFullYear(), month - 1, day, hour, minute, 0).toISOString()
+
   it('writes 进行中 for a running task', () => {
     expect(formatBotTaskState({ sessionId: 's', title: 't', running: true })).toBe('进行中')
   })
@@ -203,7 +207,7 @@ describe('formatBotTaskState', () => {
 
   it('marks failed tasks', () => {
     expect(
-      formatBotTaskState({ sessionId: 's', title: 't', status: 'failed', createdAt: '2026-10-23T08:52:00Z' }),
+      formatBotTaskState({ sessionId: 's', title: 't', status: 'failed', createdAt: localIso(10, 23, 8, 52) }),
     ).toBe('失败 · 10/23 08:52 创建')
   })
 
@@ -214,8 +218,8 @@ describe('formatBotTaskState', () => {
         sessionId: 's',
         title: 't',
         status: 'idle',
-        createdAt: '2026-10-01T08:52:00Z',
-        updatedAt: '2026-10-29T11:00:00Z',
+        createdAt: localIso(10, 1, 8, 52),
+        updatedAt: localIso(10, 29, 11, 0),
       }),
     ).toBe('已结束 · 10/1 08:52 创建')
   })
