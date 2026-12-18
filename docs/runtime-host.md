@@ -17,6 +17,26 @@ UI 在浏览器（`apps/web`）与 Flutter 客户端（`apps/mobile`，Android �
 | Android（App） | 安装 `apps/mobile` APK → 登录 → 设置开启远控（内嵌 runtime）。上线后只作远控调试机（rc2 画面），不能切成工作空间。聊天与 Web 共用助手 bot 主会话 |
 | SSH 主机 | 同样用「添加本机」→ 复制 Linux 安装命令 → 在目标机自行执行（不代存 SSH 密钥）。Linux 安装会 `loginctl enable-linger`，SSH 断开后 runtime 仍常驻 |
 
+### 运行配置与并行隔离（`--config` / `--no-env-overrides`）
+
+`autoai-runtime` 的配置文件路径优先级：`--config PATH` > `AUTOAI_CONFIG` > `~/.autoai/config.json`；文件字段为 `url`、`token`、`workspaceRoot`（字段值默认仍由环境变量 `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` / `HOME` 覆盖）。
+
+在已有 AutoAI 会话的 shell 里直接启动第二个 runtime 时，环境里可能继承了宿主 runtime 的 `AUTOAI_CONFIG`、`AUTOAI_RUNTIME_URL`、`AUTOAI_RUNTIME_TOKEN`。这些变量会让新实例连到宿主网关、甚至用宿主令牌重复 claim 设备，顶掉宿主 workspace（日志表现为 `Connection reset without closing handshake` 重连循环）。隔离运行请用下面两种方式之一：
+
+```bash
+# 方式一：显式 --config（自动忽略继承的 AUTOAI_CONFIG / AUTOAI_RUNTIME_*，并打印 warning）
+env -i HOME=/path/to/isolated-home PATH=/usr/bin:/bin \
+  autoai-runtime --config /path/to/isolated-runtime.json
+
+# 方式二：--no-env-overrides 强制只读配置文件，不读任何 AUTOAI_* 覆盖
+autoai-runtime --no-env-overrides --config /path/to/isolated-runtime.json
+```
+
+- `--config PATH` 显式指定时以文件为准：若环境中仍有 `AUTOAI_CONFIG`（指向别的路径）或 `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN`，runtime 会打印一行 `warning: ignoring inherited environment variable(s) ...` 并忽略它们。
+- `--no-env-overrides` 同样忽略上述环境变量；`HOME` 仍用于补齐 `workspaceRoot` 与计算机器标识。
+- **并行实例要同时隔离机器标识与工作目录**：`deviceId` 由 `${HOME}/.config/autoai/machine-id`（或 `/etc/machine-id`）计算，不受 `--config` 影响；请给隔离实例独立 `HOME`（或独立 `machine-id` 文件）与独立 `workspaceRoot`，避免与宿主实例同 id 互相顶号。
+- 不使用上述开关时保持旧行为：环境变量优先于配置文件。
+
 工作环境模块（`desktop`）只认已上线的 client 设备；**不起容器**。内置容器由独立宿主包负责，经装配层在 Ensure 前拉起。
 
 安装命令形态（与界面「添加本机」给出的命令一致；`-k` 用于网关使用自签证书的情况）：

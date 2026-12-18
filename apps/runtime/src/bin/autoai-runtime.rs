@@ -1,9 +1,13 @@
 //! 无头运行时：本机/云桌面/SSH 主机常驻，出站连网关 /ws/device，承接 runtime.exec/fs/pty/rc。
 //!
-//! 配置（优先级：环境变量 > AUTOAI_CONFIG / ~/.autoai/config.json）：
+//! 配置（文件路径优先级：--config > AUTOAI_CONFIG > ~/.autoai/config.json）：
 //!   AUTOAI_RUNTIME_URL / url
 //!   AUTOAI_RUNTIME_TOKEN / token
 //!   HOME 或 workspaceRoot
+//!
+//! 默认值来源优先级：环境变量 > 配置文件。显式传 `--config PATH`（或 `--no-env-overrides`）时
+//! 不再让 AUTOAI_RUNTIME_URL / AUTOAI_RUNTIME_TOKEN / AUTOAI_CONFIG 覆盖文件，并打印 warning，
+//! 避免从宿主 AutoAI 会话继承的环境变量把隔离实例连到错误的网关或顶掉宿主 workspace。
 //!
 //! deviceId 由本机机器标识计算（`rt-` + sha256 前 16 hex），不读配置/环境变量。
 
@@ -306,19 +310,27 @@ fn env_or(key: &str) -> Option<String> {
   std::env::var(key).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-fn config_path() -> PathBuf {
-  if let Some(p) = env_or("AUTOAI_CONFIG") {
+fn config_path_from(cli: &CliOptions, env_config: Option<String>, home: Option<String>) -> PathBuf {
+  if let Some(p) = cli.config.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
     return PathBuf::from(p);
   }
-  if let Some(home) = env_or("HOME").or_else(|| env_or("USERPROFILE")) {
+  if !cli.no_env_overrides {
+    if let Some(p) = env_config.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+      return PathBuf::from(p);
+    }
+  }
+  if let Some(home) = home.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
     return PathBuf::from(home).join(".autoai").join("config.json");
   }
   PathBuf::from(".autoai").join("config.json")
 }
 
-fn load_file_config() -> Value {
-  let path = config_path();
-  match std::fs::read_to_string(&path) {
+fn config_path(cli: &CliOptions) -> PathBuf {
+  config_path_from(cli, env_or("AUTOAI_CONFIG"), env_or("HOME").or_else(|| env_or("USERPROFILE")))
+}
+
+fn load_file_config(path: &std::path::Path) -> Value {
+  match std::fs::read_to_string(path) {
     // PowerShell 5.1 Set-Content -Encoding UTF8 会写 BOM，去掉后再解析。
     Ok(raw) => {
       let raw = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
@@ -328,9 +340,11 @@ fn load_file_config() -> Value {
   }
 }
 
-fn cfg_str(file: &Value, env_key: &str, json_keys: &[&str]) -> String {
-  if let Some(v) = env_or(env_key) {
-    return v;
+fn pick_cfg_value(file: &Value, json_keys: &[&str], env_value: Option<String>, allow_env: bool) -> String {
+  if allow_env {
+    if let Some(v) = env_value.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+      return v;
+    }
   }
   for k in json_keys {
     if let Some(v) = file.get(*k).and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
@@ -340,13 +354,63 @@ fn cfg_str(file: &Value, env_key: &str, json_keys: &[&str]) -> String {
   String::new()
 }
 
-fn load_config() -> Config {
-  let file = load_file_config();
-  let url = cfg_str(&file, "AUTOAI_RUNTIME_URL", &["url"]);
-  let token = cfg_str(&file, "AUTOAI_RUNTIME_TOKEN", &["token"]);
-  let workspace_root = cfg_str(&file, "HOME", &["workspaceRoot", "workspace_root"]);
+/// 显式 --config / --no-env-overrides 时列出被忽略的继承环境变量，供 warning 与单测使用。
+fn ignored_env_override_names(
+  cli: &CliOptions,
+  env_config: Option<&str>,
+  env_url: Option<&str>,
+  env_token: Option<&str>,
+) -> Vec<&'static str> {
+  let explicit = cli.config.as_deref().map(str::trim).is_some_and(|s| !s.is_empty());
+  if !explicit && !cli.no_env_overrides {
+    return Vec::new();
+  }
+  let mut out = Vec::new();
+  if let Some(cfg) = env_config.map(str::trim).filter(|s| !s.is_empty()) {
+    let differs = cli.config.as_deref().map(str::trim) != Some(cfg);
+    if differs || cli.no_env_overrides {
+      out.push("AUTOAI_CONFIG");
+    }
+  }
+  if env_url.map(str::trim).is_some_and(|s| !s.is_empty()) {
+    out.push("AUTOAI_RUNTIME_URL");
+  }
+  if env_token.map(str::trim).is_some_and(|s| !s.is_empty()) {
+    out.push("AUTOAI_RUNTIME_TOKEN");
+  }
+  out
+}
+
+fn load_config(cli: &CliOptions) -> Config {
+  let explicit_config = cli.config.as_deref().map(str::trim).is_some_and(|s| !s.is_empty());
+  let ignore_env = explicit_config || cli.no_env_overrides;
+  let allow_env = !ignore_env;
+  let path = config_path(cli);
+  let env_config = env_or("AUTOAI_CONFIG");
+  let env_url = env_or("AUTOAI_RUNTIME_URL");
+  let env_token = env_or("AUTOAI_RUNTIME_TOKEN");
+  if ignore_env {
+    let names = ignored_env_override_names(cli, env_config.as_deref(), env_url.as_deref(), env_token.as_deref());
+    if !names.is_empty() {
+      let why = if explicit_config { "--config was given" } else { "--no-env-overrides is set" };
+      eprintln!(
+        "autoai-runtime: warning: ignoring inherited environment variable(s) {} because {}; using {}",
+        names.join(", "),
+        why,
+        path.display()
+      );
+    }
+  }
+  let file = load_file_config(&path);
+  let url = pick_cfg_value(&file, &["url"], env_url, allow_env);
+  let token = pick_cfg_value(&file, &["token"], env_token, allow_env);
+  let workspace_root = if allow_env {
+    pick_cfg_value(&file, &["workspaceRoot", "workspace_root"], env_or("HOME"), true)
+  } else {
+    pick_cfg_value(&file, &["workspaceRoot", "workspace_root"], None, false)
+  };
   if url.is_empty() || token.is_empty() {
-    eprintln!("autoai-runtime: 需要 url/token（环境变量或 {}）", config_path().display());
+    eprintln!("autoai-runtime: 需要 url/token（环境变量或 {}）", path.display());
     std::process::exit(2);
   }
   let device_id = match compute_device_id() {
@@ -484,16 +548,54 @@ fn live_capabilities(has_backend: bool) -> Vec<&'static str> {
 
 fn print_usage() {
   eprintln!(
-    "autoai-runtime — 无头执行目标\n  (默认) 连接网关\n  --grant-rc          申请远控权限（辅助功能→屏幕录制，顺序）\n  --grant-rc-ax       仅申请辅助功能\n  --grant-rc-screen   仅申请屏幕录制\n  --check-rc-ax       检测辅助功能并写入 ~/.autoai/rc-status-ax\n  --check-rc-screen   检测屏幕录制并写入 ~/.autoai/rc-status-screen\n  --smoke-computer    本机跑一遍 listApps（不连网关，验收 Computer*）\n  --smoke-chrome      本机跑一遍 chrome.ensure（不连网关，验收 CDP）\n  --uninstall         卸载本机安装并清理授权\n  --help              说明"
+    "autoai-runtime — 无头执行目标\n  (默认) 连接网关\n  --config PATH       使用指定配置文件（优先级最高；显式指定时忽略 AUTOAI_CONFIG / AUTOAI_RUNTIME_* 环境变量）\n  --no-env-overrides  忽略 AUTOAI_CONFIG / AUTOAI_RUNTIME_URL / AUTOAI_RUNTIME_TOKEN 环境变量\n  --grant-rc          申请远控权限（辅助功能→屏幕录制，顺序）\n  --grant-rc-ax       仅申请辅助功能\n  --grant-rc-screen   仅申请屏幕录制\n  --check-rc-ax       检测辅助功能并写入 ~/.autoai/rc-status-ax\n  --check-rc-screen   检测屏幕录制并写入 ~/.autoai/rc-status-screen\n  --smoke-computer    本机跑一遍 listApps（不连网关，验收 Computer*）\n  --smoke-chrome      本机跑一遍 chrome.ensure（不连网关，验收 CDP）\n  --uninstall         卸载本机安装并清理授权\n  --help              说明"
   );
 }
 
-fn dispatch_cli() -> bool {
-  let args: Vec<String> = std::env::args().skip(1).collect();
-  if args.is_empty() {
-    return false;
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+struct CliOptions {
+  config: Option<String>,
+  no_env_overrides: bool,
+  command: Option<String>,
+}
+
+fn parse_cli(args: &[String]) -> Result<CliOptions, String> {
+  let mut out = CliOptions::default();
+  let mut i = 0;
+  while i < args.len() {
+    let arg = args[i].as_str();
+    match arg {
+      "--config" => {
+        i += 1;
+        let Some(value) = args.get(i).map(|s| s.trim()).filter(|s| !s.is_empty()) else {
+          return Err("--config requires a path".into());
+        };
+        out.config = Some(value.to_string());
+      }
+      "--no-env-overrides" => out.no_env_overrides = true,
+      _ if arg.starts_with("--config=") => {
+        let value = arg["--config=".len()..].trim();
+        if value.is_empty() {
+          return Err("--config requires a path".into());
+        }
+        out.config = Some(value.to_string());
+      }
+      "--help" | "-h" | "--grant-rc" | "--grant-rc-ax" | "--grant-rc-screen" | "--check-rc-ax"
+      | "--check-rc-screen" | "--smoke-computer" | "--smoke-chrome" | "--uninstall" => {
+        if i + 1 != args.len() {
+          return Err(format!("unexpected argument after {arg}"));
+        }
+        out.command = Some(arg.to_string());
+      }
+      other => return Err(format!("unknown argument {other}")),
+    }
+    i += 1;
   }
-  match args[0].as_str() {
+  Ok(out)
+}
+
+fn dispatch_cli(command: &str) -> ! {
+  match command {
     "--help" | "-h" => {
       print_usage();
       std::process::exit(0);
@@ -598,10 +700,19 @@ fn token_rejected(err: &str) -> bool {
 #[tokio::main]
 async fn main() {
   ignore_sigpipe();
-  if dispatch_cli() {
-    return;
+  let args: Vec<String> = std::env::args().skip(1).collect();
+  let cli = match parse_cli(&args) {
+    Ok(cli) => cli,
+    Err(err) => {
+      eprintln!("autoai-runtime: {err}");
+      print_usage();
+      std::process::exit(2);
+    }
+  };
+  if let Some(command) = cli.command.as_deref() {
+    dispatch_cli(command);
   }
-  let cfg = load_config();
+  let cfg = load_config(&cli);
   let out = Arc::new(WsOutbound { tx: RwLock::new(None) });
   let dialer_impl = Arc::new(WsDialer {
     url: cfg.url.clone(),
@@ -734,7 +845,110 @@ fn device_message(cfg: &Config, caps: &[&str], typ: &str) -> Value {
 
 #[cfg(test)]
 mod tests {
-  use super::{rc_url, token_rejected};
+  use super::{
+    config_path_from, ignored_env_override_names, parse_cli, pick_cfg_value, rc_url, token_rejected,
+    CliOptions,
+  };
+  use serde_json::json;
+
+  #[test]
+  fn parse_cli_accepts_config_and_isolation_flag() {
+    let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let cli = parse_cli(&args(&["--config", "/tmp/runtime.json", "--no-env-overrides"])).unwrap();
+    assert_eq!(cli.config.as_deref(), Some("/tmp/runtime.json"));
+    assert!(cli.no_env_overrides);
+    assert!(cli.command.is_none());
+    let cli = parse_cli(&args(&["--config=/tmp/a.json"])).unwrap();
+    assert_eq!(cli.config.as_deref(), Some("/tmp/a.json"));
+    assert!(parse_cli(&args(&["--config"])).is_err());
+    assert!(parse_cli(&args(&["--config", ""])).is_err());
+    assert!(parse_cli(&args(&["--config", "/tmp/a.json", "--help"])).unwrap().command.as_deref() == Some("--help"));
+    assert!(parse_cli(&args(&["--help", "extra"])).is_err());
+    assert!(parse_cli(&args(&["--bogus"])).is_err());
+  }
+
+  #[test]
+  fn config_path_prefers_cli_then_env_then_home() {
+    let cli_config = CliOptions { config: Some("/cli/runtime.json".into()), ..Default::default() };
+    assert_eq!(
+      config_path_from(
+        &cli_config,
+        Some("/env/runtime.json".into()),
+        Some("/home/u".into())
+      ),
+      std::path::PathBuf::from("/cli/runtime.json")
+    );
+    let default_cli = CliOptions::default();
+    assert_eq!(
+      config_path_from(
+        &default_cli,
+        Some("/env/runtime.json".into()),
+        Some("/home/u".into())
+      ),
+      std::path::PathBuf::from("/env/runtime.json")
+    );
+    assert_eq!(
+      config_path_from(&default_cli, None, Some("/home/u".into())),
+      std::path::PathBuf::from("/home/u/.autoai/config.json")
+    );
+    let no_env = CliOptions { no_env_overrides: true, ..Default::default() };
+    assert_eq!(
+      config_path_from(&no_env, Some("/env/runtime.json".into()), Some("/home/u".into())),
+      std::path::PathBuf::from("/home/u/.autoai/config.json")
+    );
+  }
+
+  #[test]
+  fn explicit_config_uses_file_values_not_inherited_env() {
+    let file = json!({"url": "ws://127.0.0.1:18080/ws/device?userId=e2e-local", "token": "file-token"});
+    // 默认模式：环境变量优先（既有行为）。
+    assert_eq!(
+      pick_cfg_value(&file, &["url"], Some("ws://host/ws/device?userId=host".into()), true),
+      "ws://host/ws/device?userId=host"
+    );
+    // --config / --no-env-overrides：文件值优先，忽略宿主继承的环境变量。
+    assert_eq!(
+      pick_cfg_value(&file, &["url"], Some("ws://host/ws/device?userId=host".into()), false),
+      "ws://127.0.0.1:18080/ws/device?userId=e2e-local"
+    );
+    assert_eq!(
+      pick_cfg_value(&file, &["token"], Some("host-token".into()), false),
+      "file-token"
+    );
+  }
+
+  #[test]
+  fn ignored_env_warning_lists_inherited_variables() {
+    let default_cli = CliOptions::default();
+    assert!(ignored_env_override_names(
+      &default_cli,
+      Some("/env.json"),
+      Some("ws://host/ws/device"),
+      Some("tok")
+    )
+    .is_empty());
+
+    let explicit = CliOptions { config: Some("/cli.json".into()), ..Default::default() };
+    let names = ignored_env_override_names(
+      &explicit,
+      Some("/env.json"),
+      Some("ws://host/ws/device"),
+      Some("tok"),
+    );
+    assert_eq!(names, vec!["AUTOAI_CONFIG", "AUTOAI_RUNTIME_URL", "AUTOAI_RUNTIME_TOKEN"]);
+
+    let same_path = ignored_env_override_names(
+      &explicit,
+      Some("/cli.json"),
+      None,
+      None,
+    );
+    assert!(same_path.is_empty());
+
+    let no_env = CliOptions { no_env_overrides: true, ..Default::default() };
+    let names = ignored_env_override_names(&no_env, Some("/env.json"), None, Some("tok"));
+    assert_eq!(names, vec!["AUTOAI_CONFIG", "AUTOAI_RUNTIME_TOKEN"]);
+  }
 
   #[test]
   fn rc_url_keeps_user_query() {
