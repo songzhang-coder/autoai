@@ -217,3 +217,90 @@ func TestLinuxInstallScriptKeepsGatewayDownloadError(t *testing.T) {
 		}
 	}
 }
+
+// Windows 安装脚本：支持 -NoRestart/-DryRun/-ConfigPath，覆盖前备份，只按 pidfile + 二进制路径停自己的runtime。
+func TestWindowsInstallScriptBackupsAndTargetsOnlyOwnRuntime(t *testing.T) {
+	script := renderInstallPS1("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	for _, want := range []string{
+		"param(",
+		"[switch]$NoRestart",
+		"[switch]$DryRun",
+		`[string]$ConfigPath = ""`,
+		"function Backup-File",
+		`$Bak = "$Path.bak.$Ts"`,
+		"Backup-File $ConfigPath",
+		"Backup-File $Bin",
+		"function Stop-OwnRuntime",
+		"$PidFile",
+		"$expectedBin",
+		"Stop-Process -Id $oldPid",
+		"$Proc = Start-Process @StartParams",
+		"Set-Content -LiteralPath $PidFile",
+		"autoai-runtime: dry-run: detected windows-",
+		"installing done (-NoRestart)",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("windows install script missing safety feature %q", want)
+		}
+	}
+	for _, forbidden := range []string{
+		`Get-Process -Name "autoai-runtime"`,
+		`Stop-Process -Name "autoai-runtime"`,
+		`Stop-Process -Id $oldPid` + " -Force -ErrorAction SilentlyContinue\n  }\n}",
+	} {
+		if strings.Contains(script, forbidden) {
+			t.Fatalf("windows install script must not contain %q", forbidden)
+		}
+	}
+	backupConfig := strings.Index(script, "Backup-File $ConfigPath")
+	backupBin := strings.Index(script, "Backup-File $Bin")
+	moveBin := strings.Index(script, "Move-Item -Force -LiteralPath $Tmp -Destination $Bin")
+	writeConfig := strings.Index(script, "[System.IO.File]::WriteAllText($ConfigPath")
+	if backupConfig < 0 || backupBin < 0 || moveBin < 0 || writeConfig < 0 {
+		t.Fatal("windows install backup/overwrite ordering markers missing")
+	}
+	if backupConfig > writeConfig || backupBin > moveBin {
+		t.Fatal("windows install must back up config/binary before overwriting them")
+	}
+	stopOwn := strings.Index(script, "function Stop-OwnRuntime")
+	if !strings.Contains(script[stopOwn:], "if (-not (Test-Path -LiteralPath $PidFile)) { return }") {
+		t.Fatal("windows Stop-OwnRuntime must be pidfile-scoped")
+	}
+}
+
+// macOS 分支：覆盖 .app 前备份，只停本 app 路径且 AUTOAI_CONFIG 匹配的进程，不再全局 pkill / 无条件 bootout。
+func TestMacInstallScriptBackupsAndTargetsOnlyOwnRuntime(t *testing.T) {
+	script := renderInstallSH("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	for _, want := range []string{
+		"backup_dir()",
+		`backup_dir "${APP}"`,
+		"stop_own_app_runtime()",
+		`target_bin="${APP}/Contents/MacOS/autoai-runtime"`,
+		"ps eww -p",
+		`AUTOAI_CONFIG=${CONFIG_FILE}`,
+		"is configured for a different runtime; refusing to overwrite it",
+		"app bundle and config will be updated; existing runtime/LaunchAgent not stopped or restarted",
+		"LaunchAgent plist updated; existing runtime not stopped or restarted",
+		"if [ -z \"${NO_RESTART}\" ]; then\n      stop_own_app_runtime",
+		`backup_dir "${DIR}/AutoAI Runtime.app"`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("macOS install script missing safety feature %q", want)
+		}
+	}
+	for _, forbidden := range []string{
+		`pkill -f 'AutoAI Runtime.app/Contents/MacOS/autoai-runtime'`,
+		`pkill -f 'AutoAI Runtime.app`,
+		`pkill -f "/bin/autoai-runtime"`,
+	} {
+		if strings.Contains(script, forbidden) {
+			t.Fatalf("macOS install script must not contain %q", forbidden)
+		}
+	}
+	// 旧 .app 必须在 rm -rf 前备份。
+	backupApp := strings.Index(script, `backup_dir "${APP}"`)
+	rmApp := strings.Index(script, `rm -rf "${APP}" "${DIR}/AutoAI Runtime.app"`)
+	if backupApp < 0 || rmApp < 0 || backupApp > rmApp {
+		t.Fatal("macOS install must back up the app bundle before removing/replacing it")
+	}
+}

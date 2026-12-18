@@ -357,16 +357,18 @@ func renderInstallSH(origin, wsURL, token string) string {
 # autoai-runtime installer
 #
 # Options (pass through bash, e.g. curl -kfsSL ".../install.sh?..." | bash -s -- --no-restart):
-#   --no-restart    Linux/Android: install the binary and config only; do not stop or restart the runtime.
+#   --no-restart    Linux/Android/macOS: install the binary and config only; do not stop or restart the runtime.
 #   --dry-run       Print detected OS/arch and target paths, then exit without downloading or writing anything.
 #   --config PATH   Use PATH as the config file instead of ~/.autoai/config.json (must match the
 #                   AUTOAI_CONFIG of the runtime process you want this install to manage).
 #
 # Warning: without --no-restart, the installer stops the old runtime only when it belongs to this
-# install (its pidfile points to the old process with AUTOAI_CONFIG matching this config file, or the
-# matching LaunchAgent/app on macOS), then starts a new one. It never runs a global
-# "systemctl --user stop" or a broad "pkill" against unrelated autoai-runtime processes. Existing
-# config/binary files are backed up as <file>.bak.<timestamp> before being overwritten.
+# install (pidfile with a process whose AUTOAI_CONFIG matches this config file, or on macOS a
+# process running this app bundle path with matching AUTOAI_CONFIG / a LaunchAgent plist pointing
+# at this config file), then starts a new one. It never runs a global "systemctl --user stop",
+# "launchctl bootout" for a different config, or a broad "pkill"/Stop-Process by process name
+# against unrelated autoai-runtime processes. Existing config/binary files (and the macOS app
+# bundle) are backed up as *.bak.<timestamp> before being overwritten.
 set -euo pipefail
 NO_RESTART=""
 DRY_RUN=""
@@ -386,7 +388,7 @@ while [ "$#" -gt 0 ]; do
     --config=*) CONFIG_PATH="${1#--config=}" ;;
     -h|--help)
       echo "Usage: install.sh [--no-restart] [--dry-run] [--config PATH]"
-      echo "  --no-restart  install binary/config only; do not stop or restart the old runtime (Linux/Android)"
+      echo "  --no-restart  install binary/config only; do not stop or restart the old runtime (Linux/Android/macOS)"
       echo "  --dry-run     print detected OS/arch and target paths; change nothing"
       echo "  --config PATH config file path (default: ~/.autoai/config.json)"
       echo "Note: without --no-restart this script stops the old runtime matching this config and starts a new one."
@@ -560,6 +562,48 @@ stop_pidfile_runtime() {
   fi
   rm -f "${PID_FILE}"
 }
+# macOS：备份旧 .app 包，避免覆盖后无法回滚。
+backup_dir() {
+  local target="$1" dest_dir bak
+  if [ -d "${target}" ]; then
+    dest_dir="${DIR}/backups"
+    mkdir -p "${dest_dir}"
+    bak="${dest_dir}/$(basename "${target}").bak.${TS}"
+    cp -R "${target}" "${bak}" 2>/dev/null || true
+    echo "autoai-runtime: backed up ${target} -> ${bak}"
+  fi
+}
+# macOS：只停「本 install 的 app 路径 + AUTOAI_CONFIG 指向本配置」的旧进程；不用全局 pkill/launchctl bootout。
+stop_own_app_runtime() {
+  local target_bin="${APP}/Contents/MacOS/autoai-runtime" pids pid exe envdump
+  pids="$(pgrep -f "${target_bin}" 2>/dev/null || true)"
+  [ -n "${pids}" ] || return 0
+  for pid in ${pids}; do
+    exe="$(ps -o comm= -p "${pid}" 2>/dev/null || true)"
+    case "${exe}" in
+      "${target_bin}") ;;
+      *)
+        echo "autoai-runtime: leaving pid ${pid} running (path ${exe:-unknown} is not ${target_bin})"
+        continue
+        ;;
+    esac
+    envdump="$(ps eww -p "${pid}" 2>/dev/null || true)"
+    case "${envdump}" in
+      *AUTOAI_CONFIG=*)
+        if ! printf '%%s' "${envdump}" | grep -Fq "AUTOAI_CONFIG=${CONFIG_FILE}"; then
+          echo "autoai-runtime: leaving pid ${pid} running (different AUTOAI_CONFIG)"
+          continue
+        fi
+        ;;
+    esac
+    echo "autoai-runtime: stopping previous AutoAI Runtime pid ${pid} (config ${CONFIG_FILE})"
+    kill "${pid}" 2>/dev/null || true
+  done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    pgrep -f "${target_bin}" >/dev/null 2>&1 || break
+    sleep 0.2
+  done
+}
 # 已有 systemd user unit 若指向别的配置，拒绝覆盖，避免破坏同机其它 runtime。
 if [ "$OS_NAME" = "linux" ] && [ -z "${NO_RESTART}" ]; then
   UNIT_CHECK="${HOME}/.config/systemd/user/autoai-runtime.service"
@@ -580,12 +624,32 @@ EOF
 chmod 600 "${TMP_CONF}"
 mv -f "${TMP_CONF}" "${CONFIG_FILE}"
 if [ "$(uname -s)" = "Darwin" ]; then
-  # 先停掉旧常驻，避免占用同一 .app 干扰授权检测
-  launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
-  pkill -f 'AutoAI Runtime.app/Contents/MacOS/autoai-runtime' 2>/dev/null || true
-  sleep 0.4
   # 装到 /Applications，TCC 列表更稳定；~/.autoai 只放配置
   APP="/Applications/AutoAI Runtime.app"
+  PLIST="${HOME}/Library/LaunchAgents/com.autoai.runtime.plist"
+  CONFIG_MATCHES_PLIST=""
+  if [ -f "${PLIST}" ]; then
+    if grep -Fq "AUTOAI_CONFIG" "${PLIST}" 2>/dev/null && grep -Fq "<string>${CONFIG_FILE}</string>" "${PLIST}" 2>/dev/null; then
+      CONFIG_MATCHES_PLIST=1
+    fi
+  fi
+  if [ -n "${NO_RESTART}" ]; then
+    echo "autoai-runtime: --no-restart: app bundle and config will be updated; existing runtime/LaunchAgent not stopped or restarted"
+  else
+    if [ -f "${PLIST}" ] && [ -z "${CONFIG_MATCHES_PLIST}" ]; then
+      echo "autoai-runtime: ${PLIST} is configured for a different runtime; refusing to overwrite it. Pass --config with that path or remove the plist manually." >&2
+      exit 1
+    fi
+    # 仅停本 app 路径且 AUTOAI_CONFIG 匹配本配置的进程；不按进程名全局 pkill。
+    stop_own_app_runtime
+    if [ -n "${CONFIG_MATCHES_PLIST}" ]; then
+      launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
+    fi
+    sleep 0.4
+  fi
+  # 覆盖 .app 前先备份旧包（带时间戳，放在 ~/.autoai/backups）。
+  backup_dir "${APP}"
+  backup_dir "${DIR}/AutoAI Runtime.app"
   rm -rf "${APP}" "${DIR}/AutoAI Runtime.app"
   mkdir -p "${APP}/Contents/MacOS"
   mv -f "${TMP_BIN}" "${APP}/Contents/MacOS/autoai-runtime"
@@ -636,7 +700,9 @@ PL
   check_perm() {
     # $1=ax|screen  必须经 open 检测（直接跑二进制会误用「终端/Cursor」的授权）
     local kind="$1"
-    pkill -f 'AutoAI Runtime.app/Contents/MacOS/autoai-runtime' 2>/dev/null || true
+    if [ -z "${NO_RESTART}" ]; then
+      stop_own_app_runtime
+    fi
     sleep 0.5
     rm -f "${DIR}/rc-status-${kind}"
     run_app "--check-rc-${kind}"
@@ -674,8 +740,11 @@ PL
   echo "autoai-runtime: 远控授权共 2 步，将逐项引导"
   guide_perm "第 1/2 步：辅助功能" "--grant-rc-ax" "ax" "隐私与安全性 → 辅助功能" "Accessibility"
   guide_perm "第 2/2 步：屏幕录制" "--grant-rc-screen" "screen" "隐私与安全性 → 屏幕录制" "ScreenCapture"
-  PLIST="${HOME}/Library/LaunchAgents/com.autoai.runtime.plist"
   mkdir -p "$(dirname "$PLIST")"
+  if [ -n "${NO_RESTART}" ] && [ -f "${PLIST}" ] && [ -z "${CONFIG_MATCHES_PLIST}" ]; then
+    echo "autoai-runtime: ${PLIST} belongs to a different config; --no-restart skips updating it. Pass --config with that path or remove the plist manually." >&2
+    exit 1
+  fi
   cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -694,9 +763,13 @@ PL
   <key>StandardErrorPath</key><string>${DIR}/runtime.log</string>
 </dict></plist>
 PL
-  launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
-  launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null || launchctl load -w "$PLIST"
-  echo "autoai-runtime: LaunchAgent loaded"
+  if [ -n "${NO_RESTART}" ]; then
+    echo "autoai-runtime: --no-restart: LaunchAgent plist updated; existing runtime not stopped or restarted"
+  else
+    launchctl bootout "gui/$(id -u)/com.autoai.runtime" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null || launchctl load -w "$PLIST"
+    echo "autoai-runtime: LaunchAgent loaded"
+  fi
 elif [ "$OS_NAME" = "android" ]; then
   mkdir -p "${DIR}/bin"
   BIN="${DIR}/bin/autoai-runtime"
@@ -807,7 +880,12 @@ fi
 
 func renderInstallPS1(origin, wsURL, token string) string {
 	// ASCII only；不用 @"..."@（curl|iex 会弄坏 here-string 终止符）。
-	return fmt.Sprintf(`$ErrorActionPreference = "Stop"
+	return fmt.Sprintf(`param(
+  [switch]$NoRestart,
+  [switch]$DryRun,
+  [string]$ConfigPath = ""
+)
+$ErrorActionPreference = "Stop"
 $Origin = %q
 $WsUrl = %q
 $Token = %q
@@ -815,14 +893,65 @@ $Arch = if ($env:PROCESSOR_ARCHITECTURE -match "ARM") { "arm64" } else { "x64" }
 $Dir = Join-Path $env:LOCALAPPDATA "autoai"
 $BinDir = Join-Path $Dir "bin"
 $Bin = Join-Path $BinDir "autoai-runtime.exe"
+$DefaultConfigPath = Join-Path $Dir "config.json"
+if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = $DefaultConfigPath }
+if ($ConfigPath -eq $DefaultConfigPath) {
+  $PidFile = Join-Path $Dir "runtime.pid"
+} else {
+  $PidFile = "$ConfigPath.pid"
+}
+if ($DryRun) {
+  Write-Host "autoai-runtime: dry-run: detected windows-$Arch"
+  Write-Host "autoai-runtime: dry-run: config would be written to $ConfigPath (existing file backed up to *.bak.<timestamp>)"
+  Write-Host "autoai-runtime: dry-run: binary would be installed to $Bin (existing binary backed up)"
+  if ($NoRestart) {
+    Write-Host "autoai-runtime: dry-run: -NoRestart is set; existing runtime would not be stopped or restarted"
+  } else {
+    Write-Host "autoai-runtime: dry-run: runtime pid in $PidFile matching $Bin would be stopped and restarted"
+  }
+  Write-Host "autoai-runtime: dry-run: no files were written and no processes were touched"
+  exit 0
+}
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
+$expectedBin = [System.IO.Path]::GetFullPath($Bin)
+function Backup-File([string]$Path) {
+  if (Test-Path -LiteralPath $Path) {
+    $Bak = "$Path.bak.$Ts"
+    Copy-Item -Force -LiteralPath $Path -Destination $Bak
+    Write-Host "autoai-runtime: backed up $Path -> $Bak"
+  }
+}
+function Stop-OwnRuntime {
+  # Only stop the pid recorded in this config's pidfile, and only if that process is our binary.
+  # Never use Get-Process -Name autoai-runtime | Stop-Process (global stop of other configs).
+  if (-not (Test-Path -LiteralPath $PidFile)) { return }
+  $oldPidText = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+  $oldPid = 0
+  if (-not [int]::TryParse(("$oldPidText").Trim(), [ref]$oldPid)) {
+    Write-Host "autoai-runtime: ignoring invalid pidfile $PidFile"
+    Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $PidFile
+    return
+  }
+  $proc = Get-Process -Id $oldPid -ErrorAction SilentlyContinue
+  if (-not $proc) {
+    Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $PidFile
+    return
+  }
+  $procPath = ""
+  try { $procPath = [System.IO.Path]::GetFullPath($proc.Path) } catch { $procPath = "" }
+  if ($procPath -ne $expectedBin) {
+    Write-Host "autoai-runtime: pid $oldPid in $PidFile is $procPath (not $expectedBin); leaving it running"
+    Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $PidFile
+    return
+  }
+  Write-Host "autoai-runtime: stopping previous runtime pid $oldPid (config $ConfigPath)"
+  Stop-Process -Id $oldPid -Force -ErrorAction SilentlyContinue
+  Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $PidFile
+}
 $userId = ([Uri]$WsUrl).Query.TrimStart("?") -split "&" | Where-Object { $_ -like "userId=*" } | ForEach-Object { $_.Substring(7) }
 $Uri = "$Origin/api/runtime/download?os=windows&arch=$Arch&token=$Token&userId=$userId"
 Write-Host "autoai-runtime: downloading windows-$Arch..."
 $startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\autoai-runtime.cmd"
-Remove-Item -Force -ErrorAction SilentlyContinue $startup
-Get-Process -Name "autoai-runtime" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 1
 $Tmp = Join-Path $BinDir "autoai-runtime.exe.new"
 Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $Tmp
 # No -f: with -f curl drops the error body, so a missing runtime binary only ended in "download failed: bad size".
@@ -840,27 +969,48 @@ if (-not (Test-Path -LiteralPath $Tmp) -or ((Get-Item -LiteralPath $Tmp).Length 
   if ($CurlCode -ne 0) { Write-Host "autoai-runtime: curl exit code $CurlCode" }
   throw "download failed: bad size"
 }
+$Ts = Get-Date -Format "yyyyMMdd-HHmmss"
+if ($NoRestart) {
+  Write-Host "autoai-runtime: -NoRestart: binary and config will be updated; existing runtime not stopped or restarted"
+} else {
+  Stop-OwnRuntime
+  Start-Sleep -Seconds 1
+}
+Backup-File $ConfigPath
+Backup-File $Bin
 Move-Item -Force -LiteralPath $Tmp -Destination $Bin
-$configPath = Join-Path $Dir "config.json"
-# 无 BOM：PS 5.1 UTF8 带 BOM 会导致 runtime 读配置失败秒退
+# No BOM: PowerShell 5.1 UTF8 with BOM makes the runtime fail to parse config.json
 $json = [ordered]@{ url = $WsUrl; token = $Token; workspaceRoot = $env:USERPROFILE } | ConvertTo-Json
-[System.IO.File]::WriteAllText($configPath, $json, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText($ConfigPath, $json, [System.Text.UTF8Encoding]::new($false))
 $wrapper = Join-Path $Dir "run.cmd"
-Set-Content -Path $wrapper -Encoding ASCII -Value @('@echo off', "set AUTOAI_CONFIG=$configPath", "set HOME=$env:USERPROFILE", ('"' + $Bin + '"'))
+Set-Content -Path $wrapper -Encoding ASCII -Value @('@echo off', "set AUTOAI_CONFIG=$ConfigPath", "set HOME=$env:USERPROFILE", ('"' + $Bin + '"'))
 try { Copy-Item -Force $wrapper $startup } catch { Write-Host "autoai-runtime: startup shortcut skipped" }
-$env:AUTOAI_CONFIG = $configPath
+if ($NoRestart) {
+  Write-Host "autoai-runtime: installing done (-NoRestart) - restart the existing runtime to load the new binary/config"
+  exit 0
+}
+$env:AUTOAI_CONFIG = $ConfigPath
 $env:HOME = $env:USERPROFILE
 $OutLog = Join-Path $Dir "runtime.out.log"
 $ErrLog = Join-Path $Dir "runtime.err.log"
 Remove-Item -Force -ErrorAction SilentlyContinue $OutLog, $ErrLog
-Start-Process -FilePath $Bin -WorkingDirectory $Dir -WindowStyle Hidden -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
+$StartParams = @{
+  FilePath = $Bin
+  WorkingDirectory = $Dir
+  WindowStyle = "Hidden"
+  RedirectStandardOutput = $OutLog
+  RedirectStandardError = $ErrLog
+  PassThru = $true
+}
+$Proc = Start-Process @StartParams
+Set-Content -LiteralPath $PidFile -Encoding ASCII -Value $Proc.Id
 Start-Sleep -Seconds 2
-if (-not (Get-Process -Name "autoai-runtime" -ErrorAction SilentlyContinue)) {
+if (-not (Get-Process -Id $Proc.Id -ErrorAction SilentlyContinue)) {
   Write-Host "autoai-runtime: process exited; err log:"
   if (Test-Path -LiteralPath $ErrLog) { Get-Content -LiteralPath $ErrLog -Encoding UTF8 }
   throw "autoai-runtime failed to stay running"
 }
-Write-Host "autoai-runtime: installing done - binary $((Get-Item -LiteralPath $Bin).Length) bytes"
+Write-Host "autoai-runtime: installing done - binary $((Get-Item -LiteralPath $Bin).Length) bytes (pid $($Proc.Id))"
 if (Test-Path -LiteralPath $ErrLog) { Get-Content -LiteralPath $ErrLog -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 5 }
 `, origin, wsURL, token)
 }
