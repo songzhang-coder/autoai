@@ -47,7 +47,7 @@ curl.exe -kfsSL "https://<网关>/api/runtime/install.ps1?userId=…&token=…" 
 
 版本源：`apps/runtime/Cargo.toml` 的 `version`（semver）。发版先 bump，再编各平台。
 
-构建：`bun run build:runtime`（当前平台，会写 sidecar）。需要 Rust 1.96+；Linux 上还需要 C 编译器、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`）。交叉编译后放入 `AUTOAI_RUNTIME_ARTIFACTS`（默认 `{WS_AGENTS_ROOT}/runtime-artifacts`），并对每个二进制执行 `scripts/write-runtime-manifest.sh <bin>`：
+构建：`bun run build:runtime`（当前平台，会写 sidecar）。需要 Rust 1.96+；Linux 上还需要 C 编译器、C++ 编译器（`g++`，`openh264-sys2` 依赖 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`，运行时需要 `libasound.so.2`；缺任一依赖会出现 `cargo build` exit 101 或链接失败。交叉编译后放入 `AUTOAI_RUNTIME_ARTIFACTS`（默认 `{WS_AGENTS_ROOT}/runtime-artifacts`），并对每个二进制执行 `scripts/write-runtime-manifest.sh <bin>`：
 
 - `autoai-runtime-darwin-arm64` / `autoai-runtime-darwin-x64`（+ `.json`）
 - `autoai-runtime-linux-arm64` / `autoai-runtime-linux-x64`（+ `.json`）

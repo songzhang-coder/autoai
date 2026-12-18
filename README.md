@@ -47,6 +47,8 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 **执行面：** 用 `bun run build:runtime` 构建无头 runtime（可选，用于本机或 SSH 执行主机）。它生成 `apps/runtime/target/release/autoai-runtime`，并复制到 `{WS_AGENTS_ROOT}/runtime-artifacts`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名为 `autoai-runtime-<os>-<arch>`。「添加本机」的安装命令从这个目录下载 runtime，所以使用前先运行 `bun run build:runtime`；在此之前下载返回 404，安装命令会停下并打印网关给出的原因，例如 `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`。没有 Docker 时，运行 runtime 的本机就是可用的工作环境。无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。
 
+**工作环境与 Docker：** 新建会话需要可用的工作环境。本机没有 Docker daemon（或缺少 `autoai/user-desktop:latest` 镜像）时，平台云桌面不可用，`POST /api/sessions` 会返回 400「工作环境不可用…Docker 不可用…可以改用『添加本机』」。此时请先在「新建助手」弹窗或助手设置 →「插件设置」→「远控」→「添加环境」里点「添加本机」，按安装命令注册并上线一台运行 `autoai-runtime` 的机器，再新建会话。
+
 变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)。
 
 ---
@@ -94,7 +96,7 @@ autoai 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 - [Bun](https://bun.sh) >= 1.3.11（构建脚本与前端）
 - Go 1.26+（与 `apps/server/go.mod` 一致）
 - Rust 1.96+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH。`Cargo.lock` 锁定的依赖要求 1.96，低于此版本会报依赖不支持当前 rustc）
-- Linux 上编 runtime 还需要 C 编译器、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），否则 `alsa-sys` 构建失败
+- Linux 上编 runtime 还需要 C 编译器、C++ 编译器（`g++`，依赖 `openh264-sys2` 需要 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`；运行时需要 `libasound.so.2`。缺任一依赖会出现 `cargo build` exit 101 或链接失败
 - PostgreSQL 14+（Go 服务持久化层；首次启动自动迁移）
 
 ### PostgreSQL 配置
@@ -160,6 +162,10 @@ DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-
 WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server run ./cmd/agent
 ```
 
+### 健康检查
+
+真实的健康检查路由是 `GET /healthz`，返回 `{"ok":true,"data":{"modules":[...]}}`（如 `auth`、`bots`、`session`、`runtimepkg`）。`/api/version`、`/api/health` 不是该服务的路由，会返回 404。`GET /api/runtime/version` 在尚未放入 runtime 制品时返回 `ok:true` 且 `version` 为空字符串，属于正常现象，以 `ok` 为准。
+
 ### 常用环境变量
 
 | 变量 | 说明 |
@@ -183,8 +189,9 @@ WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server
    - **不要**设 `SSO_OIDC_*`（登录页只出现 Google）
 3. `bun install && bun run build:web && bun run build:server && bun run build:runtime`
 4. `set -a && source .env && set +a && ./dist/server/agent-go`
-5. 打开站点 → Google 登录 → 进工作台；`GET /api/auth/providers` 应含 `google`、无企业 SSO
+5. 打开站点 → Google 登录 → 进工作台；`GET /api/auth/providers` 应含 `google`、无企业 SSO；`GET /healthz` 返回 `ok:true`
 6. 还没有助手时，在「新建助手」弹窗点「添加本机」；已有助手时，打开该助手的设置 →「插件设置」→「远控」→「添加环境」→「添加本机」→ 按安装命令跑 runtime → 设备上线
+7. 无 Docker daemon 时，第 6 步注册的本机 runtime 就是新建会话所需的工作环境；未注册 runtime 前 `POST /api/sessions` 会返回 400「工作环境不可用…Docker 不可用…」
 
 ---
 

@@ -19,7 +19,7 @@ autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`).
 - [Bun](https://bun.sh) >= 1.3.11 (build scripts and web frontend)
 - Go 1.26+ (see `apps/server/go.mod`)
 - Rust 1.96+ (only needed to build `autoai-runtime`; dependencies locked in `Cargo.lock` require 1.96)
-- On Linux, building the runtime also needs a C compiler, `pkg-config`, and the ALSA development headers (Debian/Ubuntu: `build-essential pkg-config libasound2-dev`); otherwise the `alsa-sys` build fails
+- On Linux, building the runtime also needs a C compiler, a C++ compiler (`g++`; `openh264-sys2` requires a C++ toolchain), `pkg-config`, and the ALSA development headers (Debian/Ubuntu: `build-essential pkg-config libasound2-dev`), plus `libstdc++-11-dev` (or the matching libstdc++ development package) and `linux-libc-dev`; the binary needs `libasound.so.2` at runtime. A missing dependency causes `cargo build` to exit 101 or fail at link time
 - PostgreSQL 14+ (migrations run automatically on first start)
 
 ## Clone, build, and run
@@ -47,6 +47,8 @@ WS_STATIC_DIR="$PWD/dist/web" WS_AGENTS_ROOT="$PWD/.ws-agents" go -C apps/server
 
 Build the headless runtime (optional, for local or SSH execution hosts) with `bun run build:runtime`, which produces `apps/runtime/target/release/autoai-runtime` and copies it to `{WS_AGENTS_ROOT}/runtime-artifacts` (or `AUTOAI_RUNTIME_ARTIFACTS`) as `autoai-runtime-<os>-<arch>`. The "Add local machine" install command downloads the runtime from that directory, so run `bun run build:runtime` before using it; until then the download returns 404 and the install command stops and prints the reason from the gateway, for example `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`. Without Docker, a local machine running the runtime is the work environment to use. See [docs/runtime-host.md](docs/runtime-host.md).
 
+**Work environment and Docker:** creating a session requires an available work environment. Without a local Docker daemon (or without the `autoai/user-desktop:latest` image), cloud desktops are unavailable and `POST /api/sessions` returns 400 ("工作环境不可用…Docker 不可用…可以改用『添加本机』"). In that case, use "添加本机" (Add local machine) from the "新建助手" dialog or from assistant settings → "插件设置" → "远控" → "添加环境", run its install command on a machine that will host `autoai-runtime`, and create the session after that machine is online.
+
 **Cloud desktop image (optional):** This repository does not publish the cloud desktop image, and there is no registry to pull it from. When the gateway creates an Ubuntu cloud desktop, it uses `autoai/user-desktop:latest` from the local Docker. Without that image, creation fails and suggests using "添加本机" (Add local machine). To use the Ubuntu cloud desktop, run this from the repository root on the amd64 Linux machine whose Docker the gateway uses:
 
 ```bash
@@ -62,6 +64,10 @@ DEPLOY_HOST=deploy.example.com KYLIN_ISO=~/Downloads/Kylin-Desktop-V10-SP1-2503-
 ```
 
 The related files are in `images/kylin-desktop/`. If you do not build any cloud desktop image, use "添加本机" (Add local machine) to connect a machine that runs autoai-runtime; local and SSH runtimes work without it.
+
+## Health check
+
+The real health endpoint is `GET /healthz`, which returns `{"ok":true,"data":{"modules":[...]}}` (for example `auth`, `bots`, `session`, `runtimepkg`). `/api/version` and `/api/health` are not routes on this server and return 404. When no runtime artifact has been published yet, `GET /api/runtime/version` returns `ok:true` with an empty `version` string; treat `ok` as authoritative.
 
 ## Configuration notes
 
