@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -374,105 +373,6 @@ func (m *Manager) AttachSession(ctx context.Context, req app.SessionAttachReques
 		m.replayPendingPermissions(sessionID, userID)
 	}
 	return result, nil
-}
-
-// writeAttachEnv 写入 AttachSession.Env：平台附着种子（含长任务继承的本尊选择），不走插件写入校验。
-func (m *Manager) writeAttachEnv(ctx context.Context, userID, sessionID string, env map[string]string) error {
-	return m.store.UpsertSessionOverrideEnv(ctx, userID, sessionID, env)
-}
-
-func concreteAttachWorkspaceDevice(env map[string]string) string {
-	id := strings.TrimSpace(env[desktop.EnvWorkspaceDevice])
-	if id == "" || strings.EqualFold(id, linuxhost.LegacyDockerTerminalID) {
-		return ""
-	}
-	return id
-}
-
-// FixSessionWorkspace 会话绑定工作区不可用（删除/回收/下架）时换成 Ubuntu 云桌面并写回会话。
-func (m *Manager) FixSessionWorkspace(ctx context.Context, userID, sessionID string) error {
-	return m.migrateSessionWorkspaceDevice(ctx, userID, sessionID)
-}
-
-// migrateSessionWorkspaceDevice 将旧 docker、空绑定或已失效终端改写为可用 Ubuntu 云桌面。
-// 助手本尊创建若已在 Attach Env 写入选定设备，则跳过本函数（见 AttachSession）。
-func (m *Manager) migrateSessionWorkspaceDevice(ctx context.Context, userID, sessionID string) error {
-	if m == nil || m.linuxHost == nil || m.store == nil || m.desktop == nil {
-		return nil
-	}
-	env, err := m.store.GetSessionOverrideEnv(ctx, userID, sessionID)
-	if err != nil {
-		return err
-	}
-	cur := strings.TrimSpace(env[desktop.EnvWorkspaceDevice])
-	next, err := m.resolveSessionWorkspaceDevice(ctx, userID, cur)
-	if err != nil {
-		return err
-	}
-	if next == "" || next == cur {
-		return nil
-	}
-	label := desktop.PlatformFlavorLabel(desktop.PlatformFlavorUbuntu)
-	if name := strings.TrimSpace(m.desktop.TerminalLabel(userID, next)); name != "" {
-		label = name
-	}
-	slog.Info("session workspace rematerialized", "user", userID, "session", sessionID, "from", cur, "to", next)
-	return m.store.UpsertSessionOverrideEnv(ctx, userID, sessionID, map[string]string{
-		desktop.EnvWorkspaceDevice:  next,
-		"WS_WORKSPACE_DEVICE_LABEL": label,
-	})
-}
-
-// resolveSessionWorkspaceDevice 绑定仍可用则保留/唤醒；缺失或不可拉起则新建 Ubuntu。
-func (m *Manager) resolveSessionWorkspaceDevice(ctx context.Context, userID, deviceID string) (string, error) {
-	deviceID = strings.TrimSpace(deviceID)
-	deviceID = m.linuxHost.MigrateDeviceID(userID, deviceID)
-	if deviceID != "" && m.desktop.HasTerminalRecord(userID, deviceID) {
-		if !m.linuxHost.Owns(userID, deviceID) {
-			return deviceID, nil
-		}
-		live, handled, err := m.linuxHost.EnsureIfOwned(ctx, userID, deviceID)
-		if err == nil && strings.TrimSpace(live) != "" {
-			return live, nil
-		}
-		if !handled {
-			return deviceID, nil
-		}
-	}
-	id, err := m.EnsurePlatformDesktop(ctx, userID, desktop.PlatformFlavorUbuntu)
-	if err == nil {
-		return id, nil
-	}
-	// 没有 Docker（或云桌面起不来）时，改用用户自己添加且在线的本机 / SSH 终端。
-	if local := m.onlineUserWorkspaceDevice(userID); local != "" {
-		slog.Info("session workspace falls back to user terminal", "user", userID, "from", deviceID, "to", local, "cloudErr", err)
-		return local, nil
-	}
-	return "", fmt.Errorf("工作环境不可用：Ubuntu 云桌面无法启动（%w）；如不使用 Docker，请添加本机并在该机器上运行 autoai-runtime，待其上线后重试", err)
-}
-
-// onlineUserWorkspaceDevice 返回一台在线、可作工作空间、由用户自己添加（非平台云桌面）的终端；没有则空串。
-func (m *Manager) onlineUserWorkspaceDevice(userID string) string {
-	if m == nil || m.desktop == nil {
-		return ""
-	}
-	views, err := m.desktop.ListTerminals(userID)
-	if err != nil {
-		return ""
-	}
-	best := ""
-	for _, v := range views {
-		if !v.Online || !v.WorkspaceOk || strings.EqualFold(strings.TrimSpace(v.ProvisionedBy), "platform") {
-			continue
-		}
-		if m.linuxHost != nil && m.linuxHost.Owns(userID, v.ID) {
-			continue
-		}
-		if best == "" || v.ID < best {
-			best = v.ID
-		}
-	}
-	return best
 }
 
 // EnqueuePrompt 实现 RuntimeManager：立刻启动一轮 prompt（无持久化队列）；忙时等到上一轮退出。
@@ -851,95 +751,6 @@ func (m *Manager) stopSessionTurn(sessionID, userID, reason, queueError string) 
 		Type:            "turn.progress",
 		Data:            map[string]any{"phase": "idle"},
 	})
-}
-
-// IsSessionTurnRunning 判断会话当前是否确有 turn 在执行。
-func (m *Manager) IsSessionTurnRunning(sessionID string) bool {
-	running, _, _, _, _ := m.SessionTurnRuntimeSnapshot(sessionID)
-	if running {
-		return true
-	}
-	return m.sessionHasActivePromptJob(sessionID)
-}
-
-// SessionTurnRuntimeSnapshot 返回会话「当前 turn」的精确运行态快照。
-// running 为真表示确有一个 turn 正在进行（非「进程存活」），attach 时据此如实还原前端顶栏与阶段计时。
-func (m *Manager) SessionTurnRuntimeSnapshot(sessionID string) (running bool, phase, toolName, turnID string, startedAt time.Time) {
-	sessionID = NormalizeSessionID(sessionID)
-	if sessionID == "" {
-		return false, "", "", "", time.Time{}
-	}
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	st, ok := m.sessionRuntime[sessionID]
-	if !ok {
-		return false, "", "", "", time.Time{}
-	}
-	return true, st.Phase, st.ToolName, st.TurnID, st.Updated
-}
-
-// trackTurnRuntime 在事件分发收口（pushEnvelope）维护每会话「当前 turn」精确运行态。
-// 仅跟踪主 run（runId 为空或 "main"）。同一阶段保留 Updated，并把 startedAt 写进信封供前端计时。
-func (m *Manager) trackTurnRuntime(sessionID string, envelope wsx.Envelope) {
-	if envelope.RunID != "" && envelope.RunID != "main" {
-		return
-	}
-	switch envelope.Type {
-	case "turn.progress":
-		data, _ := envelope.Data.(map[string]any)
-		phase := strings.TrimSpace(stringValue(data["phase"], ""))
-		// 空 / idle / aborting 均表示当前 turn 不再处于活跃执行态。
-		if phase == "" || phase == "idle" || phase == "aborting" {
-			m.clearTurnRuntime(sessionID)
-			return
-		}
-		toolName := strings.TrimSpace(stringValue(data["toolName"], ""))
-		now := time.Now().UTC()
-		startedAt := now
-		m.mu.Lock()
-		if m.sessionRuntime == nil {
-			m.sessionRuntime = make(map[string]sessionTurnRuntime)
-		}
-		if prev, ok := m.sessionRuntime[sessionID]; ok &&
-			prev.Phase == phase &&
-			prev.ToolName == toolName &&
-			!prev.Updated.IsZero() {
-			startedAt = prev.Updated
-		}
-		m.sessionRuntime[sessionID] = sessionTurnRuntime{
-			Phase:    phase,
-			ToolName: toolName,
-			TurnID:   envelope.TurnID,
-			Updated:  startedAt,
-		}
-		m.mu.Unlock()
-		if data != nil {
-			data["startedAt"] = startedAt.Format(time.RFC3339Nano)
-		}
-	case "turn.terminal", "session.error":
-		m.clearTurnRuntime(sessionID)
-	}
-}
-
-func (m *Manager) clearTurnRuntime(sessionID string) {
-	m.mu.Lock()
-	delete(m.sessionRuntime, sessionID)
-	_, pendingMode := m.pendingSessionMode[sessionID]
-	if pendingMode {
-		delete(m.pendingSessionMode, sessionID)
-	}
-	_, pendingPlan := m.pendingPlanExecute[sessionID]
-	if pendingPlan {
-		delete(m.pendingPlanExecute, sessionID)
-	}
-	m.mu.Unlock()
-	// mode 权威在 DB；flag 只表示 idle 后要再推一次给活进程。
-	if pendingMode || pendingPlan {
-		m.applySessionMode(context.Background(), sessionID, m.cursorUserModeOf(sessionID))
-	}
-	if pendingPlan {
-		m.enqueuePlanExecuteContinue(sessionID)
-	}
 }
 
 // markPendingSessionMode 标记 idle 后需按 DB 中的 WS_AGENT_MODE 补发 set_mode。
