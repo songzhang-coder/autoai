@@ -89,7 +89,7 @@ fn find_device(host: &cpal::Host, name: &str, input: bool) -> Result<cpal::Devic
   let mut names = Vec::new();
   let mut best: Option<(i32, cpal::Device)> = None;
   for d in iter {
-    let label = d.name().unwrap_or_default();
+    let label = d.description().map(|desc| desc.name().to_string()).unwrap_or_default();
     names.push(label.clone());
     if needle.is_empty() {
       return Ok(d);
@@ -147,7 +147,7 @@ pub fn open(
         let play_dev = find_device(&host, &playback_name, false)?;
         let cap_cfg = StreamConfig {
           channels: 1,
-          sample_rate: cpal::SampleRate(rate),
+          sample_rate: rate,
           buffer_size: cpal::BufferSize::Default,
         };
         let play_cfg = cap_cfg.clone();
@@ -158,7 +158,7 @@ pub fn open(
         let cap_stream = match cap_dev.default_input_config().map(|c| c.sample_format()) {
           Ok(SampleFormat::I16) => cap_dev
             .build_input_stream(
-              &cap_cfg,
+              cap_cfg,
               move |data: &[i16], _| {
                 let mut pcm = Vec::with_capacity(data.len() * 2);
                 for &v in data {
@@ -173,7 +173,7 @@ pub fn open(
             .map_err(|e| format!("build capture: {e}"))?,
           _ => cap_dev
             .build_input_stream(
-              &cap_cfg,
+              cap_cfg,
               move |data: &[f32], _| {
                 let mut pcm = Vec::with_capacity(data.len() * 2);
                 for &s in data {
@@ -191,7 +191,7 @@ pub fn open(
 
         let play_stream = play_dev
           .build_output_stream(
-            &play_cfg,
+            play_cfg,
             move |data: &mut [f32], _| {
               let need = data.len() * 2;
               let mut buf = vec![0u8; need];
