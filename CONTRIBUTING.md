@@ -48,6 +48,8 @@ cd ../web && bun test                              # 前端单元测试（bun:te
 
 插件商店与 `.plugins/` 为可选项：核心网关与工作台在未配置 `GITLAB_*` 时即可构建运行。
 
+维护者发布与部署请按 [docs/release-checklist.md](docs/release-checklist.md) 执行，部署后可用 `scripts/smoke.sh` 做只读自检。
+
 ## 公开仓库
 
 - 克隆地址是 `https://github.com/songzhang-coder/autobot.git`。

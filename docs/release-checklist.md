@@ -1,0 +1,65 @@
+# autobot 发布与部署清单
+
+> 适用：维护者发布新版本（如 v0.x.y）并按流程部署到线上/测试网关。配套只读自检脚本：[`scripts/smoke.sh`](../scripts/smoke.sh)。
+> 原则：**先落盘报告/备份，再停服务；只精准停止目标 PID，不碰数据库与宿主机 runtime；任何输出不打印密钥。**
+
+## 1. 发布前
+
+- [ ] 版本号统一（通常 13 处）：根 `package.json`、`apps/web/package.json`、`packages/*/package.json`（含 `@auto-ai/agent-linux-x64` 依赖）、`bun.lock`、`apps/runtime/Cargo.toml` + `Cargo.lock`（`autoai-runtime` 条目）、`apps/mobile/pubspec.yaml`（`0.x.y+N`）、`apps/server/cmd/desk-worker/main.go`（`workerVersion`）、`docs/demo.md`；`bun install --frozen-lockfile` 通过
+- [ ] `CHANGELOG.md` 新增 `## [x.y.z] - YYYY-MM-DD` 小节，附版本 compare 链接
+- [ ] `docs/roadmap.md` 记录本批次进展
+- [ ] 本地全量验证：
+  - [ ] `cd apps/web && TZ=UTC bun test` 全过
+  - [ ] `cd apps/web && bunx tsc --noEmit` 与仓库根 `bunx tsc --noEmit` 均 0 error
+  - [ ] `bun run build:web` 成功
+  - [ ] `cd apps/server && TEST_DATABASE_URL=... go test ./... -count=1` 36 包全过；`go vet ./...`、`gofmt -l .` 干净
+  - [ ] `bash -n scripts/smoke.sh`、`bash -n scripts/quickstart.sh`
+- [ ] 提交说明清晰（结构重构 / 文档 / `chore(release): vX.Y.Z` 分开提交），工作树干净
+
+## 2. 发布
+
+- [ ] 推送 main（fast-forward）：`git push origin main`
+- [ ] annotated tag：`git tag -a vX.Y.Z -m 'vX.Y.Z'` → `git push origin refs/tags/vX.Y.Z`；核对 `git ls-remote origin main refs/tags/vX.Y.Z` 与 `vX.Y.Z^{}` 指向同一 commit
+- [ ] GitHub Release（latest，非 draft/prerelease）：标题 `vX.Y.Z`，正文包含「新增 / 重构 / 验证 / 升级提示」，长度适中；发布说明草稿可先落盘 `autoai-release-notes-vX.Y.Z.md`
+- [ ] 等待 CI 三个 workflow 全绿：`ci`、`flutter`、`cargo`（记录 run id；若失败先修复再重跑；外部限流可用 GitHub UI 重跑失败 jobs）
+
+## 3. 构建与部署
+
+- [ ] 重建三产物并记录 sha256/大小：
+  - [ ] web：`bun run build:web` → `dist/web`（index.html 与 `assets/index-*.js`）
+  - [ ] server：`bun run build:server` → `dist/server/agent-go`
+  - [ ] runtime：用 Rust 工具链 `bun run build:runtime` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64` + `.json`
+- [ ] 先把本批报告草稿落盘（含基线、提交、tag、Release、CI、哈希、回滚路径）
+- [ ] 备份旧三件套到备份目录（统一时间戳）：`web.<index8>.<TS>.tar.gz`、`agent-go.<sha8>.<TS>`、`autoai-runtime-linux-x64.<旧版本>.<TS>`（+ `.json`）
+- [ ] 核验目标网关进程：`cat gateway.pid` → `/proc/<pid>/cmdline` 与 `cwd` 一致（不要用 `pgrep | head -1` 猜 PID）
+- [ ] 精准停止：仅 `kill -TERM <pid>` 并等待退出（日志应出现 `graceful shutdown`）；**不碰** PostgreSQL 与宿主 runtime
+- [ ] 原子替换：新文件写到同目录临时名后 `mv` 覆盖；web 用新目录切换后删除旧目录
+- [ ] 按既有方式启动新网关（`env -i` + 加载部署 env + `exec ./dist/server/agent-go`），确认新 PID，写入 pidfile
+- [ ] 在网关日志追加 marker：`=== [vX.Y.Z] start new server at <ISO时间> (commit <sha>) ===`，记录行号
+- [ ] 不修改部署 env；确认权限 600，密钥变量计数不变（只计数不打印）
+
+## 4. 部署后验收
+
+- [ ] 只读自检全 PASS：
+  ```bash
+  scripts/smoke.sh --base-url http://127.0.0.1:18080 \
+    --static-dir /path/to/autoai-check/dist/web \
+    --server-file /path/to/autoai-check/dist/server/agent-go \
+    --runtime-file /path/to/autoai-check/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64 \
+    --log /path/to/gateway.log --pidfile /path/to/gateway.pid
+  ```
+  （应 PASS `/healthz`、`/` 哈希一致、`/settings/models` 200、`/api/nope` 404、runtime version/sha 一致、未登录 401、pidfile 进程存活；日志错误计数仅报告）
+- [ ] 浏览器/脚本核对 `/settings/models` 深链 200，登录周期 `login → me → logout → 再 login` 通过
+- [ ] `/api/llm/status`：未登录 401；登录后 200、`source` 符合预期、加密状态启用、响应无密钥泄漏；`/api/llm/providers` 无脏数据
+- [ ] DB 只读核对：`agent.llm_providers` 0 行（或预期值）、`agent.web_sessions` 本机会话行存在
+- [ ] 日志自 marker 起 `level=ERROR|panic|FATAL` 为 0；旧 PID 已退出、新 PID/PG/宿主 runtime 存活
+- [ ] 文档克隆（如 `autoai-docs`）`git pull --ff-only` 到新 HEAD 且干净
+- [ ] 补全报告（提交/tag/Release/CI/PID/marker/哈希/备份名/验收表/遗留项/主会话独立核对命令），做一次密钥扫描（确保报告无明文 key/token）
+
+## 5. 回滚路径
+
+1. 精准停止当前网关 PID（`kill -TERM`，等待退出）。
+2. 从备份目录恢复旧三件套（按备份名覆盖到部署目录；web 解包到旧内容目录）。
+3. 用同一启动方式启动旧 server，写入新 PID 到 pidfile，并追加 marker（注明 rollback）。
+4. 执行 `scripts/smoke.sh` 确认回滚后 `/healthz`、`/` 哈希、runtime version 等与旧版本一致。
+5. 如需回退源码/标签：`git revert <release commit>` 或切回旧 tag 重新走发布流程；数据库迁移如可逆按对应迁移回滚（本清单不涉及不可逆 schema 变更时无需操作）。

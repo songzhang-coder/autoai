@@ -99,3 +99,4 @@ Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
 - 架构与协议：[architecture.md](architecture.md)、[ws-v4-protocol.md](ws-v4-protocol.md)
 - 运行时与远程执行：[runtime-host.md](runtime-host.md)、[remote-control-v2.md](remote-control-v2.md)
 - 路线图与参与方式：[roadmap.md](roadmap.md)、[CONTRIBUTING.md](../CONTRIBUTING.md)
+- 发布/部署自检：[release-checklist.md](release-checklist.md)、`scripts/smoke.sh`（只读检查网关与制品一致性）

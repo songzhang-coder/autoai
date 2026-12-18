@@ -329,7 +329,7 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 路线图
 
-5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；常见问题见 [docs/faq.md](docs/faq.md)；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
+5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；常见问题见 [docs/faq.md](docs/faq.md)；部署/发布流程与回滚见 [docs/release-checklist.md](docs/release-checklist.md)（部署后可用 `scripts/smoke.sh` 做只读自检）；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
 
 ---
 

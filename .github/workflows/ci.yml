@@ -78,8 +78,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Check quickstart script
-        run: bash -n scripts/quickstart.sh
+      - name: Check shell scripts
+        run: |
+          bash -n scripts/quickstart.sh
+          bash -n scripts/smoke.sh
       - name: Validate docker compose config
         run: docker compose -f docker-compose.yml config >/dev/null
       - uses: oven-sh/setup-bun@v2
