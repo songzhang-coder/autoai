@@ -121,6 +121,8 @@ LLM_API_KEY=                 # API key for that service
 
 These variables are the gateway's default model, used when a session has not selected a model provider of its own. Providers can also come from the llm plugin (LLM Switch) in the plugin store and be picked under "主 bot 模型" (main bot model) in the assistant settings. Without `GITLAB_*` there is no plugin store, so use the environment variables above.
 
+A database-backed default model can also be managed through the model settings API (`/api/llm/providers`, `/api/llm/status`); the DB default takes precedence over `LLM_*` and applies without restarting the gateway. See [docs/llm-config.md](docs/llm-config.md) for the API contract and security boundaries.
+
 - **Model providers:** set the default model with the gateway environment variables `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_API_KEY` (optional `LLM_AUTH_TOKEN`); see **Model** above. When the plugin store is configured, the llm plugin (LLM Switch) can also add providers, which are then picked under "主 bot 模型" (main bot model) in the assistant settings.
 
 Database-backed tests need `TEST_DATABASE_URL` or `DATABASE_URL`.

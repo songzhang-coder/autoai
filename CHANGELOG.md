@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Model configuration API: `GET/POST/PUT /api/llm/providers`, `DELETE /api/llm/providers/{id}`, `POST /api/llm/providers/{id}/default`, `POST /api/llm/providers/{id}/test`, and `GET /api/llm/status`, backed by `agent.llm_providers` (migration 065). Responses expose only `hasApiKey`/`hasAuthToken`, never the secrets.
 - Public roadmap in `docs/roadmap.md`, linked from the Chinese and English READMEs.
 - `scripts/quickstart.sh`: one-command local setup (dependency checks, `.env` bootstrap, managed local dev PostgreSQL, on-demand web/server/runtime builds, local login and model hints; `--dry-run`, `--no-runtime`, `--force-build`).
 
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Default model resolution now prefers a database-backed default provider (hot lookup, no gateway restart) over the `LLM_*` environment variables, falling back to env when no DB default exists. Error messages now point to the settings page.
 - Simplified the README quick start to lead with `scripts/quickstart.sh`; manual steps remain under "Manual setup (advanced)".
 - Updated the `autoai-logo-lockup.png` wordmark to autobot while keeping the file name and 1078x323 dimensions.
 - CI: added a `bash -n scripts/quickstart.sh` syntax check to the web job.
