@@ -867,7 +867,7 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 
 // skipStaticForPath 让 WebSocket 与 API 走 mux，避免 dist 里同名文件抢走握手。
 func skipStaticForPath(pathname string) bool {
-	return pathname == "/ws" || strings.HasPrefix(pathname, "/ws/") || strings.HasPrefix(pathname, "/api/")
+	return pathname == "/ws" || strings.HasPrefix(pathname, "/ws/") || pathname == "/api" || strings.HasPrefix(pathname, "/api/")
 }
 
 // tryStatic 按优先级返回前端静态资源；SPA 路由在无实体文件时回退 index.html。
@@ -882,6 +882,9 @@ func (s *Server) tryStatic(w http.ResponseWriter, r *http.Request) bool {
 	if strings.HasPrefix(r.URL.Path, "/downloads/") && s.serveDownload(w, r) {
 		return true
 	}
+	if r.URL.Path == "/" {
+		return s.trySpaFallback(w, r)
+	}
 	name, ok := staticRelPath(r.URL.Path)
 	if !ok {
 		return false
@@ -890,11 +893,32 @@ func (s *Server) tryStatic(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // trySpaFallback 对 SPA 路由返回 index.html，支持 History API。
+// 显式前端路由（如 /settings/models）始终回退；其余仅接受无扩展名且 Accept 含 text/html 的路径，
+// 避免把缺失的静态资源 / API 路径误判成 200。
 func (s *Server) trySpaFallback(w http.ResponseWriter, r *http.Request) bool {
-	if !isSpaRoute(r.URL.Path) {
+	if !isSPACandidate(r) {
 		return false
 	}
 	return s.serveSpaIndex(w, r)
+}
+
+func isSPACandidate(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	pathname := r.URL.Path
+	if pathname == "" || !strings.HasPrefix(pathname, "/") || strings.Contains(pathname, "..") || strings.Contains(pathname, "\\") {
+		return false
+	}
+	if isSpaRoute(pathname) {
+		return true
+	}
+	if pathname == "/downloads" || strings.HasPrefix(pathname, "/downloads/") ||
+		strings.HasPrefix(pathname, "/assets/") || path.Ext(pathname) != "" {
+		return false
+	}
+	accept := strings.ToLower(r.Header.Get("Accept"))
+	return strings.Contains(accept, "text/html")
 }
 
 // serveDownload 从 WS_DOWNLOAD_DIR 下发桌面安装包（autoai.dmg / autoai-setup.exe）。
@@ -950,7 +974,7 @@ func (s *Server) serveStaticFile(w http.ResponseWriter, r *http.Request, name st
 }
 
 func isSpaRoute(pathname string) bool {
-	if pathname == "/" || pathname == "/login" || pathname == "/work" || pathname == "/plugin" || pathname == "/admin" {
+	if pathname == "/" || pathname == "/login" || pathname == "/work" || pathname == "/plugin" || pathname == "/admin" || pathname == "/settings/models" {
 		return true
 	}
 	if strings.HasPrefix(pathname, "/work/") || strings.HasPrefix(pathname, "/plugin/") || strings.HasPrefix(pathname, "/admin/") {
