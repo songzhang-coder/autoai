@@ -49,7 +49,7 @@ cd ../web && bun test                              # 前端单元测试（bun:te
 
 ## 公开仓库
 
-- 克隆地址是 `https://github.com/songzhang-coder/autoai.git`。
+- 克隆地址是 `https://github.com/songzhang-coder/autobot.git`。
 - 不要提交真实密钥、私钥、钉死的网关证书、内网主机、员工账号或公司域名。示例用 `example.com`、文档地址 `203.0.113.0/24` 和占位用户 `dev`。
 - `scripts/deploy.ts` 不带默认主机：设置 `DEPLOY_HOST` 与 `DEPLOY_USER`。
 - 移动端默认连本机 `http://127.0.0.1:8765`，TLS 走系统信任库。

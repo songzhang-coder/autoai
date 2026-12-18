@@ -4,7 +4,7 @@ version = "0.1.1"
 description = "autobot 执行目标运行时：runtime.exec / fs / pty / proc / search / rc / computer 数据面"
 authors = ["Auto AI"]
 license = "MIT"
-repository = "https://github.com/songzhang-coder/autoai"
+repository = "https://github.com/songzhang-coder/autobot"
 edition = "2021"
 rust-version = "1.96"
 

@@ -26,8 +26,8 @@ autobot is an agent runtime built around a **Go WebSocket gateway** (`agent-go`)
 ## Clone, build, and run
 
 ```bash
-git clone https://github.com/songzhang-coder/autoai.git
-cd autoai
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
 bun install
 cp env.example .env          # change DATABASE_URL to a connection string that works on your machine; env.example sets WS_STATIC_DIR=./dist/web, which the gateway requires
 createdb autoai              # or create the database named in DATABASE_URL; createdb does not create the role or password in DATABASE_URL

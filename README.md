@@ -11,8 +11,8 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/songzhang-coder/autoai.git
-cd autoai
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
 bun install
 cp env.example .env          # 把 DATABASE_URL 改成你本机可用的连接串；WS_STATIC_DIR 由 env.example 设为 ./dist/web，网关必须有这个变量
 createdb autoai              # 或按 DATABASE_URL 建库；createdb 不会创建 DATABASE_URL 里的角色和密码
@@ -138,8 +138,8 @@ DATABASE_URL=postgres://autoai:change-me@127.0.0.1:5432/autoai?sslmode=disable
 ## 构建
 
 ```bash
-git clone https://github.com/songzhang-coder/autoai.git
-cd autoai
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
 bun install
 ```
 

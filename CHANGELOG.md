@@ -131,6 +131,6 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autoai/compare/v0.1.1...HEAD
-[0.1.1]: https://github.com/songzhang-coder/autoai/releases/tag/v0.1.1
-[0.1.0]: https://github.com/songzhang-coder/autoai/releases/tag/v0.1.0
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.1
+[0.1.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.0
