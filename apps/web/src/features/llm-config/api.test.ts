@@ -7,7 +7,7 @@ import {
   testLLMProvider,
   updateLLMProvider,
 } from './api'
-import { providerKeyLabel, providerMeta, statusView, validateProviderForm, emptyProviderForm } from './modelSettings'
+import { providerKeyLabel, providerMeta, statusView, validateProviderForm, emptyProviderForm, isModelSettingsPath } from './modelSettings'
 
 const realFetch = globalThis.fetch
 const g = globalThis as { window?: unknown }
@@ -98,5 +98,8 @@ describe('model settings helpers', () => {
     expect(providerKeyLabel(provider)).toBe('API Key 已保存 · Auth Token 未设置')
     expect(providerMeta(provider)).toContain('https://api.test/v1')
     expect(JSON.stringify(statusView({ configured: true, source: 'db', provider, count: 1 }))).not.toContain('secret')
+    expect(isModelSettingsPath('/settings/models')).toBe(true)
+    expect(isModelSettingsPath('/settings/models/')).toBe(true)
+    expect(isModelSettingsPath('/')).toBe(false)
   })
 })

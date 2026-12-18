@@ -14,6 +14,7 @@ function RedirectWorkToHome() {
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/', element: <WorkPage /> },
+  { path: '/settings/models', element: <WorkPage /> },
   { path: '/admin', element: <Navigate to="/" replace /> },
   { path: '/admin/*', element: <Navigate to="/" replace /> },
   { path: '/work', element: <RedirectWorkToHome /> },

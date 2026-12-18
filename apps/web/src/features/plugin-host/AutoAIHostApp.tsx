@@ -17,6 +17,7 @@ import { setCurrentSessionId } from '@/features/workbench/WorkbenchRuntime'
 import { applyHostEnvelope } from './hostEnvelope'
 import { ModelSettingsDialog } from '@/features/llm-config/ModelSettingsDialog'
 import { OnboardingCard } from '@/features/llm-config/OnboardingCard'
+import { isModelSettingsPath } from '@/features/llm-config/modelSettings'
 import { setOpenPluginViewHandler } from './openPluginView'
 import { hydrateAuthUser } from '@/shared/auth'
 import { redirectToLogin } from '@/shared/loginRedirect'
@@ -359,7 +360,11 @@ export function AutoAIHostApp() {
   const mainSidRef = useRef('')
   const botEditRef = useRef<HostBotEditHandle | null>(null)
   const [botsLoading, setBotsLoading] = useState(true)
-  const [modelSettingsOpen, setModelSettingsOpen] = useState(false)
+  const [modelSettingsOpen, setModelSettingsOpen] = useState(() => isModelSettingsPath(window.location.pathname))
+  const closeModelSettings = useCallback(() => {
+    setModelSettingsOpen(false)
+    if (isModelSettingsPath(window.location.pathname)) window.history.replaceState(null, '', '/')
+  }, [])
   const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
     try {
       return window.localStorage.getItem('autobot.onboarding.dismissed') === '1'
@@ -2068,7 +2073,7 @@ export function AutoAIHostApp() {
           onAllow={(updatedInput) => finishHostPermission('allow', updatedInput)}
         />
       ) : null}
-      <ModelSettingsDialog open={modelSettingsOpen} onClose={() => setModelSettingsOpen(false)} />
+      <ModelSettingsDialog open={modelSettingsOpen} onClose={closeModelSettings} />
     </div>
   )
 }

@@ -82,3 +82,9 @@ export function providerMeta(p: LLMProvider): string {
   const base = p.baseUrl ? ` · ${p.baseUrl}` : ''
   return `${p.protocol} · ${p.model}${base}`
 }
+
+/** 深链 /settings/models：直接打开独立模型设置弹窗。 */
+export function isModelSettingsPath(pathname: string): boolean {
+  const normalized = String(pathname || '').replace(/\/+$/, '')
+  return normalized === '/settings/models'
+}
