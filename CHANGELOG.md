@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-19
+
+Patch release introducing provider credential encryption at rest (`internal/secretbox`), the `llm-secrets-migrate` backfill helper, and a precise gitleaks allowlist for CI.
+
 ### Added
 
 - Static encryption for model provider credentials: `internal/secretbox` (AES-256-GCM, `AUTOBOT_SECRET_KEY` / multi-version `AUTOBOT_SECRET_KEYS`, `enc:v1:...` format with provider/field AAD) and `llm-secrets-migrate` helper (`--dry-run`, encrypt, `--decrypt` rollback). `agent.llm_providers` writes are sealed and reads transparently decrypt; legacy plaintext remains readable and unconfigured keys fall back to plaintext with a one-time warning.
@@ -14,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `docs/llm-providers-secrets.md` now documents the implemented format, environment variables, migration commands and test coverage.
+- CI secret scanning now ships a `.gitleaks.toml` that allowlists only documented package paths and environment variable names, keeping default rules and full-history scanning.
 
 ## [0.2.2] - 2026-12-19
 
@@ -201,7 +206,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.3
 [0.2.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.2
 [0.2.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.1
 [0.2.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.0
