@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Simplified the README quick start to lead with `scripts/quickstart.sh`; manual steps remain under "Manual setup (advanced)".
+- Updated the `autoai-logo-lockup.png` wordmark to autobot while keeping the file name and 1078x323 dimensions.
 - CI: added a `bash -n scripts/quickstart.sh` syntax check to the web job.
 
 ## [0.1.2] - 2026-12-19
