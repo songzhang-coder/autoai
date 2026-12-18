@@ -47,6 +47,8 @@ curl -kfsSL "https://<网关>/api/runtime/install.sh?userId=…&token=…" | bas
 
 Linux/Android/macOS 安装脚本（`install.sh`）支持参数（经 `bash -s --` 传入）：`--no-restart` 只更新二进制与配置、不停不重启旧 runtime；`--dry-run` 只打印检测结果与目标路径、不下载不写文件；`--config PATH` 使用独立配置文件路径（默认 `~/.autoai/config.json`）。脚本不会执行全局 `systemctl --user stop` 或全局 `pkill`：只按 pidfile 精确停止 `AUTOAI_CONFIG` 指向本配置的旧进程；macOS 还会校验 LaunchAgent plist 指向本配置，只停 app 路径且 `AUTOAI_CONFIG` 匹配的进程。覆盖配置与二进制前会备份为 `*.bak.<时间戳>`（macOS 旧 `.app` 备份到 `~/.autoai/backups/*.bak.<时间戳>`）；若已有 systemd user unit 或 LaunchAgent plist 指向别的配置会拒绝覆盖并退出。不传 `--no-restart` 时脚本会停止并重启与本配置对应的 runtime，在共享机器上运行前请先确认。
 
+> **安装脚本验证范围：** Linux 安装脚本有 11 个安装脚本单元测试（含 `--dry-run`、备份与精准停止断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上运行前请先阅读脚本头部说明，并用 `--dry-run` / `--no-restart` 确认行为；Windows 脚本支持 `-DryRun` / `-NoRestart` / `-ConfigPath`。
+
 Windows（在 PowerShell 中执行；先用 Windows 自带的 `curl.exe` 下载到临时目录再运行，下载失败时不会执行临时目录里上一次留下的脚本）：
 
 ```powershell

@@ -51,18 +51,34 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 **工作环境与 Docker：** 新建会话需要可用的工作环境。本机没有 Docker daemon（或缺少 `autoai/user-desktop:latest` 镜像）时，平台云桌面不可用，`POST /api/sessions` 会返回 400「工作环境不可用…Docker 不可用…可以改用『添加本机』」。此时请先在「新建助手」弹窗或助手设置 →「插件设置」→「远控」→「添加环境」里点「添加本机」，按安装命令注册并上线一台运行 `autoai-runtime` 的机器，再新建会话。
 
+**安装脚本验证状态：** Linux 安装脚本有 11 个安装脚本单元测试（含 `--dry-run`、备份与精准停止断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上执行前请先阅读脚本头部说明，并先使用 `--dry-run` / `--no-restart` 确认行为。
+
 变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)。
+
+---
+
+## 截图
+
+以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，无助手与可用工作环境时的空状态；未展示 AI 对话）：
+
+| 登录页 | 工作台空状态 | 新建助手弹窗 |
+|---|---|---|
+| ![登录页](docs/images/login.png) | ![工作台空状态](docs/images/workbench-empty.png) | ![新建助手](docs/images/new-assistant.png) |
+
+可复现的本机步骤与预期输出见 [docs/demo.md](docs/demo.md)；组件拓扑与数据流见 [docs/architecture.md](docs/architecture.md)。
 
 ---
 
 ## 目录
 
+- [截图](#截图)
 - [简介](#简介)
 - [模型提供商](#模型提供商)
 - [环境要求](#环境要求)
 - [构建](#构建)
 - [运行](#运行)
 - [测试](#测试)
+- [演示（docs/demo.md）](docs/demo.md)
 - [项目结构](#项目结构)
 - [技术栈](#技术栈)
 - [贡献](#贡献)

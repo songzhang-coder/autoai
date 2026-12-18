@@ -49,6 +49,8 @@ Build the headless runtime (optional, for local or SSH execution hosts) with `bu
 
 **Work environment and Docker:** creating a session requires an available work environment. Without a local Docker daemon (or without the `autoai/user-desktop:latest` image), cloud desktops are unavailable and `POST /api/sessions` returns 400 ("工作环境不可用…Docker 不可用…可以改用『添加本机』"). In that case, use "添加本机" (Add local machine) from the "新建助手" dialog or from assistant settings → "插件设置" → "远控" → "添加环境", run its install command on a machine that will host `autoai-runtime`, and create the session after that machine is online.
 
+**Installer verification status:** the Linux install script has 11 installer unit tests (including `--dry-run`, backup, and precise-stop assertions), static audit, and isolated validation. The Windows and macOS installers currently only have static/text-assertion unit tests; real-machine installation and the real restart path are **not yet verified** (recorded as unverified for now). Before running on a shared machine, read the script header and use `--dry-run` / `--no-restart` first.
+
 **Cloud desktop image (optional):** This repository does not publish the cloud desktop image, and there is no registry to pull it from. When the gateway creates an Ubuntu cloud desktop, it uses `autoai/user-desktop:latest` from the local Docker. Without that image, creation fails and suggests using "添加本机" (Add local machine). To use the Ubuntu cloud desktop, run this from the repository root on the amd64 Linux machine whose Docker the gateway uses:
 
 ```bash
@@ -131,6 +133,16 @@ CI workflows live in `.github/workflows/`:
 
 - `ci.yml`: gitleaks secret scan, Go (`gofmt` / `go vet` / `go test ./... -count=1` against a temporary PostgreSQL, failing if database tests were skipped / `build:server`), Web (`bun test` / `build:web`), and the Rust runtime (`cargo check --features headless` / `cargo test --features headless`).
 - `flutter.yml`: runs `flutter pub get`, `flutter test`, and `flutter build apk --debug` when `apps/mobile/**` changes.
+
+## Screenshots
+
+Screenshots below are from a real local isolated deployment (`WS_LOCAL_LOGIN=1`, empty state with no assistant/work environment; no AI conversation is shown):
+
+| Login | Empty workbench | New assistant dialog |
+|---|---|---|
+| ![Login](docs/images/login.png) | ![Empty workbench](docs/images/workbench-empty.png) | ![New assistant](docs/images/new-assistant.png) |
+
+For reproducible local steps and expected outputs see [docs/demo.md](docs/demo.md); architecture diagrams are in [docs/architecture.md](docs/architecture.md).
 
 ## Project layout
 

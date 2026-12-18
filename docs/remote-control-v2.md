@@ -139,4 +139,4 @@ kind=1 JPEG；flags bit0=关键帧
 - Linux 无桌面：列表可「打开远控」、workspace `protocol:""`、页签出工作环境 shell；caps 无 `rc2`；Agent 工具列表无 Computer/Browser。
 - Linux headless：启用桌面 → 用户目录解压 xvfb 与 XFCE → caps 含 `rc2` → 远控出画为 XFCE 桌面；Computer* 可用。
 - 控制面断开：远控会话随 `DropStreams` 关闭。
-- 用例：`.auto/test/远控/远控.md`；技能正本在 desktop 插件 `skills/desktop/SKILL.md`。
+- 手工验收：在工作台「远控」页签按上述场景逐项检查；技能正本在 desktop 插件 `skills/desktop/SKILL.md`。

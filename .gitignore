@@ -51,7 +51,6 @@ packages/agent-linux-x64/agent-runner
 # E2E / 临时调试产物
 .pw-profile/
 tmp/
-.auto/test/runs/
 
 __pycache__/
 

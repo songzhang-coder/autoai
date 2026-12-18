@@ -57,15 +57,15 @@ describe('workspaceOps.list', () => {
       url = u
       return Promise.resolve(new Response(JSON.stringify({ data: { entries: [] } })))
     }) as typeof fetch
-    await workspaceOps.list({ path: '.auto/test', cwd: '.' }, { sessionId: '', cwd: '.', device: 'rt-1' })
+    await workspaceOps.list({ path: '.auto/cases', cwd: '.' }, { sessionId: '', cwd: '.', device: 'rt-1' })
     const u = new URL(url)
     expect(u.searchParams.get('sessionId')).toBeNull()
     expect(u.searchParams.get('device')).toBe('rt-1')
     expect(u.searchParams.get('cwd')).toBe('.')
-    expect(u.searchParams.get('path')).toBe('.auto/test')
+    expect(u.searchParams.get('path')).toBe('.auto/cases')
   })
 
   test('会话与设备都空时不能列目录', async () => {
-    await expect(workspaceOps.list({ path: '.auto/test' }, { sessionId: '', cwd: '.' })).rejects.toThrow('会话未就绪')
+    await expect(workspaceOps.list({ path: '.auto/cases' }, { sessionId: '', cwd: '.' })).rejects.toThrow('会话未就绪')
   })
 })
