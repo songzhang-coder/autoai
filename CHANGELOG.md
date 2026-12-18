@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
+Second public release: installer hardening, docs/compliance updates, dependency upgrades, and TypeScript 7 / cpal 0.18 migrations.
+
 ### Added
 
 - Docs: add real local-deployment screenshots in `docs/images/` and a reproducible quick-start demo in `docs/demo.md`, linked from the Chinese and English READMEs.
@@ -16,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs: note that an incomplete default model config (`LLM_*`) fails at gateway startup with `default model config invalid` instead of only on the first turn; an all-empty `LLM_*` still starts and reports "未配置模型…" on the first turn.
 - Docs/compliance: add the Flutter mobile license inventory (`apps/mobile/pubspec.lock`, 56 hosted packages: BSD-3-Clause 50 / MIT 3 / Apache-2.0 3), expand `NOTICE` with H.264/AVC and WebRTC patent/export notices and Independent JPEG Group attribution, and document the engineering compliance self-assessment in `docs/licenses/` (not legal advice; see `NOTICE`).
 - Docs: document installer verification scope — the Linux installer has 14 installer unit tests, static audit, and isolated validation; the Windows/macOS installers only have static/text-assertion unit tests, and real-machine installation and the real restart path remain unverified.
+- Dependencies: upgrade `react-router-dom` 7.18.1 → 7.18.7 (#11), `@types/bun` 1.3.11 → 1.4.5 (#12), and `screencapturekit` 11.1.2 → 12.0.2 (#10).
+- Migrated the web toolchain to TypeScript 7.0.2 (#9): removed the unsupported `baseUrl` option, made the `@/*` path alias relative, and aligned TypedArray generics and `fetch` body types.
+- Upgraded `cpal` 0.15.3 → 0.18.2 (#6) and adapted `apps/runtime/src/audio/cpal_io.rs` to the cpal 0.18 API (device descriptions, `SampleRate` alias, `StreamConfig` by value).
 
 ### Fixed
 
@@ -120,5 +127,6 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autoai/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autoai/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/songzhang-coder/autoai/releases/tag/v0.1.1
 [0.1.0]: https://github.com/songzhang-coder/autoai/releases/tag/v0.1.0
