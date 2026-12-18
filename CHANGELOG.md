@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-19
+
+Patch release with the second behavior-preserving structure refactor (compact tool-result helpers and history wire helpers), refreshed login/assistant screenshots, and UI spot checks.
+
+### Changed
+
+- `internal/agentloop`: tool_use/tool_result normalization helpers (`sealMissingToolResults`, `groupMessagesByAPIRound`, `truncateHeadForPTLRetry`, block filters) moved from `compact.go` into `compact_tool_results.go`; behavior and signatures are unchanged. Added table tests for the extracted helpers.
+- `internal/common/store`: history wire slimming helpers (tool title/input trimming, context-usage resolution) moved from `session_events.go` into `session_events_wire.go`; exported API and response shape are unchanged.
+- Refreshed `docs/images/login.png` and `docs/images/new-assistant.png` to match the current UI.
+
+### Verified
+
+- Local-login notice close button: click hides the banner and writes `autobot.localLoginNotice.dismissed=1`; clearing the key restores it on reload.
+- Provider presets fill only protocol/base URL/model fields, never keys, and never save automatically (provider list and `agent.llm_providers` stay empty).
+
 ## [0.2.5] - 2026-12-19
 
 Patch release with the first behavior-preserving structure refactor of the Go gateway, refreshed UI screenshots, and documentation updates.
@@ -232,7 +247,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.6
 [0.2.5]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.5
 [0.2.4]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.4
 [0.2.3]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.3
