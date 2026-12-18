@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.8）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.9）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -44,7 +44,14 @@
 - ✅ 公开推广稿：`docs/launch.md` 与内部草稿更新到 v0.2.1（深链、UI 截图、Docker、Onboarding）。
 - ✅ v0.2.1：`/settings/models` 深链 + gateway SPA fallback + CI Docker Compose 配置校验。
 
+## P10 维护批次（2026-12-19）
+
+- ✅ 结构治理第五批：`internal/channel/manager.go` 1,108 → 912 行，turn 收口与浏览器事件推送拆到 `manager_turn_mode.go`（135 行）与 `manager_broadcast.go`（80 行）；web 侧 `HostBotList.tsx` 1,261 → 987 行，头像轨名牌拆到 `HostBotRailItem.tsx`（294 行），定位/摘要等纯函数抽到 `hostBotRailItemModel.ts` 并新增 9 个单测。
+- ✅ 隔离环境端到端验收：临时 PostgreSQL（55432）+ 临时网关（18765）+ 直接以 `AUTOAI_CONFIG` 启动 runtime 二进制，跑通「设备票据 → runtime 注册在线 → 新建助手 → `/ws` listen → 首条消息投递 → 结构化错误回推 → 事件入库」；全程未触碰线上 18080 / 15432 与宿主进程，结束后临时进程与目录全部清理。
+- ✅ v0.2.9：版本统一、CHANGELOG、tag 与 GitHub Release，以及全量重建部署验收。
+
 ## 长期（持续）
+
 
 - **可获得与传播**：中英文 README 与截图/demo 更新（含短视频/GIF）、5 分钟上手指南、规范的 Release Notes、Issue/PR 模板与社区渠道。
 - **稳定性**：定期健康巡检、发布前检查清单（备份、哈希、回滚路径）、Go/Web/Rust 回归测试、日志与错误信息降噪。

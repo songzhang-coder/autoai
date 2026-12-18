@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-19
+
+Maintenance release: fifth behavior-preserving structure refactor, plus an isolated end-to-end verification of the core flow (device ticket → runtime registration → assistant → first message).
+
+### Changed
+
+- Structure (behavior-preserving): `internal/channel/manager.go` 1,108 → 912 lines; turn cancellation/finalization moved to `manager_turn_mode.go` (135 lines) and browser event fan-out (`NotifyBrowserSessionMeta` and broadcast helpers) to `manager_broadcast.go` (80 lines).
+- Structure (web): `features/plugin-host/widgets/HostBotList.tsx` 1,261 → 987 lines; the avatar rail card moved to `HostBotRailItem.tsx` (294 lines) and its pure helpers (`clamp`, `railCardPlacement`, `railItemDutyBrief`, `railItemStatusLabel`, `railItemWorkspaceLabel`) to `hostBotRailItemModel.ts`, with 9 new unit tests.
+
+### Verified
+
+- Web unit tests 319 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures).
+- Isolated end-to-end run (temporary PostgreSQL on 55432 + gateway on 18765 + runtime started directly with `AUTOAI_CONFIG`): device ticket created, runtime registered online (`rt-ab4be26213411de7`), assistant created, `/ws` listen received `session.snapshot` / `session.ready`, the first message was delivered and answered with a structured `session.error` (no model provider configured in the isolated environment), and the event was persisted to `agent.session_events`. No live port (18080 / 15432) or host process was touched; all temporary processes, data and directories were removed afterwards.
+
 ## [0.2.8] - 2026-12-19
+
 
 ### Changed
 
@@ -281,7 +297,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.8...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.9...HEAD
+[0.2.9]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.9
 [0.2.8]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.8
 [0.2.7]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.7
 [0.2.6]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.6
