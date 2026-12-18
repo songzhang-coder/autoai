@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getLLMStatus, type LLMStatus } from './api'
+import { createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
 import './model-settings.css'
+
+export const LOCAL_INSTALL_SAFETY_NOTE =
+  '如果要在运行网关的同一台机器上执行安装命令，建议先阅读脚本头部并追加 --no-restart（只更新二进制/配置，不停止或重启现有 runtime，避免重启宿主 runtime）；命令包含一次性设备令牌，请勿粘贴到公开 Issue、日志或聊天记录。'
 
 type OnboardingCardProps = {
   onOpenModelSettings: () => void
@@ -11,6 +15,9 @@ type OnboardingCardProps = {
 /** 无助手空工作台的三步引导：不阻塞，可关闭；模型设置与新建助手直达。 */
 export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismiss }: OnboardingCardProps) {
   const [status, setStatus] = useState<LLMStatus | null>(null)
+  const [addingLocal, setAddingLocal] = useState(false)
+  const [installError, setInstallError] = useState('')
+  const [installCmds, setInstallCmds] = useState<{ label: string; cmd: string }[] | null>(null)
   useEffect(() => {
     let cancelled = false
     getLLMStatus()
@@ -22,6 +29,24 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
       cancelled = true
     }
   }, [])
+
+  const addLocalMachine = async () => {
+    if (addingLocal) return
+    setAddingLocal(true)
+    setInstallError('')
+    try {
+      const res = await createLocalTerminal()
+      setInstallCmds([
+        { label: 'Linux', cmd: res.installCmds.linux },
+        { label: 'macOS', cmd: res.installCmds.mac },
+        { label: 'Windows', cmd: res.installCmds.windows },
+      ].filter((row) => row.cmd))
+    } catch (err) {
+      setInstallError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAddingLocal(false)
+    }
+  }
 
   const modelReady = Boolean(status?.configured)
   const modelLabel = !status
@@ -60,8 +85,11 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
           </span>
           <div className="llm-step-body">
             <strong>添加工作环境并新建助手</strong>
-            <span className="llm-step-note">本机/SSH 用「添加本机」；有 Docker 也可新建云桌面</span>
+            <span className="llm-step-note">本机/SSH 点「添加本机」拿安装命令；有 Docker 也可新建云桌面</span>
           </div>
+          <button type="button" className="pc-btn is-sm" disabled={addingLocal} onClick={() => void addLocalMachine()}>
+            {addingLocal ? '生成中…' : '添加本机'}
+          </button>
           <button type="button" className="pc-btn is-sm" onClick={onCreateAssistant}>
             新建助手
           </button>
@@ -76,6 +104,36 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
           </div>
         </li>
       </ol>
+      {installError ? (
+        <p className="pc-error" role="alert">
+          {installError}
+        </p>
+      ) : null}
+      {installCmds ? (
+        <div className="llm-onboarding-install">
+          <p className="llm-install-safety">{LOCAL_INSTALL_SAFETY_NOTE}</p>
+          {installCmds.map((row) => (
+            <div className="llm-install-row" key={row.label}>
+              <div className="llm-install-head">
+                <span>{row.label}</span>
+                <button
+                  type="button"
+                  className="pc-btn is-sm"
+                  onClick={() => void navigator.clipboard?.writeText(row.cmd)}
+                >
+                  复制
+                </button>
+              </div>
+              <pre className="llm-install-cmd">{row.cmd}</pre>
+            </div>
+          ))}
+          <div className="llm-install-actions">
+            <button type="button" className="pc-btn is-sm is-primary" onClick={onCreateAssistant}>
+              我已执行，去新建助手
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }
