@@ -1,0 +1,31 @@
+name: flutter
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/flutter.yml"
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/flutter.yml"
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Test
+        run: flutter test
+      - name: Build debug APK
+        run: flutter build apk --debug
