@@ -135,6 +135,7 @@ if [ "$PG_MODE" = "local" ]; then
   need_cmd initdb "未找到可用 PG 连接且缺少 initdb。请安装 PostgreSQL 服务端（Debian/Ubuntu: sudo apt-get install postgresql；macOS: brew install postgresql@14），或设置可用的 DATABASE_URL"
   need_cmd pg_ctl "未找到可用 PG 连接且缺少 pg_ctl。请安装 PostgreSQL 服务端（Debian/Ubuntu: sudo apt-get install postgresql；macOS: brew install postgresql@14），或设置可用的 DATABASE_URL"
   DB_URL="postgres://autoai@127.0.0.1:${PG_PORT}/${DB_NAME}?sslmode=disable"
+  PG_MAINT_URL="postgres://autoai@127.0.0.1:${PG_PORT}/postgres?sslmode=disable"
   say "PostgreSQL: 将使用本地开发数据目录 $PG_DATA（端口 $PG_PORT）"
 else
   say "PostgreSQL: 复用外部连接"
@@ -193,10 +194,10 @@ if [ "$PG_MODE" = "local" ]; then
       say "本地开发 PostgreSQL 已在运行（端口 $PG_PORT）"
     fi
     for _ in $(seq 1 30); do
-      if psql "$DB_URL" -qAtc 'SELECT 1' >/dev/null 2>&1; then break; fi
+      if psql "$PG_MAINT_URL" -qAtc 'SELECT 1' >/dev/null 2>&1; then break; fi
       sleep 0.5
     done
-    if ! psql "$DB_URL" -qAtc 'SELECT 1' >/dev/null 2>&1; then
+    if ! psql "$PG_MAINT_URL" -qAtc 'SELECT 1' >/dev/null 2>&1; then
       die "本地 PostgreSQL 未能就绪；请查看日志 $PG_LOG_DIR/postgres.log"
     fi
     if [ "$(psql "$DB_URL" -qAtc "SELECT 1 FROM pg_database WHERE datname='$DB_NAME'" 2>/dev/null || true)" != "1" ]; then
@@ -211,7 +212,10 @@ else
   say "复用已有 PostgreSQL 连接，跳过本地 PG 启动与建库"
 fi
 
-step "4/7 按需构建 web / server / runtime"
+step "4/7 安装依赖并按需构建 web / server / runtime"
+say "安装工作区依赖：bun install --frozen-lockfile"
+run_cmd bun install --frozen-lockfile
+
 if [ "$FORCE_BUILD" = "1" ]; then
   say "已指定 --force-build，将重新构建 web、server 与 runtime"
 fi
@@ -292,7 +296,7 @@ if [ "${GATEWAY_STARTED:-0}" = "1" ]; then
       die "端口 $PORT 已被占用。请设置其它 WS_PORT（例如 WS_PORT=8766 ./scripts/quickstart.sh）或停止占用该端口的程序"
     fi
     mkdir -p "$PID_DIR"
-    nohup bash -c 'set -a; . "$1"; set +a; exec ./dist/server/agent-go' _ "$ENV_FILE" >> "$LOG_FILE" 2>&1 &
+    nohup env -u LLM_PROVIDER -u LLM_MODEL -u LLM_BASE_URL -u LLM_API_KEY -u LLM_AUTH_TOKEN bash -c 'set -a; . "$1"; set +a; exec ./dist/server/agent-go' _ "$ENV_FILE" >> "$LOG_FILE" 2>&1 &
     GW_PID=$!
     echo "$GW_PID" > "$PID_FILE"
     say "已启动网关（PID $GW_PID，日志 $LOG_FILE）"
@@ -324,13 +328,15 @@ elif grep -qE '^WS_LOCAL_LOGIN=1$' "$ENV_FILE" 2>/dev/null; then
 fi
 
 if [ "$LOCAL_LOGIN_ENABLED" = "1" ]; then
+  # 新版本网关（WS_LOCAL_LOGIN=1）会在 auth.Init 自动 upsert local-dev；这里保留幂等 SQL，
+  # 兼容旧构建并确保本脚本启动后立即可登录。
   LOGIN_SQL="INSERT INTO agent.web_sessions (token, user_id, provider, expires_at) VALUES ('local-dev', 'local', 'local', NOW() + INTERVAL '30 days') ON CONFLICT (token) DO UPDATE SET expires_at = EXCLUDED.expires_at;"
   if [ "$DRY_RUN" = "1" ]; then
     say "[dry-run] 将写入本地开发登录态（幂等）："
     say "  psql \"\$DATABASE_URL\" -c \"$LOGIN_SQL\""
   else
     psql "$(read_env_value DATABASE_URL)" -q -c "$LOGIN_SQL" >/dev/null
-    say "已写入本地开发登录态（local-dev）"
+    say "已写入本地开发登录态（local-dev；新版本网关启动时也会自动创建）"
   fi
   say "登录页：  http://127.0.0.1:${PORT}/"
   say "本地登录：http://127.0.0.1:${PORT}/api/auth/local/login"

@@ -1,11 +1,14 @@
 package auth
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"autoai/agent/internal/common/app"
 	"autoai/agent/internal/common/httpx"
@@ -43,10 +46,30 @@ func NewModule() *Module {
 }
 
 // Init 保存依赖并接入登录态持久化。
+// WS_LOCAL_LOGIN=1 时自动确保 local-dev 开发会话存在（幂等，仅本机开发用）。
 func (m *Module) Init(ctx *app.AppContext) error {
 	m.ctx = ctx
-	if ctx != nil {
-		ConfigureWebSessionStore(ctx.Store)
+	if ctx == nil {
+		return nil
+	}
+	ConfigureWebSessionStore(ctx.Store)
+	if strings.TrimSpace(os.Getenv("WS_LOCAL_LOGIN")) != "1" {
+		return nil
+	}
+	if ctx.Store == nil {
+		return fmt.Errorf("WS_LOCAL_LOGIN=1 but store is unavailable")
+	}
+	rec := store.WebSessionRecord{
+		Token:     "local-dev",
+		UserID:    "local",
+		Provider:  "local",
+		ExpiresAt: time.Now().Add(30 * 24 * time.Hour),
+	}
+	if err := ctx.Store.UpsertWebSession(context.Background(), rec); err != nil {
+		return fmt.Errorf("ensure local dev web session: %w", err)
+	}
+	if ctx.Logger != nil {
+		ctx.Logger.Warn("WS_LOCAL_LOGIN 已启用：仅限本机开发，勿用于生产")
 	}
 	return nil
 }

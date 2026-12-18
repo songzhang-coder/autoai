@@ -38,7 +38,7 @@ set -a && source .env && set +a
 
 默认监听 8765 端口并绑定全部网卡，本机打开 `http://127.0.0.1:8765/`；WebSocket `/ws`。只想监听本机回环时设 `WS_LISTEN=127.0.0.1`。未配置 `GITLAB_*` 时网关与工作台即可运行；这时助手设置里仍有「商店」页签，但里面只提示「没有配置插件商店」，不能安装插件。本机/远程执行面为无头 `autoai-runtime`（还没有助手时，在「新建助手」弹窗点「添加本机」；已有助手时，打开该助手的设置 →「插件设置」→「远控」→「添加环境」→「添加本机」；SSH 主机在目标机上执行同一条安装命令）。
 
-**登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时可用本地登录：网关首次启动完成迁移后，在库里写入一条登录态（不传 `token` 时接口默认用 `local-dev`），再设 `WS_LOCAL_LOGIN=1` 启动网关，打开 `http://127.0.0.1:8765/`，登录页会出现 **本地登录（仅本机开发）**，点它即可进入工作台（也可以直接打开 `http://127.0.0.1:8765/api/auth/local/login`）：
+**登录：** 验收默认走 Google（`GOOGLE_CLIENT_*`，见 [docs/google-login.md](docs/google-login.md)）。企业 OIDC 为可选项（[docs/sso-oidc.md](docs/sso-oidc.md)）。本机无 Google 时可用本地登录：设置 `WS_LOCAL_LOGIN=1` 启动网关（启动时会自动创建/刷新 `local-dev` 开发会话并打印「仅限本机开发」警示），打开 `http://127.0.0.1:8765/`，登录页会出现 **本地登录（仅本机开发）**，点它即可进入工作台（也可以直接打开 `http://127.0.0.1:8765/api/auth/local/login`）。旧版本网关或需要显式刷新时，可手工执行：
 
 ```bash
 psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provider, expires_at) VALUES ('local-dev', 'local', 'local', NOW() + INTERVAL '30 days') ON CONFLICT (token) DO UPDATE SET expires_at = EXCLUDED.expires_at;"
