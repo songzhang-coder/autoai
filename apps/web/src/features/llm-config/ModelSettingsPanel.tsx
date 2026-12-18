@@ -23,6 +23,12 @@ import {
 } from './modelSettings'
 import './model-settings.css'
 
+function humanError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err)
+  if (/未登录|401|unauthorized/i.test(message)) return '登录状态已失效，请刷新页面重新登录'
+  return message || '请求失败，请稍后重试'
+}
+
 /** 平台默认模型设置：状态卡 + 服务商 CRUD/默认/连通性测试。 */
 export function ModelSettingsPanel() {
   return (
@@ -53,7 +59,7 @@ function ModelSettingsBody() {
       setProviders(list)
       setStatus(nextStatus)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(humanError(err))
     } finally {
       setLoading(false)
     }
@@ -127,7 +133,7 @@ function ModelSettingsBody() {
       setEditingId('')
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(humanError(err))
     } finally {
       setSaving(false)
     }
@@ -147,7 +153,7 @@ function ModelSettingsBody() {
       setNotice('已切换默认模型，立即生效')
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(humanError(err))
     } finally {
       setBusy('')
     }
@@ -168,7 +174,7 @@ function ModelSettingsBody() {
       setNotice(`已删除「${p.name}」`)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(humanError(err))
     } finally {
       setBusy('')
     }
@@ -181,7 +187,7 @@ function ModelSettingsBody() {
       const result = await testLLMProvider(p.id)
       setTestResults((prev) => ({ ...prev, [p.id]: result }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(humanError(err))
     } finally {
       setBusy('')
     }
