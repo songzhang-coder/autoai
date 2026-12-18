@@ -54,6 +54,21 @@
   font-size: 12px;
 }
 
+.llm-encryption-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--pc-muted);
+}
+
+.llm-encryption-note.is-ok {
+  color: var(--pc-success);
+}
+
+.llm-encryption-note.is-warn {
+  color: #b45309;
+  font-weight: 600;
+}
+
 .llm-hint {
   margin: 0;
   color: var(--pc-muted);

@@ -16,6 +16,7 @@ import (
 	"log"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -355,6 +356,63 @@ func (k *keyring) open(value, aad string) (string, error) {
 
 // IsEncrypted 判断值是否带加密前缀。
 func IsEncrypted(value string) bool { return strings.HasPrefix(value, prefix) }
+
+// CipherVersion 解析密文里的密钥版本名；非密文返回 ok=false。
+func CipherVersion(value string) (string, bool) {
+	if !strings.HasPrefix(value, prefix) {
+		return "", false
+	}
+	rest := strings.TrimPrefix(value, prefix)
+	version, payload, ok := strings.Cut(rest, ":")
+	if !ok || version == "" || payload == "" {
+		return "", false
+	}
+	return version, true
+}
+
+// CurrentVersion 返回当前写入使用的密钥版本名；未配置主密钥时返回空串。
+func CurrentVersion() string {
+	kr, err := global()
+	if err != nil || kr == nil {
+		return ""
+	}
+	return kr.current
+}
+
+// EncryptionStatus 是可观测的加密状态；只描述配置形态，绝不包含任何密钥或密文。
+type EncryptionStatus struct {
+	Enabled             bool `json:"enabled"`
+	KeyVersion          *int `json:"keyVersion"`
+	PlaintextCompatible bool `json:"plaintextCompatible"`
+}
+
+// Status 返回当前密钥环状态：
+//   - 已配置主密钥：Enabled=true、PlaintextCompatible=false，KeyVersion 为当前版本号（如 v1 → 1，非数字版本为 null）；
+//   - 未配置主密钥：Enabled=false、KeyVersion=null、PlaintextCompatible=true（明文兼容模式）；
+//   - 密钥配置非法：Enabled=false、KeyVersion=null、PlaintextCompatible=false（启动阶段已 fail closed，正常不会到达）。
+func Status() EncryptionStatus {
+	kr, err := global()
+	if err != nil {
+		return EncryptionStatus{Enabled: false, KeyVersion: nil, PlaintextCompatible: false}
+	}
+	if kr == nil {
+		return EncryptionStatus{Enabled: false, KeyVersion: nil, PlaintextCompatible: true}
+	}
+	return EncryptionStatus{Enabled: true, KeyVersion: versionNumber(kr.current), PlaintextCompatible: false}
+}
+
+// versionNumber 把版本名转换为数字（v1 → 1、1 → 1、v12 → 12）；非数字版本返回 nil。
+func versionNumber(version string) *int {
+	v := strings.TrimPrefix(strings.TrimSpace(version), "v")
+	if v == "" {
+		return nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return nil
+	}
+	return &n
+}
 
 // AAD 生成模型服务商字段的 AAD：llm_providers:<id>:<field>。
 func AAD(providerID, field string) string {

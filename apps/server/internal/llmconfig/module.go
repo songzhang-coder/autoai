@@ -19,6 +19,7 @@ import (
 	"autoai/agent/internal/common/httpx"
 	"autoai/agent/internal/common/store"
 	"autoai/agent/internal/kernel"
+	"autoai/agent/internal/secretbox"
 
 	"github.com/google/uuid"
 )
@@ -323,10 +324,11 @@ func (m *Module) testProvider(w http.ResponseWriter, r *http.Request, id string)
 }
 
 type statusView struct {
-	Configured bool          `json:"configured"`
-	Source     string        `json:"source"`
-	Provider   *providerView `json:"provider,omitempty"`
-	Count      int           `json:"count"`
+	Configured bool                       `json:"configured"`
+	Source     string                     `json:"source"`
+	Provider   *providerView              `json:"provider,omitempty"`
+	Count      int                        `json:"count"`
+	Encryption secretbox.EncryptionStatus `json:"encryption"`
 }
 
 func (m *Module) handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -338,7 +340,7 @@ func (m *Module) handleStatus(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, fmt.Errorf("读取模型服务商失败: %w", err))
 		return
 	}
-	out := statusView{Source: "none", Count: len(rows)}
+	out := statusView{Source: "none", Count: len(rows), Encryption: secretbox.Status()}
 	if p, ok, err := m.ctx.Store.DefaultLLMProvider(r.Context()); err == nil && ok {
 		v := viewOf(p)
 		out.Configured = true

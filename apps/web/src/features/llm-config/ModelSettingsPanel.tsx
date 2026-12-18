@@ -15,12 +15,14 @@ import {
 import {
   LLM_PROTOCOLS,
   emptyProviderForm,
+  encryptionStatusView,
   providerKeyLabel,
   providerMeta,
   statusView,
   validateProviderForm,
   type ProviderForm,
 } from './modelSettings'
+import { EncryptionStatusNote } from './EncryptionStatusNote'
 import './model-settings.css'
 
 function humanError(err: unknown): string {
@@ -69,7 +71,8 @@ function ModelSettingsBody() {
     void reload()
   }, [reload])
 
-  const summary = useMemo(() => statusView(status), [status])
+    const summary = useMemo(() => statusView(status), [status])
+  const encryption = useMemo(() => encryptionStatusView(status), [status])
 
   const openCreate = () => {
     setEditingId('')
@@ -199,7 +202,8 @@ function ModelSettingsBody() {
         <div className="llm-status-copy">
           <h2 className="llm-status-title">{summary.title}</h2>
           {summary.detail ? <p className="llm-status-detail">{summary.detail}</p> : null}
-          {status ? <p className="llm-status-count">已保存 {status.count} 个服务商</p> : null}
+                    {status ? <p className="llm-status-count">已保存 {status.count} 个服务商</p> : null}
+          <EncryptionStatusNote encryption={encryption} />
         </div>
         <button type="button" className="pc-btn is-primary" onClick={openCreate} disabled={loading || saving}>
           添加服务商

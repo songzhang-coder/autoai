@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/llm/status` now includes an `encryption` object (`enabled`, `keyVersion`, `plaintextCompatible`) describing the key configuration without exposing any key or ciphertext. The web model settings status card shows one line for the encryption state (encrypted vs. plaintext-compatibility warning).
+- `llm-secrets-migrate` now re-encrypts old-version ciphertext to the current key version in encrypt mode (key rotation), keeping repeated runs idempotent; fail-closed key configuration is covered by integration tests.
+
+### Changed
+
+- `docs/llm-providers-secrets.md` documents the status API field, rotation re-encryption and the expanded test coverage (secretbox status helpers, multi-version key rotation, migrate tool dry-run/encrypt/idempotency/decrypt/rotation).
+
 ## [0.2.3] - 2026-12-19
 
 Patch release introducing provider credential encryption at rest (`internal/secretbox`), the `llm-secrets-migrate` backfill helper, and a precise gitleaks allowlist for CI.

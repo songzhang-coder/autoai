@@ -3,6 +3,7 @@ package llmconfig
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"autoai/agent/internal/common/app"
 	"autoai/agent/internal/common/config"
 	"autoai/agent/internal/common/store"
+	"autoai/agent/internal/secretbox"
 	"autoai/agent/internal/testdb"
 )
 
@@ -249,5 +251,56 @@ func TestStatusEnvSourceHidesKey(t *testing.T) {
 	}
 	if !strings.Contains(string(body), `"source":"env"`) || !strings.Contains(string(body), `"configured":true`) {
 		t.Fatalf("unexpected env status: %s", body)
+	}
+}
+
+func TestStatusIncludesEncryptionState(t *testing.T) {
+	// Unconfigured (default test process env): plaintext compatibility mode.
+	mux, _, token := newTestMux(t)
+	secretbox.ResetForTest()
+	t.Cleanup(secretbox.ResetForTest)
+	code, body := doRequest(t, mux, http.MethodGet, "/api/llm/status", token, nil)
+	if code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", code, body)
+	}
+	var envUnconfigured struct {
+		Data struct {
+			Encryption secretbox.EncryptionStatus `json:"encryption"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envUnconfigured); err != nil {
+		t.Fatalf("decode status: %v", err)
+	}
+	enc := envUnconfigured.Data.Encryption
+	if enc.Enabled || enc.KeyVersion != nil || !enc.PlaintextCompatible {
+		t.Fatalf("unconfigured encryption=%+v body=%s", enc, body)
+	}
+
+	// Configured master key: enabled + numeric key version, no plaintext compatibility.
+	t.Setenv("AUTOBOT_SECRET_KEY", base64.StdEncoding.EncodeToString([]byte(strings.Repeat("s", 32))))
+	t.Setenv("AUTOBOT_SECRET_KEY_VERSION", "v1")
+	secretbox.ResetForTest()
+	if err := secretbox.InitFromEnv(); err != nil {
+		t.Fatalf("secretbox init: %v", err)
+	}
+	t.Cleanup(secretbox.ResetForTest)
+	code, body = doRequest(t, mux, http.MethodGet, "/api/llm/status", token, nil)
+	if code != http.StatusOK {
+		t.Fatalf("configured status=%d body=%s", code, body)
+	}
+	var envConfigured struct {
+		Data struct {
+			Encryption secretbox.EncryptionStatus `json:"encryption"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envConfigured); err != nil {
+		t.Fatalf("decode configured status: %v", err)
+	}
+	enc = envConfigured.Data.Encryption
+	if !enc.Enabled || enc.KeyVersion == nil || *enc.KeyVersion != 1 || enc.PlaintextCompatible {
+		t.Fatalf("configured encryption=%+v body=%s", enc, body)
+	}
+	if strings.Contains(string(body), strings.Repeat("s", 32)) || strings.Contains(string(body), "enc:v1:") {
+		t.Fatalf("status leaked key material: %s", body)
 	}
 }

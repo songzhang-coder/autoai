@@ -7,7 +7,15 @@ import {
   testLLMProvider,
   updateLLMProvider,
 } from './api'
-import { providerKeyLabel, providerMeta, statusView, validateProviderForm, emptyProviderForm, isModelSettingsPath } from './modelSettings'
+import {
+  encryptionStatusView,
+  emptyProviderForm,
+  isModelSettingsPath,
+  providerKeyLabel,
+  providerMeta,
+  statusView,
+  validateProviderForm,
+} from './modelSettings'
 
 const realFetch = globalThis.fetch
 const g = globalThis as { window?: unknown }
@@ -42,11 +50,17 @@ describe('llm config api client', () => {
 
     calls = mockFetch({
       ok: true,
-      data: { configured: true, source: 'db', count: 1, provider: providers[0] },
+      data: {
+        configured: true, source: 'db', count: 1, provider: providers[0],
+        encryption: { enabled: true, keyVersion: 1, plaintextCompatible: false },
+      },
     })
     const status = await getLLMStatus()
     expect(status.source).toBe('db')
     expect(status.configured).toBe(true)
+    expect(status.encryption?.enabled).toBe(true)
+    expect(status.encryption?.keyVersion).toBe(1)
+    expect(status.encryption?.plaintextCompatible).toBe(false)
     expect(calls[0]?.url).toBe('https://host.test/api/llm/status')
   })
 
@@ -101,5 +115,34 @@ describe('model settings helpers', () => {
     expect(isModelSettingsPath('/settings/models')).toBe(true)
     expect(isModelSettingsPath('/settings/models/')).toBe(true)
     expect(isModelSettingsPath('/')).toBe(false)
+  })
+
+  it('renders readable encryption state in the status card', () => {
+    const base = { configured: true, source: 'env' as const, count: 0 }
+    const enabled = encryptionStatusView({ ...base, encryption: { enabled: true, keyVersion: 1, plaintextCompatible: false } })
+    expect(enabled.tone).toBe('ok')
+    expect(enabled.label).toContain('密钥已加密存储')
+    expect(enabled.label).toContain('v1')
+
+    const enabledNoVersion = encryptionStatusView({ ...base, encryption: { enabled: true, keyVersion: null, plaintextCompatible: false } })
+    expect(enabledNoVersion.tone).toBe('ok')
+    expect(enabledNoVersion.label).toBe('密钥已加密存储（AES-256-GCM）')
+
+    const plaintext = encryptionStatusView({ ...base, encryption: { enabled: false, keyVersion: null, plaintextCompatible: true } })
+    expect(plaintext.tone).toBe('warn')
+    expect(plaintext.label).toContain('未配置主密钥')
+    expect(plaintext.label).toContain('明文兼容模式')
+
+    const unknown = encryptionStatusView({ ...base, encryption: { enabled: false, keyVersion: null, plaintextCompatible: false } })
+    expect(unknown.tone).toBe('muted')
+    expect(unknown.label).toContain('无法读取加密状态')
+
+    expect(encryptionStatusView({ ...base }).label).toBe('')
+    expect(encryptionStatusView(null).label).toBe('')
+
+    // The helper never accepts or emits key/ciphertext material.
+    const text = [enabled.label, enabledNoVersion.label, plaintext.label, unknown.label].join(' ')
+    expect(text).not.toContain('sk-')
+    expect(text).not.toContain('enc:v1:')
   })
 })

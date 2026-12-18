@@ -1,6 +1,6 @@
 # 模型服务商密钥静态加密设计（`agent.llm_providers`）
 
-状态：**已实现（2026-12-19）**。实现位于 `apps/server/internal/secretbox`、`apps/server/internal/common/store/llm_providers.go`（写入 Seal / 读取 Open）与 `apps/server/cmd/llm-secrets-migrate`（回填/回滚工具）；启动时 `secretbox.InitFromEnv()` 解析主密钥（配置无效则 fail closed），未配置主密钥时保持明文兼容并打印一次 warning。表结构未变（仍为 `TEXT` 列），不需要新迁移。
+状态：**已实现（2026-12-19）**。实现位于 `apps/server/internal/secretbox`、`apps/server/internal/common/store/llm_providers.go`（写入 Seal / 读取 Open）与 `apps/server/cmd/llm-secrets-migrate`（回填/轮换/回滚工具）；`GET /api/llm/status` 附带 `encryption` 状态对象（仅配置形态，不含任何密钥或密文），Web 模型设置状态卡据此展示一行加密状态；启动时 `secretbox.InitFromEnv()` 解析主密钥（配置无效则 fail closed），未配置主密钥时保持明文兼容并打印一次 warning。表结构未变（仍为 `TEXT` 列），不需要新迁移。
 
 ## 1. 现状与风险
 
@@ -62,17 +62,26 @@
   - 只配置 `AUTOBOT_SECRET_KEYS` 且未指定版本时，优先选 `v1`，否则按版本名排序取第一个。
 - 密文实际格式：`enc:<version>:<base64url(nonce(12B)||ciphertext||tag)>`（例如 `enc:v1:...`）；AAD = `llm_providers:<provider-id>:<api_key|auth_token>`；空串保持空串；无 `enc:` 前缀的值按旧明文原样读取。
 - 错误语义：未知版本 / AAD 不匹配 / 密文篡改返回 `secretbox: ...` 明确错误（不回落明文）；日志只记录 provider id/字段/版本，不记录明文或密文全文。
+- 可观测状态：`GET /api/llm/status`（需 Web 登录）在原有 `configured/source/provider/count` 之外返回
+  `encryption: {enabled, keyVersion, plaintextCompatible}`：
+  - 已配置主密钥：`enabled=true`、`keyVersion` 为当前版本号（`v1` → `1`，非数字版本为 `null`）、`plaintextCompatible=false`；
+  - 未配置主密钥：`enabled=false`、`keyVersion=null`、`plaintextCompatible=true`（明文兼容模式）；
+  - 响应只描述配置形态，**绝不包含任何密钥或密文**。
+  Web 模型设置状态卡显示一行加密状态：已启用时「密钥已加密存储（AES-256-GCM · 主密钥版本 v1）」，明文兼容模式时显示警告「未配置主密钥，密钥以明文兼容模式存储」。
 - 回填/回滚工具（在 `apps/server` 目录执行；只输出行数统计与 id/字段，不打印值）：
   ```bash
   # 1) 先看需要处理多少行（不写库）
   DATABASE_URL=... AUTOBOT_SECRET_KEY=... go run ./cmd/llm-secrets-migrate --dry-run
-  # 2) 加密回填（事务内更新明文行）
+  # 2) 加密回填（事务内更新明文行），并把旧版本密文重加密为当前版本（主密钥轮换）
   DATABASE_URL=... AUTOBOT_SECRET_KEY=... go run ./cmd/llm-secrets-migrate
   # 3) 回滚（把密文行还原为旧明文；需对应版本密钥）
   DATABASE_URL=... AUTOBOT_SECRET_KEY=... go run ./cmd/llm-secrets-migrate --decrypt
   ```
-  启动时**不会**自动全表重写；新写入/更新自动加密，旧明文需显式运行回填工具。
-- 测试：`internal/secretbox`（加解密、随机 nonce、AAD 错配、篡改、多版本轮换、明文兼容、空串、无密钥 warning、非法配置 fail closed）与 `common/store` 的 DB 集成测试（写入密文前缀、读取解密、更新轮换、空值、旧明文兼容）。
+  启动时**不会**自动全表重写；新写入/更新自动加密，旧明文需显式运行回填工具。加密模式对「已加密但版本不是当前版本」的行会先用原版本密钥解开、再用当前版本重新加密（轮换重加密），已是当前版本的行跳过，因此重复运行幂等；输出只包含计数（`mode= total= pending_fields= already_encrypted_fields= pending_rows= updated_rows=`），不打印任何明文或密文值。
+- 测试：
+  - `internal/secretbox`：加解密、随机 nonce、AAD 错配、篡改、多版本轮换、明文兼容、空串、无密钥 warning、非法配置 fail closed、`Status()`/`CipherVersion()`/`CurrentVersion()` 状态与版本解析；
+  - `common/store` DB 集成测试：写入密文前缀、读取解密、更新轮换、空值、旧明文兼容，以及多版本主密钥轮换（旧版本解密旧密文 → 当前版本新写入 → 去掉旧密钥后仍可读 → 错误密钥环解密失败）；
+  - `cmd/llm-secrets-migrate` 集成测试：`--dry-run` 不写库、加密后裸列 `enc:v1:` 且无明文、幂等重复运行、`--decrypt` 回滚、轮换重加密为 `enc:v2:`、输出只含计数、非法/缺失主密钥配置 fail closed。
 
 ## 3. 威胁模型
 

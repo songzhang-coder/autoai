@@ -71,6 +71,22 @@ export function statusView(status: LLMStatus | null): { title: string; detail: s
   }
 }
 
+export type EncryptionView = { label: string; tone: 'ok' | 'warn' | 'muted' }
+
+/** 状态卡加密状态文案：只描述配置形态，绝不展示密钥或密文。 */
+export function encryptionStatusView(status: LLMStatus | null): EncryptionView {
+  const enc = status?.encryption
+  if (!enc) return { label: '', tone: 'muted' }
+  if (enc.enabled) {
+    const version = typeof enc.keyVersion === 'number' ? ` · 主密钥版本 v${enc.keyVersion}` : ''
+    return { label: `密钥已加密存储（AES-256-GCM${version}）`, tone: 'ok' }
+  }
+  if (enc.plaintextCompatible) {
+    return { label: '未配置主密钥，密钥以明文兼容模式存储', tone: 'warn' }
+  }
+  return { label: '无法读取加密状态，请检查主密钥配置', tone: 'muted' }
+}
+
 /** 列表中每个服务商的密钥状态文案（永远不展示明文）。 */
 export function providerKeyLabel(p: LLMProvider): string {
   const key = p.hasApiKey ? 'API Key 已保存' : 'API Key 未设置'

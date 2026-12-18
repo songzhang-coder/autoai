@@ -13,11 +13,18 @@ export type LLMProvider = {
   updatedAt?: string
 }
 
+export type LLMEncryptionStatus = {
+  enabled: boolean
+  keyVersion: number | null
+  plaintextCompatible: boolean
+}
+
 export type LLMStatus = {
   configured: boolean
   source: 'db' | 'env' | 'none'
   provider?: LLMProvider
   count: number
+  encryption?: LLMEncryptionStatus
 }
 
 export type ProbeResult = {

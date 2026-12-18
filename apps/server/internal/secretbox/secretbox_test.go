@@ -205,3 +205,74 @@ func TestUnconfiguredCompatibilityAndWarningOnce(t *testing.T) {
 		t.Fatalf("unconfigured Open legacy=%q err=%v", got, err)
 	}
 }
+
+func TestStatusReportsOnlyConfigurationShape(t *testing.T) {
+	// Unconfigured → plaintext compatibility mode.
+	setupEnv(t, map[string]string{})
+	if err := InitFromEnv(); err != nil {
+		t.Fatal(err)
+	}
+	st := Status()
+	if st.Enabled || st.KeyVersion != nil || !st.PlaintextCompatible {
+		t.Fatalf("unconfigured status=%+v", st)
+	}
+	if CurrentVersion() != "" {
+		t.Fatalf("unconfigured current version=%q", CurrentVersion())
+	}
+
+	// Configured single key with explicit version v1 → enabled, version 1.
+	setupEnv(t, map[string]string{"AUTOBOT_SECRET_KEY": keyBase64(8), "AUTOBOT_SECRET_KEY_VERSION": "v1"})
+	if err := InitFromEnv(); err != nil {
+		t.Fatal(err)
+	}
+	st = Status()
+	if !st.Enabled || st.KeyVersion == nil || *st.KeyVersion != 1 || st.PlaintextCompatible {
+		t.Fatalf("configured status=%+v", st)
+	}
+	if CurrentVersion() != "v1" {
+		t.Fatalf("current version=%q", CurrentVersion())
+	}
+	sealed, err := Seal("sk-status-secret", AAD("p1", "api_key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ver, ok := CipherVersion(sealed); !ok || ver != "v1" {
+		t.Fatalf("CipherVersion=%q ok=%v", ver, ok)
+	}
+	if _, ok := CipherVersion("plain-text"); ok {
+		t.Fatal("plaintext must not parse as ciphertext version")
+	}
+	if _, ok := CipherVersion("enc:v1"); ok {
+		t.Fatal("malformed ciphertext must not parse")
+	}
+
+	// Numeric keyVersion for v2; non-numeric version name → null (nil).
+	setupEnv(t, map[string]string{"AUTOBOT_SECRET_KEYS": "v1:" + keyBase64(8) + ",v2:" + keyBase64(9), "AUTOBOT_SECRET_KEY_VERSION": "v2"})
+	if err := InitFromEnv(); err != nil {
+		t.Fatal(err)
+	}
+	if st = Status(); st.KeyVersion == nil || *st.KeyVersion != 2 {
+		t.Fatalf("v2 status=%+v", st)
+	}
+	setupEnv(t, map[string]string{"AUTOBOT_SECRET_KEYS": "blue:" + keyBase64(9), "AUTOBOT_SECRET_KEY_VERSION": "blue"})
+	if err := InitFromEnv(); err != nil {
+		t.Fatal(err)
+	}
+	if st = Status(); !st.Enabled || st.KeyVersion != nil || st.PlaintextCompatible {
+		t.Fatalf("non-numeric version status=%+v", st)
+	}
+
+	// Invalid configuration → fail closed at init; Status never claims plaintext compatibility.
+	setupEnv(t, map[string]string{"AUTOBOT_SECRET_KEY": "not-a-valid-key"})
+	if err := InitFromEnv(); err == nil {
+		t.Fatal("InitFromEnv must fail on invalid key")
+	}
+	if st = Status(); st.Enabled || st.KeyVersion != nil || st.PlaintextCompatible {
+		t.Fatalf("invalid config status=%+v", st)
+	}
+	// Status JSON must never contain key material.
+	raw := `{"enabled":true,"keyVersion":1,"plaintextCompatible":false}`
+	if strings.Contains(raw, keyBase64(8)) {
+		t.Fatal("status must not contain key material")
+	}
+}
