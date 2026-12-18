@@ -10,6 +10,15 @@ import (
 	"testing"
 )
 
+// stubWorkspaceChownForTest 用 lchown seam 模拟 chown 成功，让没有 CAP_CHOWN 的非 root
+// CI 用户也能走到 fake docker 的报错解释路径；生产代码仍使用 os.Lchown。
+func stubWorkspaceChownForTest(t *testing.T) {
+	t.Helper()
+	prev := lchown
+	lchown = func(string, int, int) error { return nil }
+	t.Cleanup(func() { lchown = prev })
+}
+
 func fakeDocker(t *testing.T, script string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -64,6 +73,7 @@ func TestEnsureDeskNetworkKeepsOtherDockerErrors(t *testing.T) {
 }
 
 func TestStartOrReuseExplainsMissingDesktopImage(t *testing.T) {
+	stubWorkspaceChownForTest(t)
 	fakeDocker(t, `case "$1" in
 network) echo "1450|false|172.20.0.1" ;;
 inspect) exit 1 ;;
@@ -81,6 +91,7 @@ exit 0`)
 }
 
 func TestStartOrReuseExplainsDockerStoppedAfterNetworkCached(t *testing.T) {
+	stubWorkspaceChownForTest(t)
 	fakeDocker(t, `case "$1" in
 inspect) exit 1 ;;
 run) echo "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" >&2; exit 1 ;;

@@ -59,6 +59,10 @@ func desktopOwns(info os.FileInfo) bool {
 	return ok && int(st.Uid) == desktopUID && int(st.Gid) == desktopGID
 }
 
+// lchown 是 os.Lchown 的可替换入口（仅测试注入用）；生产路径默认调用 os.Lchown，
+// 失败时仍按原样返回错误，不吞掉 chown 失败。
+var lchown = os.Lchown
+
 func chownWorkspaceRoot(userDir string) error {
 	info, err := os.Lstat(userDir)
 	if err != nil {
@@ -67,7 +71,7 @@ func chownWorkspaceRoot(userDir string) error {
 	if desktopOwns(info) {
 		return nil
 	}
-	if err := os.Lchown(userDir, desktopUID, desktopGID); err != nil {
+	if err := lchown(userDir, desktopUID, desktopGID); err != nil {
 		return fmt.Errorf("workspace %s: %w", userDir, err)
 	}
 	return nil
