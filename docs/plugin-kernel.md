@@ -134,7 +134,7 @@ const r = await emit('file.open', { file: 'a/b.go', line: 12 }, { mode: 'request
 | 事件 | 参数 → 结果 | 发出方 | 订阅方 |
 |---|---|---|---|
 | `session.created` | `{sessionId}` | 平台在新建会话并写入标签后 | 要给新会话写环境的插件 |
-| `terminal.ready` | `{event}` | 平台在终端上线、插件克隆对齐之后，按终端投递 | 要在每台终端常驻服务的插件（如 wisgit 安装 runner） |
+| `terminal.ready` | `{event}` | 平台在终端上线、插件克隆对齐之后，按终端投递 | 要在每台终端常驻服务的插件（如 `<your-plugin-repo>` 的安装 runner） |
 | `plugin.settings.changed` | `{event, keys}` | 平台在插件设置保存成功后，投到这个助手绑定的终端 | 被保存插件自己的订阅者：设置变了要立刻生效 |
 | `session.user_message` | `{text}` | 平台在浏览器 prompt 入队前 | 要在用户开口时改调度的插件 |
 | `turn.ended` | `{channel, source}` | 平台在本轮成功结束后、决定是否关闭 runner 前；`channel` 与 `source` 都是入站通道名 | 助手本尊：急件把 `bots.next_wake_at` 拨到现在，否则保留已有工作钟或下一档 cron；名下长任务（beat 不是 dream）给本尊入队 `Beat=wake` |
