@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-19
+
+Patch release fixing local development re-login after logout (no gateway restart needed) and continuing the behavior-preserving structure refactor with ACP format helpers.
+
+### Fixed
+
+- Local login (`WS_LOCAL_LOGIN=1`): `POST /api/auth/logout` deletes the `local-dev` web session, which previously left `/api/auth/local/login` returning 401 until the gateway restarted. `/api/auth/local/login` now idempotently re-creates/refreshes the `local-dev` session (still only when `WS_LOCAL_LOGIN=1`) before issuing the cookie, so logout → local login → logout → local login works repeatedly. Startup initialization shares the same helper.
+
+### Changed
+
+- `internal/channel`: pure ACP tool/result/diff formatting helpers (`acpToolUseMessage`, `acpToolResultMessage`, `acpKindToToolName`, `acpToolDisplayName`, `acpToolInput`, `acpRawOutputText`, `acpDiffBlockText`, etc.) moved from `stdout_dispatch.go` into `stdout_dispatch_acp_format.go`; behavior and signatures are unchanged. Added table tests for the extracted helpers.
+
+### Verified
+
+- Go unit test covers two consecutive logout → `/api/auth/local/login` (302 + cookie) → `/api/auth/me` (`localLogin=true`, `user.id=local`) cycles, session expiry re-creation, and that the endpoint stays 404 when `WS_LOCAL_LOGIN` is disabled.
+- Live deployment: curl cycle and browser logout → login both succeed without restarting the gateway.
+
 ## [0.2.6] - 2026-12-19
 
 Patch release with the second behavior-preserving structure refactor (compact tool-result helpers and history wire helpers), refreshed login/assistant screenshots, and UI spot checks.
@@ -247,7 +264,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.6...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.7...HEAD
+[0.2.7]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.7
 [0.2.6]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.6
 [0.2.5]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.5
 [0.2.4]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.4
