@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
+Patch release collecting the P3 usability/community work: onboarding add-local-machine flow, community files, public launch overview and provider secret-encryption design.
+
 ### Added
 
 - First-run onboarding now offers a direct **Add local machine** action that generates install commands with `--no-restart` and one-time-token safety guidance, and leads into creating the first assistant.
@@ -17,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `llm-providers-secrets.md` documents the recommended AES-256-GCM encryption, key rotation and backfill plan for `agent.llm_providers` credentials.
 - README links updated for launch overview, roadmap and provider-secrets design.
+- Refreshed the onboarding screenshot to include the **Add local machine** action.
 
 ## [0.2.1] - 2026-12-19
 
@@ -188,7 +193,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.2
 [0.2.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.1
 [0.2.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.0
 [0.1.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.2
