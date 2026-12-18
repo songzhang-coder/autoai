@@ -1,0 +1,15 @@
+# Gitleaks 配置：沿用默认规则集，仅放行文档中的包路径与环境变量名等误报。
+# 说明：`internal/secretbox` 是包路径，`AUTOBOT_SECRET_KEY*` 是环境变量名，二者都不是密钥值。
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "文档中的包路径与环境变量名（非密钥值）"
+regexTarget = "secret"
+regexes = [
+  '''^internal/secretbox$''',
+  '''^AUTOBOT_SECRET_KEYS?$''',
+  '''^AUTOBOT_SECRET_KEY_VERSION$''',
+  '''^enc:v1:.*$''',
+]
