@@ -1,0 +1,103 @@
+import type { MutableRefObject } from 'react'
+import { AutoaiDockMark } from '@/shared/AutoaiDockMark'
+import { Codicon, DS_ICON_MD, IconButton } from '@/shared/ui'
+import { postNative } from '../native'
+import type { ContentContext } from '../contentFetch'
+import type { HostChatState } from './HostChat'
+import type { HostBotEditHandle, HostBotsChange, HostBotSettingsOpen } from './HostBotList'
+import { HostSidebarDrawers } from './HostSidebarDrawers'
+
+export type HostSidebarRailProps = {
+  nativeHost: boolean
+  collapsedWidth: number
+  chat: HostChatState
+  ctx: ContentContext
+  onActivateBot?: (sessionId: string) => void
+  onBotsChange?: (state: HostBotsChange) => void
+  botEditRef?: MutableRefObject<HostBotEditHandle | null>
+  onSessionArchived?: (sessionId: string) => void
+  onOpenBotSettingsTab?: (info: HostBotSettingsOpen) => void
+  onCloseBotSettingsTab?: () => void
+  onOpenModelSettings: () => void
+  onOpenHelp: () => void
+}
+
+/** 左侧窄栏：品牌标 + 助手头像轨（HostSidebarDrawers） + 底部「模型设置 / 帮助 / 退出登录」。 */
+export function HostSidebarRail({
+  nativeHost,
+  collapsedWidth,
+  chat,
+  ctx,
+  onActivateBot,
+  onBotsChange,
+  botEditRef,
+  onSessionArchived,
+  onOpenBotSettingsTab,
+  onCloseBotSettingsTab,
+  onOpenModelSettings,
+  onOpenHelp,
+}: HostSidebarRailProps) {
+  return (
+    <aside
+      className="autoai-host-left host-sidebar-menu is-rail-collapsed"
+      style={{ width: collapsedWidth }}
+    >
+      <div className="host-sidebar-head" data-window-drag>
+        <div className="host-sidebar-brand-row">
+          {nativeHost ? (
+            <span className="host-sidebar-rail-mark" aria-hidden>
+              <AutoaiDockMark className="host-sidebar-rail-logo" size={36} />
+            </span>
+          ) : (
+            <a className="host-sidebar-rail-mark" href="/" title="工作台">
+              <AutoaiDockMark className="host-sidebar-rail-logo" size={36} />
+            </a>
+          )}
+        </div>
+      </div>
+      <div className="host-sidebar-main">
+        <HostSidebarDrawers
+          chat={chat}
+          ctx={ctx}
+          onActivateBot={onActivateBot}
+          onBotsChange={onBotsChange}
+          botEditRef={botEditRef}
+          onSessionArchived={onSessionArchived}
+          onOpenBotSettingsTab={onOpenBotSettingsTab}
+          onCloseBotSettingsTab={onCloseBotSettingsTab}
+        />
+      </div>
+      <div className="host-sidebar-foot">
+        <div className="host-sidebar-foot-actions">
+          <IconButton
+            className="host-sidebar-foot-btn"
+            label="模型设置"
+            title="模型设置"
+            tooltipPlacement="right"
+            onClick={onOpenModelSettings}
+          >
+            <Codicon name="settings-gear" size={DS_ICON_MD} />
+          </IconButton>
+          <IconButton
+            className="host-sidebar-foot-btn"
+            label="帮助"
+            title="帮助"
+            tooltipPlacement="right"
+            onClick={onOpenHelp}
+          >
+            <Codicon name="question" size={DS_ICON_MD} />
+          </IconButton>
+          <IconButton
+            className="host-sidebar-foot-btn"
+            label="退出登录"
+            title="退出登录"
+            tooltipPlacement="right"
+            onClick={() => postNative({ type: 'logout' })}
+          >
+            <Codicon name="sign-out" size={DS_ICON_MD} />
+          </IconButton>
+        </div>
+      </div>
+    </aside>
+  )
+}

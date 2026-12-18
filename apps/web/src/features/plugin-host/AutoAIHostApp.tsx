@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { AutoaiDockMark } from '@/shared/AutoaiDockMark'
 import { Codicon, DS_ICON_MD, DS_ICON_SM, EmptyState, IconButton, useToast } from '@/shared/ui'
 import {
   applyPluginContributionsBody,
@@ -75,7 +74,6 @@ import {
   readWorkSessionIdFromHash,
   syncWorkSessionHash,
 } from './workSessionUrl'
-import { HostSidebarDrawers } from './widgets/HostSidebarDrawers'
 import type { HostBotEditHandle, HostBotSettingsOpen } from './widgets/HostBotList'
 import { BOT_SETTINGS_TAB_TYPE_ID } from './widgets/HostBotSettingsModal'
 import {
@@ -139,7 +137,6 @@ import {
 import { HostChatWorkspace } from './widgets/HostChatWorkspace'
 import { HostContentTabBar } from './widgets/HostContentTabBar'
 import { HostColumnResizer } from './widgets/HostColumnResizer'
-import { HostLoginPage } from './widgets/HostLoginPage'
 import { PluginEmbedHost } from './widgets/PluginEmbedHost'
 import {
   sendPermissionResponse,
@@ -163,6 +160,9 @@ import {
   type SessionBucket,
 } from './autoAIHostAppModel'
 import { HostHome } from './widgets/HostHome'
+import { HostAuthGate } from './hostAuthGate'
+import { useDismissibleFlag } from './useDismissibleFlag'
+import { HostSidebarRail } from './widgets/HostSidebarRail'
 
 const BUILTIN_PLUGIN_TAB_TYPES = [
   HELP_TAB_TYPE,
@@ -227,36 +227,10 @@ export function AutoAIHostApp() {
     setModelSettingsOpen(false)
     if (isModelSettingsPath(window.location.pathname)) window.history.replaceState(null, '', '/')
   }, [])
-  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
-    try {
-      return window.localStorage.getItem('autobot.onboarding.dismissed') === '1'
-    } catch {
-      return false
-    }
-  })
-  const dismissOnboarding = useCallback(() => {
-    setOnboardingDismissed(true)
-    try {
-      window.localStorage.setItem('autobot.onboarding.dismissed', '1')
-    } catch {
-      /* 本地存储不可用时只关闭本次引导 */
-    }
-  }, [])
-  const [localLoginNoticeDismissed, setLocalLoginNoticeDismissed] = useState(() => {
-    try {
-      return window.localStorage.getItem(LOCAL_LOGIN_NOTICE_DISMISS_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
-  const dismissLocalLoginNotice = useCallback(() => {
-    setLocalLoginNoticeDismissed(true)
-    try {
-      window.localStorage.setItem(LOCAL_LOGIN_NOTICE_DISMISS_KEY, '1')
-    } catch {
-      /* 本地存储不可用时只关闭本次提示 */
-    }
-  }, [])
+  const [onboardingDismissed, dismissOnboarding] = useDismissibleFlag('autobot.onboarding.dismissed')
+  const [localLoginNoticeDismissed, dismissLocalLoginNotice] = useDismissibleFlag(
+    LOCAL_LOGIN_NOTICE_DISMISS_KEY,
+  )
   const [assistantSessionIds, setAssistantSessionIds] = useState<string[]>([])
   const [bots, setBots] = useState<BotListItem[]>([])
   const [migratingBotId, setMigratingBotId] = useState('')
@@ -1294,21 +1268,14 @@ export function AutoAIHostApp() {
   const nativeHost = isNativeHost()
 
   if (!loggedIn) {
-    if (!authChecked || !nativeHost) {
-      return (
-        <div className="host-login-page" aria-busy="true">
-          {nativeHost ? (
-            <header className="host-login-head" data-window-drag>
-              <DesktopWindowControls />
-            </header>
-          ) : null}
-          <div className="host-login-panel">
-            <p className="host-login-hint">正在进入工作台…</p>
-          </div>
-        </div>
-      )
-    }
-    return <HostLoginPage state={chat} />
+    return (
+      <HostAuthGate
+        loggedIn={false}
+        authChecked={authChecked}
+        nativeHost={nativeHost}
+        chat={chat}
+      />
+    )
   }
 
   const ctxBase = {
@@ -1354,73 +1321,26 @@ export function AutoAIHostApp() {
           flex: `0 0 ${SIDEBAR_COLLAPSED_WIDTH}px`,
         }}
       >
-      <aside
-        className="autoai-host-left host-sidebar-menu is-rail-collapsed"
-        style={{ width: SIDEBAR_COLLAPSED_WIDTH }}
-      >
-        <div className="host-sidebar-head" data-window-drag>
-          <div className="host-sidebar-brand-row">
-            {nativeHost ? (
-              <span className="host-sidebar-rail-mark" aria-hidden>
-                <AutoaiDockMark className="host-sidebar-rail-logo" size={36} />
-              </span>
-            ) : (
-              <a className="host-sidebar-rail-mark" href="/" title="工作台">
-                <AutoaiDockMark className="host-sidebar-rail-logo" size={36} />
-              </a>
-            )}
-          </div>
-        </div>
-        <div className="host-sidebar-main">
-          <HostSidebarDrawers
-            chat={chat}
-            ctx={{
-              ...ctxBase,
-              sessionId: currentSessionId,
-              env: {
-                ...(buckets[currentSessionId]?.env || {}),
-              },
-            }}
-            onActivateBot={handleActivateBot}
-            onBotsChange={onBotsChange}
-            botEditRef={botEditRef}
-            onSessionArchived={handleSessionArchived}
-            onOpenBotSettingsTab={openBotSettingsTab}
-            onCloseBotSettingsTab={closeBotSettingsTab}
-          />
-        </div>
-        <div className="host-sidebar-foot">
-          <div className="host-sidebar-foot-actions">
-            <IconButton
-              className="host-sidebar-foot-btn"
-              label="模型设置"
-              title="模型设置"
-              tooltipPlacement="right"
-              onClick={openModelSettings}
-            >
-              <Codicon name="settings-gear" size={DS_ICON_MD} />
-            </IconButton>
-            <IconButton
-              className="host-sidebar-foot-btn"
-              label="帮助"
-              title="帮助"
-              tooltipPlacement="right"
-              onClick={openHelp}
-            >
-              <Codicon name="question" size={DS_ICON_MD} />
-            </IconButton>
-            <IconButton
-              className="host-sidebar-foot-btn"
-              label="退出登录"
-              title="退出登录"
-              tooltipPlacement="right"
-              onClick={() => postNative({ type: 'logout' })}
-            >
-              <Codicon name="sign-out" size={DS_ICON_MD} />
-            </IconButton>
-          </div>
-        </div>
-      </aside>
+      <HostSidebarRail
+        nativeHost={nativeHost}
+        collapsedWidth={SIDEBAR_COLLAPSED_WIDTH}
+        chat={chat}
+        ctx={{
+          ...ctxBase,
+          sessionId: currentSessionId,
+          env: {
+            ...(buckets[currentSessionId]?.env || {}),
+          },
+        }}
+        onActivateBot={handleActivateBot}
+        onBotsChange={onBotsChange}
+        botEditRef={botEditRef}
+        onSessionArchived={handleSessionArchived}
+        onOpenBotSettingsTab={openBotSettingsTab}
+        onCloseBotSettingsTab={closeBotSettingsTab}
+        onOpenModelSettings={openModelSettings}
+        onOpenHelp={openHelp}
+      />
       </div>
       <main className="autoai-host-main">
         <LocalLoginNotice
