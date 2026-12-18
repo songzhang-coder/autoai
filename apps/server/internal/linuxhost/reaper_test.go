@@ -1,8 +1,13 @@
 package linuxhost
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
+	"os/exec"
+	"strings"
 	"testing"
 	"time"
 )
@@ -45,11 +50,14 @@ func TestUserIDFromWorkspaceSource(t *testing.T) {
 
 type fakeRuntime struct {
 	rows    []runningDesktop
+	listErr error
 	stopped []string
 	stopErr error
 }
 
-func (f *fakeRuntime) ListRunning(context.Context) ([]runningDesktop, error) { return f.rows, nil }
+func (f *fakeRuntime) ListRunning(context.Context) ([]runningDesktop, error) {
+	return f.rows, f.listErr
+}
 
 func (f *fakeRuntime) Stop(_ context.Context, name string) error {
 	if f.stopErr != nil {
@@ -101,4 +109,49 @@ func TestSweepSurvivesStopError(t *testing.T) {
 
 func TestStartIdleReaperDisabledWhenZero(t *testing.T) {
 	StartIdleReaper(context.Background(), fakeActivity{}, 0)
+}
+
+func TestDockerUnavailableClassification(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"nil", nil, false},
+		{"command not found", &exec.Error{Name: "docker", Err: exec.ErrNotFound}, true},
+		{"daemon not running", &exec.ExitError{Stderr: []byte("Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?")}, true},
+		{"socket permission", &exec.ExitError{Stderr: []byte("permission denied while trying to connect to the Docker daemon socket")}, true},
+		{"generic failure", &exec.ExitError{Stderr: []byte("Error response from daemon: something else")}, false},
+	}
+	for _, c := range cases {
+		if got := dockerUnavailable(c.err); got != c.want {
+			t.Errorf("%s: dockerUnavailable()=%v want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// Docker 不可用时只打 debug，不再每 5 分钟刷 warn；其它错误仍保留 warn。
+func TestSweepDockerUnavailableDoesNotWarn(t *testing.T) {
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	defer slog.SetDefault(old)
+
+	rt := &fakeRuntime{listErr: fmt.Errorf("%w: docker ps: exit status 1", errDockerUnavailable)}
+	r := &idleReaper{rt: rt, act: fakeActivity{}, idle: time.Hour, now: time.Now}
+	r.sweep(context.Background())
+	if strings.Contains(buf.String(), "level=WARN") {
+		t.Fatalf("docker unavailable must not emit WARN, got: %s", buf.String())
+	}
+	if !strings.Contains(buf.String(), "docker unavailable") {
+		t.Fatalf("expected debug message for skipped sweep, got: %s", buf.String())
+	}
+
+	buf.Reset()
+	other := &fakeRuntime{listErr: errors.New("docker ps: exit status 1")}
+	r = &idleReaper{rt: other, act: fakeActivity{}, idle: time.Hour, now: time.Now}
+	r.sweep(context.Background())
+	if !strings.Contains(buf.String(), "level=WARN") {
+		t.Fatalf("generic sweep error must still warn, got: %s", buf.String())
+	}
 }

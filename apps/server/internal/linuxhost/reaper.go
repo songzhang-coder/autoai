@@ -2,6 +2,7 @@ package linuxhost
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os/exec"
@@ -31,12 +32,48 @@ type desktopRuntime interface {
 	Stop(ctx context.Context, name string) error
 }
 
+// errDockerUnavailable 表示本机 Docker 未安装或 daemon 未运行；空闲扫描直接跳过，不刷 warn。
+var errDockerUnavailable = errors.New("docker unavailable")
+
+// dockerUnavailable 识别「Docker 不可用」类错误（CLI 不存在或 daemon/socket 连不上）。
+func dockerUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	var execErr *exec.Error
+	if errors.As(err, &execErr) {
+		return true
+	}
+	if errors.Is(err, exec.ErrNotFound) {
+		return true
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		msg := strings.ToLower(string(exitErr.Stderr))
+		for _, hint := range []string{
+			"cannot connect to the docker daemon",
+			"is the docker daemon running",
+			"docker daemon is not running",
+			"permission denied while trying to connect to the docker daemon",
+			"docker.sock: no such file or directory",
+		} {
+			if strings.Contains(msg, hint) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // dockerDesktops 用 docker CLI 实现 desktopRuntime。
 type dockerDesktops struct{}
 
 func (dockerDesktops) ListRunning(ctx context.Context) ([]runningDesktop, error) {
 	out, err := exec.CommandContext(ctx, "docker", "ps", "--filter", "label=autoai.desktop=1", "--format", "{{.Names}}").Output()
 	if err != nil {
+		if dockerUnavailable(err) {
+			return nil, fmt.Errorf("%w: docker ps: %v", errDockerUnavailable, err)
+		}
 		return nil, fmt.Errorf("docker ps: %w", err)
 	}
 	var rows []runningDesktop
@@ -112,6 +149,10 @@ type idleReaper struct {
 func (r *idleReaper) sweep(ctx context.Context) {
 	rows, err := r.rt.ListRunning(ctx)
 	if err != nil {
+		if errors.Is(err, errDockerUnavailable) {
+			slog.Debug("desktop idle sweep skipped: docker unavailable", "err", err)
+			return
+		}
 		slog.Warn("desktop idle sweep", "err", err)
 		return
 	}
