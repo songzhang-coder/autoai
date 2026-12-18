@@ -48,6 +48,9 @@ First public open-source release.
   package `files` field but missing from the tree).
 - `license`, `repository` metadata in `apps/runtime/Cargo.toml`.
 - Flutter client CI workflow (`.github/workflows/flutter.yml`).
+- CI hardening: the Go test step now runs under bash with pipefail so failures
+  are not masked by tee; per-job `timeout-minutes` added for the ci and
+  flutter workflows.
 - `autoai-runtime --config PATH` (highest-priority config path) and
   `--no-env-overrides`: explicit isolation from inherited `AUTOAI_CONFIG` /
   `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN`, with a warning when those

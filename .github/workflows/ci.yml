@@ -8,6 +8,7 @@ on:
 jobs:
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,6 +20,7 @@ jobs:
 
   go:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17
@@ -61,6 +63,7 @@ jobs:
       - name: Test
         working-directory: apps/server
         # 数据库测试在未设置 TEST_DATABASE_URL 时会跳过；这里连到本次运行新建的 PostgreSQL，并检查确实没有跳过。
+        shell: bash
         run: |
           go test ./... -count=1 -v | tee go-test.log
           if grep -q 'TEST_DATABASE_URL or DATABASE_URL is required' go-test.log; then
@@ -72,6 +75,7 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -87,6 +91,7 @@ jobs:
 
   runtime:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
