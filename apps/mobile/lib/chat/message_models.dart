@@ -5,6 +5,9 @@ class ChatBubble {
     required this.text,
     this.pending = false,
     this.tool = false,
+    this.at = '',
+    this.isNotice = false,
+    this.noticeTitle = '',
   });
 
   final String id;
@@ -12,6 +15,11 @@ class ChatBubble {
   String text;
   bool pending;
   bool tool;
+  String at;
+  bool isNotice;
+  String noticeTitle;
+
+  bool get isUser => role == 'user';
 }
 
 class PermissionAsk {

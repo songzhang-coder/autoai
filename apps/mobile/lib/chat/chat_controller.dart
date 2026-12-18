@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/bots_api.dart';
+import '../api/plugins_api.dart';
 import '../auth/auth_store.dart';
 import 'channel_ws.dart';
 import 'message_models.dart';
@@ -21,8 +22,12 @@ class ChatController extends ChangeNotifier {
   PermissionAsk? permission;
   bool connecting = false;
   bool ready = false;
+  bool turnRunning = false;
   String? error;
   String draft = '';
+  final List<OpenTabItem> openTabs = [];
+
+  List<ChatBubble> get visibleBubbles => List<ChatBubble>.unmodifiable(bubbles);
 
   ChannelWs? _ws;
   final Map<String, ChatBubble> _byKey = {};
@@ -178,8 +183,15 @@ class ChatController extends ChangeNotifier {
       return;
     }
 
+    if (type == 'turn.terminal') {
+      turnRunning = false;
+      notifyListeners();
+      return;
+    }
+
     if (type == 'session.error') {
       error = (payload['message'] ?? env['message'] ?? '会话错误').toString();
+      turnRunning = false;
       notifyListeners();
     }
   }
@@ -240,10 +252,84 @@ class ChatController extends ChangeNotifier {
     final t = text.trim();
     if (t.isEmpty || sessionId.isEmpty) return;
     draft = '';
+    turnRunning = true;
     bubbles.add(ChatBubble(id: 'local-${DateTime.now().microsecondsSinceEpoch}', role: 'user', text: t));
     notifyListeners();
     await _ensureWs();
     _ws?.sendPrompt(sessionId, t);
+  }
+
+  Future<void> reconnectNow() async {
+    final old = _ws;
+    _ws = null;
+    ready = false;
+    await old?.dispose();
+    await _ensureWs();
+    if (sessionId.isNotEmpty) _ws?.sendListen(sessionId);
+    notifyListeners();
+  }
+
+  Future<List<HostTabType>> loadTabTypes() async {
+    // 公开移动端暂未接入插件页签发现接口；返回空列表，右侧栏显示「暂无可新增的插件」。
+    return const <HostTabType>[];
+  }
+
+  Future<void> createBot({String title = '助手'}) async {
+    final created = await _bots.create(title: title);
+    bots = await _bots.list();
+    await bindBot(created.id);
+  }
+
+  Future<void> abort() async {
+    turnRunning = false;
+    notifyListeners();
+  }
+
+  void openMetaTab({required String typeId, required String title, String subtitle = ''}) {
+    final key = 'meta:$typeId';
+    final item = OpenTabItem(key: key, title: title, subtitle: subtitle);
+    final idx = openTabs.indexWhere((t) => t.key == key);
+    if (idx >= 0) {
+      openTabs[idx] = item;
+    } else {
+      openTabs.add(item);
+    }
+    notifyListeners();
+  }
+
+  OpenTabItem openPluginTab(HostTabType type) {
+    final key = 'plugin:${type.plugin}:${type.title}';
+    for (final t in openTabs) {
+      if (t.key == key) return t;
+    }
+    final item = OpenTabItem(
+      key: key,
+      title: type.title,
+      plugin: type.plugin,
+      entry: type.entry,
+      viewId: type.viewId,
+      terminal: type.terminal,
+      grants: type.grants,
+    );
+    openTabs.add(item);
+    notifyListeners();
+    return item;
+  }
+
+  void closeTab(String tabKey) {
+    final before = openTabs.length;
+    openTabs.removeWhere((t) => t.key == tabKey);
+    if (openTabs.length != before) notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> runPluginAction({
+    required String plugin,
+    required String action,
+    String caller = '',
+    Map<String, dynamic>? input,
+    String terminal = '',
+  }) async {
+    throw UnimplementedError('移动端暂未接入插件动作：$plugin/$action');
   }
 
   void respondPermission(bool allow) {

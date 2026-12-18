@@ -7,6 +7,7 @@ class BotItem {
     this.sessionId = '',
     this.status = 'running',
     this.duty = '',
+    this.avatarUrl = '',
   });
 
   final String id;
@@ -14,6 +15,10 @@ class BotItem {
   final String sessionId;
   final String status;
   final String duty;
+  final String avatarUrl;
+
+  bool get paused => status == 'paused' || status == 'stopped' || status == 'archived';
+  String get dutyBrief => duty.trim();
 
   factory BotItem.fromJson(Map<String, dynamic> j) {
     return BotItem(
@@ -22,6 +27,7 @@ class BotItem {
       sessionId: (j['sessionId'] ?? '').toString().trim(),
       status: (j['status'] ?? 'running').toString().trim(),
       duty: (j['duty'] ?? '').toString(),
+      avatarUrl: (j['avatarUrl'] ?? '').toString().trim(),
     );
   }
 }
