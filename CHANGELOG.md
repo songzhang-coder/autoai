@@ -15,7 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Docs: note that an incomplete default model config (`LLM_*`) fails at gateway startup with `default model config invalid` instead of only on the first turn; an all-empty `LLM_*` still starts and reports "未配置模型…" on the first turn.
 - Docs/compliance: add the Flutter mobile license inventory (`apps/mobile/pubspec.lock`, 56 hosted packages: BSD-3-Clause 50 / MIT 3 / Apache-2.0 3), expand `NOTICE` with H.264/AVC and WebRTC patent/export notices and Independent JPEG Group attribution, and document the engineering compliance self-assessment in `docs/licenses/` (not legal advice; see `NOTICE`).
-- Docs: document installer verification scope — the Linux installer has 11 installer unit tests, static audit, and isolated validation; the Windows/macOS installers only have static/text-assertion unit tests, and real-machine installation and the real restart path remain unverified.
+- Docs: document installer verification scope — the Linux installer has 14 installer unit tests, static audit, and isolated validation; the Windows/macOS installers only have static/text-assertion unit tests, and real-machine installation and the real restart path remain unverified.
+
+### Fixed
+
+- Linux installer: guard `loginctl enable-linger` behind a non-interactive user-systemd check (`/run/user/$UID/systemd/private`, `</dev/null`, bounded timeout) so hosts without D-Bus/polkit (for example CentOS 7) skip linger and fall back to `nohup` instead of blocking on a password prompt; verify the runtime process/unit is alive after start and print a `runtime.log` tail and exit non-zero on failure instead of reporting success; preflight glibc >= 2.34 before downloading (systems such as CentOS 7 with glibc 2.17 are rejected with a clear error; undetectable glibc is allowed).
 
 ### Removed
 

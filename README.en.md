@@ -20,6 +20,7 @@ autoai is an agent runtime built around a **Go WebSocket gateway** (`agent-go`).
 - Go 1.26+ (see `apps/server/go.mod`)
 - Rust 1.96+ (only needed to build `autoai-runtime`; dependencies locked in `Cargo.lock` require 1.96)
 - On Linux, building the runtime also needs a C compiler, a C++ compiler (`g++`; `openh264-sys2` requires a C++ toolchain), `pkg-config`, and the ALSA development headers (Debian/Ubuntu: `build-essential pkg-config libasound2-dev`), plus `libstdc++-11-dev` (or the matching libstdc++ development package) and `linux-libc-dev`; the binary needs `libasound.so.2` at runtime. A missing dependency causes `cargo build` to exit 101 or fail at link time
+- Running `autoai-runtime` on Linux requires **glibc >= 2.34** (for example Ubuntu 22.04+, Debian 12+, or RHEL 9+); systems such as CentOS 7 (glibc 2.17) are currently not supported. The install script pre-checks glibc before downloading and exits with a clear error below 2.34 instead of downloading the binary
 - PostgreSQL 14+ (migrations run automatically on first start)
 
 ## Clone, build, and run
@@ -49,7 +50,7 @@ Build the headless runtime (optional, for local or SSH execution hosts) with `bu
 
 **Work environment and Docker:** creating a session requires an available work environment. Without a local Docker daemon (or without the `autoai/user-desktop:latest` image), cloud desktops are unavailable and `POST /api/sessions` returns 400 ("工作环境不可用…Docker 不可用…可以改用『添加本机』"). In that case, use "添加本机" (Add local machine) from the "新建助手" dialog or from assistant settings → "插件设置" → "远控" → "添加环境", run its install command on a machine that will host `autoai-runtime`, and create the session after that machine is online.
 
-**Installer verification status:** the Linux install script has 11 installer unit tests (including `--dry-run`, backup, and precise-stop assertions), static audit, and isolated validation. The Windows and macOS installers currently only have static/text-assertion unit tests; real-machine installation and the real restart path are **not yet verified** (recorded as unverified for now). Before running on a shared machine, read the script header and use `--dry-run` / `--no-restart` first.
+**Installer verification status:** the Linux install script has 14 installer unit tests (including `--dry-run`, backup, precise-stop, non-interactive linger, startup liveness, and glibc preflight assertions), static audit, and isolated validation. The Windows and macOS installers currently only have static/text-assertion unit tests; real-machine installation and the real restart path are **not yet verified** (recorded as unverified for now). Before running on a shared machine, read the script header and use `--dry-run` / `--no-restart` first.
 
 **Cloud desktop image (optional):** This repository does not publish the cloud desktop image, and there is no registry to pull it from. When the gateway creates an Ubuntu cloud desktop, it uses `autoai/user-desktop:latest` from the local Docker. Without that image, creation fails and suggests using "添加本机" (Add local machine). To use the Ubuntu cloud desktop, run this from the repository root on the amd64 Linux machine whose Docker the gateway uses:
 

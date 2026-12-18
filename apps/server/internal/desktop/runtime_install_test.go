@@ -304,3 +304,166 @@ func TestMacInstallScriptBackupsAndTargetsOnlyOwnRuntime(t *testing.T) {
 		t.Fatal("macOS install must back up the app bundle before removing/replacing it")
 	}
 }
+
+// 安装脚本必须：仅在 user systemd 可用时非交互尝试 linger（避免 polkit 密码提示阻塞），
+// 启动后校验进程/unit 存活，失败时打印 runtime.log 尾部并 exit 非 0。
+func TestLinuxInstallScriptGuardsLingerAndVerifiesStart(t *testing.T) {
+	script := renderInstallSH("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	for _, want := range []string{
+		`USER_SYSTEMD_OK=""`,
+		`[ -S "${XDG_RUNTIME_DIR}/systemd/private" ]`,
+		`run_with_timeout loginctl show-user "${UID_NUM}" -p Linger </dev/null`,
+		`run_with_timeout loginctl enable-linger "${UID_NUM}" </dev/null`,
+		`wait_pid_alive "${NEW_PID}"`,
+		`kill -0 "${pid}" 2>/dev/null`,
+		`systemctl --user is-active --quiet autoai-runtime.service`,
+		`wait_systemd_active`,
+		`show_runtime_log_tail`,
+		`tail -n 20 "${DIR}/runtime.log"`,
+		`failed to start runtime (pid ${NEW_PID} exited)`,
+		`systemd user unit failed to become active`,
+		`exit 1`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("linux install script missing start/liveness feature %q", want)
+		}
+	}
+	// 不能保留旧的裸 loginctl enable-linger（会触发 polkit 交互提示并卡死）。
+	if strings.Contains(script, "loginctl enable-linger \"${UID_NUM}\" 2>/dev/null") {
+		t.Fatal("linux install script must not call loginctl enable-linger non-guarded/interactively")
+	}
+	// 失败路径必须在 nohup/systemd 校验之后、打印 started 之前 exit 1。
+	waitAlive := strings.Index(script, `if ! wait_pid_alive "${NEW_PID}"; then`)
+	started := strings.LastIndex(script, `echo "autoai-runtime: started"`)
+	if waitAlive < 0 || started < 0 || waitAlive > started {
+		t.Fatal("linux install script must verify runtime liveness before reporting started")
+	}
+}
+
+// 安装脚本必须在下载前预检 glibc >= 2.34；本测试同时断言渲染文本与旧 glibc 实际拒绝路径。
+func TestLinuxInstallScriptChecksGlibcBeforeDownload(t *testing.T) {
+	script := renderInstallSH("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	for _, want := range []string{
+		`getconf GNU_LIBC_VERSION`,
+		`ldd --version`,
+		`GLIBC_VER=`,
+		`GLIBC_MAJOR=`,
+		`GLIBC_MINOR=`,
+		`GLIBC_2.34`,
+		`CentOS 7 (glibc 2.17) is not supported yet`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("linux install script missing glibc precheck %q", want)
+		}
+	}
+	download := strings.Index(script, `echo "autoai-runtime: downloading`)
+	check := strings.Index(script, `GLIBC_VER=`)
+	if download < 0 || check < 0 || check > download {
+		t.Fatal("glibc precheck must run before downloading the runtime")
+	}
+
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash not available")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "install.sh")
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fakebin := filepath.Join(dir, "bin")
+	if err := os.Mkdir(fakebin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fakebin, "getconf"), []byte("#!/bin/sh\necho 'glibc 2.17'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(dir, "curl-called")
+	if err := os.WriteFile(filepath.Join(fakebin, "curl"), []byte("#!/bin/sh\necho called >> "+marker+"\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	home := filepath.Join(dir, "home")
+	if err := os.Mkdir(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", path)
+	cmd.Env = []string{"PATH=" + fakebin + ":/usr/bin:/bin", "HOME=" + home}
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("install script must exit non-zero for glibc 2.17:\n%s", out)
+	}
+	if !strings.Contains(string(out), "GLIBC_2.34") || !strings.Contains(string(out), "CentOS 7") {
+		t.Fatalf("glibc rejection message missing expected text:\n%s", out)
+	}
+	if _, statErr := os.Stat(marker); statErr == nil {
+		t.Fatal("install script invoked curl despite glibc precheck failure")
+	}
+}
+
+// 运行时启动后立即崩溃（模拟 glibc 不兼容）时：脚本必须 exit 非 0、输出 runtime.log 尾部，
+// 且不得打印 started / installing done / 应出现在线。
+func TestLinuxInstallScriptFailsWhenRuntimeExits(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash not available")
+	}
+	script := renderInstallSH("https://gw.example", "wss://gw.example/ws/device?userId=u1", "tok")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "install.sh")
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fakebin := filepath.Join(dir, "bin")
+	if err := os.Mkdir(fakebin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFake := func(name, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(fakebin, name), []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFake("getconf", "#!/bin/sh\necho 'glibc 2.35'\n")
+	writeFake("ldconfig", "#!/bin/sh\necho 'libasound.so.2 (libc6,x86-64) => /lib/x86_64-linux-gnu/libasound.so.2'\n")
+	writeFake("curl", `#!/bin/sh
+out=""
+fmt=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) shift; out="$1" ;;
+    -w) shift; fmt="$1" ;;
+  esac
+  shift
+done
+if [ -n "$out" ]; then
+  printf '#!/bin/sh\necho "fatal: simulated runtime crash" >&2\nexit 1\n' > "$out"
+fi
+case "$fmt" in
+  *http_code*) printf '200' ;;
+esac
+exit 0
+`)
+	home := filepath.Join(dir, "home")
+	if err := os.Mkdir(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", path)
+	cmd.Env = []string{
+		"PATH=" + fakebin + ":/usr/bin:/bin",
+		"HOME=" + home,
+		"XDG_RUNTIME_DIR=" + filepath.Join(dir, "no-xdg-runtime"),
+	}
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("install script must exit non-zero when runtime exits immediately:\n%s", out)
+	}
+	text := string(out)
+	for _, want := range []string{"failed to start runtime", "runtime.log tail", "fatal: simulated runtime crash"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("failure output missing %q:\n%s", want, text)
+		}
+	}
+	for _, bad := range []string{"autoai-runtime: started", "installing done", "should now appear online"} {
+		if strings.Contains(text, bad) {
+			t.Fatalf("failure output must not contain %q:\n%s", bad, text)
+		}
+	}
+}

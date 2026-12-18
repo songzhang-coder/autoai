@@ -445,6 +445,25 @@ fi
 mkdir -p "${DIR}" "$(dirname "${CONFIG_FILE}")"
 # Linux 本机听说依赖 ALSA：安装脚本装好 libasound，再下二进制。
 if [ "$OS_NAME" = "linux" ]; then
+  # 预检 glibc（Linux 制品基线 GLIBC_2.34，如 Ubuntu 22.04+/Debian 12+/RHEL 9+）；
+  # 低于 2.34 或无法检测到 glibc 时不下载：低版本直接报错退出，检测不到则放行。
+  GLIBC_VER=""
+  if command -v getconf >/dev/null 2>&1; then
+    GLIBC_VER="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}' | head -1 || true)"
+  fi
+  if [ -z "${GLIBC_VER}" ] && command -v ldd >/dev/null 2>&1; then
+    GLIBC_VER="$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+' | head -1 || true)"
+  fi
+  if [ -n "${GLIBC_VER}" ]; then
+    GLIBC_MAJOR="$(echo "${GLIBC_VER}" | cut -d. -f1)"
+    GLIBC_MINOR="$(echo "${GLIBC_VER}" | cut -d. -f2)"
+    case "${GLIBC_MAJOR}" in ''|*[!0-9]*) GLIBC_MAJOR=0 ;; esac
+    case "${GLIBC_MINOR}" in ''|*[!0-9]*) GLIBC_MINOR=0 ;; esac
+    if [ "${GLIBC_MAJOR}" -lt 2 ] || { [ "${GLIBC_MAJOR}" -eq 2 ] && [ "${GLIBC_MINOR}" -lt 34 ]; }; then
+      echo "autoai-runtime: unsupported glibc ${GLIBC_VER}: Linux runtime requires GLIBC_2.34 or newer (for example Ubuntu 22.04+, Debian 12+, RHEL 9+); CentOS 7 (glibc 2.17) is not supported yet." >&2
+      exit 1
+    fi
+  fi
   # 普通用户的 PATH 通常不含 /sbin，ldconfig 找不到时不能据此认为缺 libasound。
   HAVE_ASOUND=""
   for LDCONFIG in "$(command -v ldconfig 2>/dev/null)" /sbin/ldconfig /usr/sbin/ldconfig; do
@@ -561,6 +580,40 @@ stop_pidfile_runtime() {
     echo "autoai-runtime: previous pid ${OLD_PID} did not exit; leaving it alone (no broad pkill)" >&2
   fi
   rm -f "${PID_FILE}"
+}
+# 启动后等待约 3 秒校验进程仍存活（nohup 回退路径）。
+wait_pid_alive() {
+  local pid="$1" i state
+  case "${pid}" in ''|*[!0-9]*) return 1 ;; esac
+  for i in 1 2 3 4 5 6; do
+    sleep 0.5
+    kill -0 "${pid}" 2>/dev/null || return 1
+    if [ -r "/proc/${pid}/stat" ]; then
+      state="$(awk '{print $3}' "/proc/${pid}/stat" 2>/dev/null || true)"
+      [ "${state}" = "Z" ] && return 1
+    fi
+  done
+  kill -0 "${pid}" 2>/dev/null
+}
+# systemd 启动后校验 unit 处于 active；失败由调用方打印日志并 exit 非 0。
+wait_systemd_active() {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if systemctl --user is-active --quiet autoai-runtime.service 2>/dev/null; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  return 1
+}
+# 启动失败时输出 runtime.log 尾部摘要；不得在失败路径打印 started / installing done。
+show_runtime_log_tail() {
+  if [ -f "${DIR}/runtime.log" ]; then
+    echo "autoai-runtime: runtime.log tail:" >&2
+    tail -n 20 "${DIR}/runtime.log" >&2 || true
+  else
+    echo "autoai-runtime: runtime.log not found at ${DIR}/runtime.log" >&2
+  fi
 }
 # macOS：备份旧 .app 包，避免覆盖后无法回滚。
 backup_dir() {
@@ -847,25 +900,61 @@ StandardError=append:${DIR}/runtime.log
 WantedBy=default.target
 UN
     export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID_NUM}}"
-    if command -v loginctl >/dev/null 2>&1; then
-      loginctl enable-linger "${UID_NUM}" 2>/dev/null || loginctl enable-linger "$(id -un)" 2>/dev/null || true
+    run_with_timeout() {
+      if command -v timeout >/dev/null 2>&1; then
+        timeout 5 "$@"
+      else
+        "$@"
+      fi
+    }
+    # 仅在存在可用的 user systemd 会话时才尝试 enable-linger；无 D-Bus/polkit 的机器
+    # （如 CentOS 7）跳过 linger，避免交互式密码提示阻塞，直接走下方 nohup 回退。
+    USER_SYSTEMD_OK=""
+    if [ -S "${XDG_RUNTIME_DIR}/systemd/private" ]; then
+      LINGER_STATUS="$(run_with_timeout loginctl show-user "${UID_NUM}" -p Linger </dev/null 2>/dev/null || true)"
+      case "${LINGER_STATUS}" in
+        *Linger=yes*) USER_SYSTEMD_OK=1 ;;
+        *Linger=no*)
+          run_with_timeout loginctl enable-linger "${UID_NUM}" </dev/null >/dev/null 2>&1 || \
+            run_with_timeout loginctl enable-linger "$(id -un)" </dev/null >/dev/null 2>&1 || true
+          LINGER_STATUS="$(run_with_timeout loginctl show-user "${UID_NUM}" -p Linger </dev/null 2>/dev/null || true)"
+          case "${LINGER_STATUS}" in
+            *Linger=yes*) USER_SYSTEMD_OK=1 ;;
+          esac
+          ;;
+      esac
     fi
     for _ in 1 2 3 4 5 6 7 8 9 10; do
       [ -S "${XDG_RUNTIME_DIR}/systemd/private" ] && break
       sleep 0.2
     done
-    systemctl --user daemon-reload 2>/dev/null || true
     started=""
-    if loginctl show-user "${UID_NUM}" -p Linger 2>/dev/null | grep -q 'Linger=yes'; then
+    if [ -n "${USER_SYSTEMD_OK}" ]; then
+      systemctl --user daemon-reload 2>/dev/null || true
       if systemctl --user enable autoai-runtime.service 2>/dev/null; then
-        systemctl --user restart autoai-runtime.service 2>/dev/null || systemctl --user start autoai-runtime.service 2>/dev/null
-        started=systemd
+        systemctl --user restart autoai-runtime.service 2>/dev/null || systemctl --user start autoai-runtime.service 2>/dev/null || true
+        if wait_systemd_active; then
+          started=systemd
+        else
+          echo "autoai-runtime: systemd user unit failed to become active" >&2
+          show_runtime_log_tail
+          exit 1
+        fi
       fi
     fi
     if [ -z "${started}" ]; then
-      systemctl --user disable --now autoai-runtime.service 2>/dev/null || true
+      if [ -n "${USER_SYSTEMD_OK}" ]; then
+        run_with_timeout systemctl --user disable --now autoai-runtime.service </dev/null >/dev/null 2>&1 || true
+      fi
       nohup env DISPLAY= AUTOAI_CONFIG="${CONFIG_FILE}" HOME="${HOME}" "${BIN}" >>"${DIR}/runtime.log" 2>&1 &
-      echo $! > "${PID_FILE}"
+      NEW_PID=$!
+      echo "${NEW_PID}" > "${PID_FILE}"
+      if ! wait_pid_alive "${NEW_PID}"; then
+        echo "autoai-runtime: failed to start runtime (pid ${NEW_PID} exited); see ${DIR}/runtime.log" >&2
+        rm -f "${PID_FILE}"
+        show_runtime_log_tail
+        exit 1
+      fi
     fi
     echo "autoai-runtime: started"
   fi

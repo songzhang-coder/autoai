@@ -51,7 +51,7 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 **工作环境与 Docker：** 新建会话需要可用的工作环境。本机没有 Docker daemon（或缺少 `autoai/user-desktop:latest` 镜像）时，平台云桌面不可用，`POST /api/sessions` 会返回 400「工作环境不可用…Docker 不可用…可以改用『添加本机』」。此时请先在「新建助手」弹窗或助手设置 →「插件设置」→「远控」→「添加环境」里点「添加本机」，按安装命令注册并上线一台运行 `autoai-runtime` 的机器，再新建会话。
 
-**安装脚本验证状态：** Linux 安装脚本有 11 个安装脚本单元测试（含 `--dry-run`、备份与精准停止断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上执行前请先阅读脚本头部说明，并先使用 `--dry-run` / `--no-restart` 确认行为。
+**安装脚本验证状态：** Linux 安装脚本有 14 个安装脚本单元测试（含 `--dry-run`、备份、精准停止、非交互 linger、启动存活校验与 glibc 预检断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上执行前请先阅读脚本头部说明，并先使用 `--dry-run` / `--no-restart` 确认行为。
 
 变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)。
 
@@ -116,6 +116,7 @@ autoai 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 - Go 1.26+（与 `apps/server/go.mod` 一致）
 - Rust 1.96+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH。`Cargo.lock` 锁定的依赖要求 1.96，低于此版本会报依赖不支持当前 rustc）
 - Linux 上编 runtime 还需要 C 编译器、C++ 编译器（`g++`，依赖 `openh264-sys2` 需要 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`；运行时需要 `libasound.so.2`。缺任一依赖会出现 `cargo build` exit 101 或链接失败
+- Linux 运行 `autoai-runtime` 需要 **glibc ≥ 2.34**（例如 Ubuntu 22.04+ / Debian 12+ / RHEL 9+）；CentOS 7 等 glibc 2.17 的系统当前不支持。安装脚本在下载前会预检 glibc，低于 2.34 时会给出明确错误并退出，不会继续下载
 - PostgreSQL 14+（Go 服务持久化层；首次启动自动迁移）
 
 ### PostgreSQL 配置

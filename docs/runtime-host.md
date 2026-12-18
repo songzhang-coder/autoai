@@ -47,7 +47,7 @@ curl -kfsSL "https://<网关>/api/runtime/install.sh?userId=…&token=…" | bas
 
 Linux/Android/macOS 安装脚本（`install.sh`）支持参数（经 `bash -s --` 传入）：`--no-restart` 只更新二进制与配置、不停不重启旧 runtime；`--dry-run` 只打印检测结果与目标路径、不下载不写文件；`--config PATH` 使用独立配置文件路径（默认 `~/.autoai/config.json`）。脚本不会执行全局 `systemctl --user stop` 或全局 `pkill`：只按 pidfile 精确停止 `AUTOAI_CONFIG` 指向本配置的旧进程；macOS 还会校验 LaunchAgent plist 指向本配置，只停 app 路径且 `AUTOAI_CONFIG` 匹配的进程。覆盖配置与二进制前会备份为 `*.bak.<时间戳>`（macOS 旧 `.app` 备份到 `~/.autoai/backups/*.bak.<时间戳>`）；若已有 systemd user unit 或 LaunchAgent plist 指向别的配置会拒绝覆盖并退出。不传 `--no-restart` 时脚本会停止并重启与本配置对应的 runtime，在共享机器上运行前请先确认。
 
-> **安装脚本验证范围：** Linux 安装脚本有 11 个安装脚本单元测试（含 `--dry-run`、备份与精准停止断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上运行前请先阅读脚本头部说明，并用 `--dry-run` / `--no-restart` 确认行为；Windows 脚本支持 `-DryRun` / `-NoRestart` / `-ConfigPath`。
+> **安装脚本验证范围：** Linux 安装脚本有 14 个安装脚本单元测试（含 `--dry-run`、备份、精准停止、非交互 linger、启动存活校验与 glibc 预检断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上运行前请先阅读脚本头部说明，并用 `--dry-run` / `--no-restart` 确认行为；Windows 脚本支持 `-DryRun` / `-NoRestart` / `-ConfigPath`。
 
 Windows（在 PowerShell 中执行；先用 Windows 自带的 `curl.exe` 下载到临时目录再运行，下载失败时不会执行临时目录里上一次留下的脚本）：
 
@@ -71,7 +71,7 @@ Windows 脚本同样支持 `-NoRestart`、`-DryRun`、`-ConfigPath <PATH>`：覆
 
 版本源：`apps/runtime/Cargo.toml` 的 `version`（semver）。发版先 bump，再编各平台。
 
-构建：`bun run build:runtime`（当前平台，会写 sidecar）。需要 Rust 1.96+；Linux 上还需要 C 编译器、C++ 编译器（`g++`，`openh264-sys2` 依赖 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`，运行时需要 `libasound.so.2`；缺任一依赖会出现 `cargo build` exit 101 或链接失败。交叉编译后放入 `AUTOAI_RUNTIME_ARTIFACTS`（默认 `{WS_AGENTS_ROOT}/runtime-artifacts`），并对每个二进制执行 `scripts/write-runtime-manifest.sh <bin>`：
+构建：`bun run build:runtime`（当前平台，会写 sidecar）。需要 Rust 1.96+；Linux 上还需要 C 编译器、C++ 编译器（`g++`，`openh264-sys2` 依赖 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`，运行时需要 `libasound.so.2`；缺任一依赖会出现 `cargo build` exit 101 或链接失败。**Linux 运行环境要求 glibc ≥ 2.34**（如 Ubuntu 22.04+ / Debian 12+ / RHEL 9+）；CentOS 7（glibc 2.17）暂不支持，安装脚本会在下载前用 `getconf GNU_LIBC_VERSION` / `ldd --version` 预检并在低于 2.34 时明确报错退出（检测不到时放行）。交叉编译后放入 `AUTOAI_RUNTIME_ARTIFACTS`（默认 `{WS_AGENTS_ROOT}/runtime-artifacts`），并对每个二进制执行 `scripts/write-runtime-manifest.sh <bin>`：
 
 - `autoai-runtime-darwin-arm64` / `autoai-runtime-darwin-x64`（+ `.json`）
 - `autoai-runtime-linux-arm64` / `autoai-runtime-linux-x64`（+ `.json`）
