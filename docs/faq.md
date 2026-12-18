@@ -1,0 +1,143 @@
+# autobot 常见问题（FAQ） / Frequently Asked Questions
+
+> 中文在前，English below。若这里没有你的问题，欢迎在 GitHub Issues 提问：<https://github.com/songzhang-coder/autobot/issues>。
+
+## 中文
+
+### 1. 登录与安全
+
+**Q：`WS_LOCAL_LOGIN=1` 是什么？能用在外网吗？**
+A：它开启零配置本地登录（`/api/auth/local/login`），仅用于**本机开发/体验**。开启后任何能访问该网关端口的人都能直接以 `local` 身份进入工作台，所以**不要在生产或公网环境开启**。生产环境请使用 Google OAuth（见 `docs/google-login.md`），或经反向代理加认证。页面在开启本机登录时会显示黄色提示条，告诉你当前处于免登模式。
+
+**Q：登出后再点本机登录为什么还能进？**
+A：v0.2.7 起，启用 `WS_LOCAL_LOGIN=1` 时登录接口会幂等重建本地开发会话（`local-dev`），登出清掉后再次访问 `/api/auth/local/login` 会重新签发 30 天会话。若要彻底关闭本机登录，请移除该环境变量并重启网关（此时接口返回 404）。
+
+**Q：登录后接口仍返回 401？**
+A：确认浏览器带上了 `ws_auth` Cookie、网关与页面同源，且反向代理没有剥掉 Cookie / WebSocket 升级头。直接访问 `GET /api/auth/me` 可判断登录态。
+
+### 2. 模型配置与密钥加密
+
+**Q：没有配置模型会怎样？**
+A：助手会返回结构化的 `session.error`（提示未配置模型），不会静默失败。配置方式二选一：
+1. 环境变量：`LLM_PROVIDER`、`LLM_BASE_URL`、`LLM_MODEL`、`LLM_API_KEY`（与 `LLM_AUTH_TOKEN`）；
+2. 页面「模型设置」（任意助手设置里的「模型」页签、侧栏底部齿轮，或直接打开 `/settings/models`），通过 `/api/llm/providers` 管理多个服务商并设为默认。
+
+**Q：页面配置和 `LLM_*` 谁优先？**
+A：数据库里的默认服务商优先于环境变量 `LLM_*`；在页面上切换默认或改配置后**热生效，无需重启网关**。`/api/llm/status` 会显示当前 `source`（`db` 或 `env`）。
+
+**Q：密钥会回显或落日志吗？**
+A：API 响应只返回 `hasApiKey` / `hasAuthToken` 布尔值，不回显明文；密钥写入数据库前用 AES-256-GCM 加密（主密钥由 `AUTOBOT_SECRET_KEY` 提供，支持 `AUTOBOT_SECRET_KEY_VERSION` / `AUTOBOT_SECRET_KEYS` 多版本轮换）。注意：**备份数据库时要同时妥善保管主密钥**，否则密文无法解密；丢失主密钥无法恢复已保存的 key。
+
+**Q：模型连通性怎么测？**
+A：在「模型设置」里保存后可点击测试（`POST /api/llm/providers/{id}/test`，8 秒超时，返回脱敏后的结果）。也可以先用环境变量配置并重启网关验证。
+
+### 3. 添加本机与 runtime
+
+**Q：为什么新建助手必须选「工作环境」？**
+A：助手通过 runtime 在工作环境里执行命令、读写文件。没有在线 runtime 时工作台会提示先「添加本机」。点击引导卡片第 2 步的「添加本机」，或在空的「设备」列表里生成安装命令即可。
+
+**Q：生成的安装命令里带 `--no-restart`，是什么意思？**
+A：它会避免安装脚本停止本机已有、且由其它配置管理的 runtime / 服务。**特别注意**：在已经承载 AutoAI 云桌面或其它 runtime 的机器上，直接执行脚本可能停掉自己的 runtime 导致远程会话断开；请优先使用 `--no-restart`，或把 runtime 安装到独立环境。命令里的 token 相当于设备票据，**不要贴到公开聊天/工单里**，泄露后请重新生成。
+
+**Q：不想跑安装脚本，能手动起 runtime 吗？**
+A：可以。准备好配置 JSON（包含 `url`、`token`、`workspaceRoot`），以环境变量 `AUTOAI_CONFIG=/path/to/config.json` 直接启动 runtime 二进制即可连上网关。本仓库的隔离端到端测试就是这样启动的。
+
+**Q：runtime 制品从哪里来？**
+A：源码构建在仓库根执行 `bun run build:runtime`（需要 Rust 工具链与 ALSA 开发包），产物输出到 `.ws-agents/runtime-artifacts/`（`autoai-runtime-<os>-<arch>` 与同名 `.json` 清单）；网关通过 `WS_AGENTS_ROOT` / `AUTOAI_RUNTIME_ARTIFACTS` 找到它。也可以从 GitHub Releases 下载对应版本制品。
+
+**Q：新版 runtime 的 `version` 从哪读？**
+A：`GET /api/runtime/version?os=linux&arch=x64` 会读取当前制品清单里的版本号；不带参数时返回 `ok:true` 且 `version` 为空，属正常现象。
+
+### 4. Docker 与一键脚本
+
+**Q：Docker Compose 能直接体验吗？**
+A：可以，但定位是**本机体验**：`docker compose up --build` 会构建 web + 网关镜像并启动 PostgreSQL 17；`docker-compose.yml` 演示用 `WS_LOCAL_LOGIN=1`，**只适合本机体验，不要暴露公网**。镜像内不内置 runtime 二进制，需要按页面提示单独添加本机 runtime。CI 只做 `docker compose config` 静态校验，正式使用前请在自己环境跑一次构建。
+
+**Q：`scripts/quickstart.sh` 会不会影响机器上已有的服务？**
+A：不会全局 `pkill`/`systemctl stop`。它只管理自己在 `.autobot/` 下记录的进程（本地 PostgreSQL、网关），日志与 PID 都在该目录；已有 `.env` 不会被覆盖。可用 `--dry-run` 先看它会做什么。
+
+### 5. 常见错误排查
+
+| 现象 | 可能原因 | 处理 |
+|---|---|---|
+| 打开 `/` 是登录页 | 未登录，或 `WS_LOCAL_LOGIN` 未开且未配 Google 登录 | 访问 `/api/auth/local/login`（仅本机），或配置 Google 登录 |
+| 接口 401 | 没带 `ws_auth` Cookie / 代理剥离 Cookie | 确认同源与代理头；`/api/auth/me` 自检 |
+| `session.error` 提示未配置模型 | 无 `LLM_*` 且数据库无默认服务商 | 配环境变量或到 `/settings/models` 添加并设为默认 |
+| `/api/version` 或 `/api/health` 404 | 这些路径不存在 | 用 `GET /healthz`；runtime 版本用 `/api/runtime/version?os=…&arch=…` |
+| `/settings/models` 直接访问 404 | 使用了旧版本网关 | 升级到 v0.2.1+（已支持 SPA 深链回退） |
+| 新建助手报 400（缺 workspaceDevice） | 没有在线工作环境 | 先「添加本机」并等 runtime 上线 |
+| runtime 一直离线 | token 失效、网络/代理不通、`AUTOAI_CONFIG` 路径错误 | 看 runtime 日志；重新生成设备票据；确认 `url` 指向 `/ws/device` |
+| 端口被占用 | 18080/8765/15432 已被其它进程使用 | 改 `WS_PORT` / `AUTOBOT_PORT` / `DATABASE_URL` 端口 |
+| 数据库连不上 | PostgreSQL 未启动或连接串错误 | 检查 `DATABASE_URL`；`psql` 手工连通后再启动网关 |
+| 保存的 key 解密失败 | 主密钥变更或未设置 | 恢复原 `AUTOBOT_SECRET_KEY`（或旧版本密钥列入 `AUTOBOT_SECRET_KEYS`）后用迁移工具重加密 |
+
+---
+
+## English
+
+### 1. Login and security
+
+**Q: What is `WS_LOCAL_LOGIN=1`? Can I use it on a public server?**
+A: It enables zero-config local login (`/api/auth/local/login`) for **local development and demos only**. Anyone who can reach the gateway port can enter the workbench as `local`, so **never enable it in production or on the public internet**. Use Google OAuth (see `docs/google-login.md`) or an authenticating reverse proxy instead. The UI shows a yellow notice while local login is enabled.
+
+**Q: Why can I log in again right after logging out?**
+A: Since v0.2.7, local login idempotently recreates the `local-dev` session when `WS_LOCAL_LOGIN=1` is set. Remove the variable and restart the gateway to disable it completely (the endpoint then returns 404).
+
+**Q: API calls still return 401 after login?**
+A: Make sure the `ws_auth` cookie is sent, the UI and gateway share an origin, and your proxy forwards cookies and WebSocket upgrade headers. `GET /api/auth/me` is a quick check.
+
+### 2. Model configuration and secret encryption
+
+**Q: What happens if no model is configured?**
+A: The assistant returns a structured `session.error` saying no model is configured (it fails loudly, not silently). Configure either:
+1. Environment: `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (or `LLM_AUTH_TOKEN`); or
+2. The **Models** settings UI (any assistant's settings → Models, the gear in the sidebar, or `/settings/models`), backed by `/api/llm/providers`.
+
+**Q: Which wins, the UI/DB setting or `LLM_*`?**
+A: The DB default provider takes precedence over `LLM_*`, and switching/applying changes takes effect immediately **without restarting the gateway**. `/api/llm/status` reports the active `source` (`db` or `env`).
+
+**Q: Are API keys echoed back or logged?**
+A: Responses only expose `hasApiKey` / `hasAuthToken` booleans. Secrets are encrypted at rest with AES-256-GCM before hitting the database, using a master key from `AUTOBOT_SECRET_KEY` (with `AUTOBOT_SECRET_KEY_VERSION` / `AUTOBOT_SECRET_KEYS` for rotation). **Back up the master key together with your database** — losing it means stored keys cannot be decrypted.
+
+**Q: How do I test connectivity?**
+A: Use the test button in Model settings (`POST /api/llm/providers/{id}/test`, 8s timeout, redacted result), or configure `LLM_*` and restart the gateway.
+
+### 3. Adding a machine and the runtime
+
+**Q: Why does creating an assistant require a workspace?**
+A: Assistants execute commands and edit files through the runtime inside a workspace. Without an online runtime the workbench asks you to add your machine first (step 2 of the onboarding card).
+
+**Q: What does `--no-restart` in the install command do?**
+A: It prevents the installer from stopping existing runtime/service processes managed by another config. **Important:** on a machine that already hosts an AutoAI workspace/runtime, running the installer without care may stop your own runtime and drop your remote session. Prefer `--no-restart` or a dedicated environment. The token in the command is a device ticket — **do not paste it into public chats or tickets**; regenerate it if leaked.
+
+**Q: Can I start the runtime manually instead of running the installer?**
+A: Yes. Write a JSON config with `url`, `token`, and `workspaceRoot`, then launch the runtime binary with `AUTOAI_CONFIG=/path/to/config.json`. Our isolated end-to-end test starts it exactly this way.
+
+**Q: Where do runtime artifacts come from?**
+A: Run `bun run build:runtime` at the repo root (requires a Rust toolchain and ALSA dev packages). It writes `autoai-runtime-<os>-<arch>` plus a matching `.json` manifest under `.ws-agents/runtime-artifacts/`, which the gateway locates via `WS_AGENTS_ROOT` / `AUTOAI_RUNTIME_ARTIFACTS`. You can also download artifacts from GitHub Releases.
+
+**Q: Where does `/api/runtime/version` read the version from?**
+A: `GET /api/runtime/version?os=linux&arch=x64` reads the version from the artifact manifest. Without query parameters it returns `ok:true` with an empty `version`, which is expected.
+
+### 4. Docker and quickstart
+
+**Q: Can I use Docker Compose directly?**
+A: Yes, for **local evaluation**: `docker compose up --build` builds web + gateway images and starts PostgreSQL 17. The bundled `docker-compose.yml` enables `WS_LOCAL_LOGIN=1` for demos — **do not expose it publicly**. The image does not bundle the runtime binary; add your local runtime via the onboarding flow. CI validates the file with `docker compose config` only, so do a real build in your own environment before relying on it.
+
+**Q: Does `scripts/quickstart.sh` touch my existing services?**
+A: No global `pkill` or `systemctl stop`. It only manages the processes it records under `.autobot/` (local PostgreSQL, gateway); PID files and logs stay there, and an existing `.env` is never overwritten. Use `--dry-run` to preview.
+
+### 5. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `/` shows the login page | Not logged in, or `WS_LOCAL_LOGIN` disabled without Google login | Open `/api/auth/local/login` (local only) or configure Google login |
+| API returns 401 | Missing `ws_auth` cookie / proxy strips cookies | Check origin and proxy headers; verify with `/api/auth/me` |
+| `session.error` says no model configured | No `LLM_*` and no DB default provider | Set env vars or add a provider at `/settings/models` and make it default |
+| `/api/version` or `/api/health` returns 404 | Those routes do not exist | Use `GET /healthz`; runtime version via `/api/runtime/version?os=…&arch=…` |
+| Direct `/settings/models` returns 404 | Old gateway build | Upgrade to v0.2.1+ (SPA deep-link fallback) |
+| Creating an assistant returns 400 (missing workspaceDevice) | No online workspace | Add your machine and wait for the runtime to come online |
+| Runtime stays offline | Expired ticket, blocked network/proxy, wrong `AUTOAI_CONFIG` | Check runtime logs; regenerate the device ticket; ensure `url` points to `/ws/device` |
+| Port already in use | 18080/8765/15432 taken | Change `WS_PORT` / `AUTOBOT_PORT` / `DATABASE_URL` port |
+| Database connection refused | PostgreSQL not running or wrong DSN | Check `DATABASE_URL`; verify with `psql` before starting the gateway |
+| Stored key cannot be decrypted | Master key changed/missing | Restore the original `AUTOBOT_SECRET_KEY` (or list old keys in `AUTOBOT_SECRET_KEYS`) and re-encrypt with the migration tool |

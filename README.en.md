@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/songzhang-coder/autobot"></a>
 </p>
 
-<p align="center"><a href="README.md">简体中文</a> · English · <a href="docs/quickstart.en.md">5-minute quickstart</a> · <a href="docs/roadmap.md">Roadmap</a></p>
+<p align="center"><a href="README.md">简体中文</a> · English · <a href="docs/quickstart.en.md">5-minute quickstart</a> · <a href="docs/roadmap.md">Roadmap</a> · <a href="docs/faq.md">FAQ</a></p>
 
 ![autobot workbench](docs/images/workbench-empty.png)
 
@@ -218,7 +218,7 @@ Most documentation under [docs/](docs/) is written in Chinese.
 
 ## Roadmap
 
-Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
+Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
 
 ## Contributing
 

@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.9）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.10）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -49,6 +49,13 @@
 - ✅ 结构治理第五批：`internal/channel/manager.go` 1,108 → 912 行，turn 收口与浏览器事件推送拆到 `manager_turn_mode.go`（135 行）与 `manager_broadcast.go`（80 行）；web 侧 `HostBotList.tsx` 1,261 → 987 行，头像轨名牌拆到 `HostBotRailItem.tsx`（294 行），定位/摘要等纯函数抽到 `hostBotRailItemModel.ts` 并新增 9 个单测。
 - ✅ 隔离环境端到端验收：临时 PostgreSQL（55432）+ 临时网关（18765）+ 直接以 `AUTOAI_CONFIG` 启动 runtime 二进制，跑通「设备票据 → runtime 注册在线 → 新建助手 → `/ws` listen → 首条消息投递 → 结构化错误回推 → 事件入库」；全程未触碰线上 18080 / 15432 与宿主进程，结束后临时进程与目录全部清理。
 - ✅ v0.2.9：版本统一、CHANGELOG、tag 与 GitHub Release，以及全量重建部署验收。
+
+## P11 维护批次（2026-12-19）
+
+- ✅ 结构治理第六批：`internal/bots/module.go` 923 → 762 行，JSON 序列化与校验辅助拆到 `module_json.go` 并新增 6 个单测；web 侧 `AutoAIHostApp.tsx` 抽出 `HostSidebarRail.tsx`、`hostAuthGate.tsx`、`hostDismissFlags.ts`、`useDismissibleFlag.ts` 并补单测。
+- ✅ 隔离环境端到端验收（真实模型回复）：临时 PostgreSQL（56432）+ 临时网关（18766，仅继承 `LLM_*` 环境变量）+ 直接以 `AUTOAI_CONFIG` 启动 runtime，跑通「登录 → 设备票据 → runtime 上线 → 新建助手 → `/ws` listen + prompt → 真实模型回复（`channel.reply`）与 `turn.terminal` → 事件入库」，耗时约 1.26 秒、0 `session.error`；结束清理全部临时资源，未触碰线上 18080 / 15432 与宿主进程。
+- ✅ 文档：新增中英文 `docs/faq.md`（登录安全、模型与密钥加密、添加本机与 `--no-restart`、Docker 限制、runtime 制品、常见错误排查），README / README.en 顶部与底部导航加入 FAQ 链接。
+- ✅ v0.2.10：版本统一、CHANGELOG、tag 与 GitHub Release，以及全量重建部署验收。
 
 ## 长期（持续）
 
