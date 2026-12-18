@@ -56,7 +56,7 @@ libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-cf = "0.11"
-screencapturekit = { version = "11", features = ["macos_14_0"] }
+screencapturekit = { version = "12", features = ["macos_14_0"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = [
