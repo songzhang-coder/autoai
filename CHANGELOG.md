@@ -16,10 +16,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   package `files` field but missing from the tree).
 - `license`, `repository` metadata in `apps/runtime/Cargo.toml`.
 - Flutter client CI workflow (`.github/workflows/flutter.yml`).
+- `autoai-runtime --config PATH` (highest-priority config path) and
+  `--no-env-overrides`: explicit isolation from inherited `AUTOAI_CONFIG` /
+  `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN`, with a warning when those
+  variables are ignored.
+- Windows install script switches `-NoRestart`, `-DryRun`, `-ConfigPath`, and
+  `--no-restart` support for the macOS install branch.
 
 ### Documentation
 
 - Added this `CHANGELOG.md`.
+- Documented runtime config precedence and how to run an isolated second
+  runtime without taking over the host workspace (`docs/runtime-host.md`,
+  `README.md`, `README.en.md`).
+- Documented Windows/macOS installer safety switches and backup behavior.
+
+### Fixed
+
+- Isolated runtimes no longer silently ignore `--config` or pick up inherited
+  host runtime environment variables; `--config` / `--no-env-overrides` now
+  ignore `AUTOAI_CONFIG` / `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` and
+  print a warning, preventing accidental host-workspace takeover and
+  `Connection reset` reconnect loops.
+- Default model validation now rejects a non-`cursor` default model without
+  `LLM_API_KEY` or `LLM_AUTH_TOKEN` at startup/check time with a clear message,
+  instead of letting a message turn call the upstream and surface only an
+  HTTP 401.
+- Windows and macOS install branches now back up existing `config.json`,
+  binaries and the macOS `.app` bundle as `*.bak.<timestamp>` before
+  overwriting. They stop only the runtime identified by this config's pidfile
+  and matching binary path / `AUTOAI_CONFIG`, removing global
+  `Get-Process -Name autoai-runtime | Stop-Process`, `pkill -f` and
+  unconditional `launchctl bootout`; a macOS LaunchAgent plist pointing at a
+  different config is refused instead of overwritten.
 
 ## [0.1.0] - 2026-12-18
 
