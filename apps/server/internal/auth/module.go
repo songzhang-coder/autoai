@@ -40,6 +40,24 @@ func (m *Module) SetOnUserReady(fn UserReadyFunc) {
 	m.onUserReady = fn
 }
 
+const localDevSessionToken = "local-dev"
+
+// ensureLocalDevSession 幂等确保本机开发会话存在（30 天有效）。
+// WS_LOCAL_LOGIN=1 时由启动初始化与 /api/auth/local/login 共用：登出会删除该行，
+// 再次本机登录时在这里重建，避免必须重启网关才能重新登录。
+func ensureLocalDevSession(st *store.Store) error {
+	if st == nil {
+		return fmt.Errorf("local dev web session store is unavailable")
+	}
+	rec := store.WebSessionRecord{
+		Token:     localDevSessionToken,
+		UserID:    "local",
+		Provider:  "local",
+		ExpiresAt: time.Now().Add(30 * 24 * time.Hour),
+	}
+	return st.UpsertWebSession(context.Background(), rec)
+}
+
 // LocalLoginEnabled 返回本机免登模式（WS_LOCAL_LOGIN=1）当前是否启用。
 // 只读取运行态布尔，不暴露其它配置；供 /api/auth/me、登录页与登录入口共用。
 func LocalLoginEnabled() bool {
@@ -65,13 +83,7 @@ func (m *Module) Init(ctx *app.AppContext) error {
 	if ctx.Store == nil {
 		return fmt.Errorf("WS_LOCAL_LOGIN=1 but store is unavailable")
 	}
-	rec := store.WebSessionRecord{
-		Token:     "local-dev",
-		UserID:    "local",
-		Provider:  "local",
-		ExpiresAt: time.Now().Add(30 * 24 * time.Hour),
-	}
-	if err := ctx.Store.UpsertWebSession(context.Background(), rec); err != nil {
+	if err := ensureLocalDevSession(ctx.Store); err != nil {
 		return fmt.Errorf("ensure local dev web session: %w", err)
 	}
 	if ctx.Logger != nil {
@@ -113,7 +125,14 @@ func (m *Module) handleLocalLogin(w http.ResponseWriter, r *http.Request) {
 		token = strings.TrimSpace(r.FormValue("token"))
 	}
 	if token == "" {
-		token = "local-dev"
+		token = localDevSessionToken
+	}
+	// 本机开发会话可能在登出时被删除或已过期；登录时幂等重建，仍以 WS_LOCAL_LOGIN=1 为前提。
+	if token == localDevSessionToken {
+		if err := ensureLocalDevSession(m.store()); err != nil {
+			httpx.Error(w, http.StatusInternalServerError, errors.New("无法创建本机开发会话"))
+			return
+		}
 	}
 	userID, ok := ResolveWebSession(token)
 	if !ok || userID == "" {
