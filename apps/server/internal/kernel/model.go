@@ -62,6 +62,10 @@ func (k *Kernel) defaultBinding() (modelBinding, error) {
 	if err := b.check(); err != nil {
 		return modelBinding{}, ErrModel{Msg: "会话未选择模型，部署配置的默认模型（LLM_*）" + err.Msg}
 	}
+	// 默认模型缺少凭据时在上游请求前就给出明确错误，避免用户发消息后只看到上游 401。
+	if b.Protocol != "cursor" && b.APIKey == "" && b.AuthToken == "" {
+		return modelBinding{}, ErrModel{Msg: "未配置 API Key：部署配置的默认模型（LLM_*）缺少 LLM_API_KEY 或 LLM_AUTH_TOKEN，请在网关环境变量中设置后重启网关"}
+	}
 	return b, nil
 }
 
