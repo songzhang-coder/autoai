@@ -7,14 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-19
+
+Patch release adding credential-encryption visibility, provider presets, the local-login security notice, and broader rotation/migration tests.
+
 ### Added
 
 - `GET /api/llm/status` now includes an `encryption` object (`enabled`, `keyVersion`, `plaintextCompatible`) describing the key configuration without exposing any key or ciphertext. The web model settings status card shows one line for the encryption state (encrypted vs. plaintext-compatibility warning).
 - `llm-secrets-migrate` now re-encrypts old-version ciphertext to the current key version in encrypt mode (key rotation), keeping repeated runs idempotent; fail-closed key configuration is covered by integration tests.
+- Quick presets in the **Add provider** form (OpenAI 兼容 / DeepSeek / Anthropic / 自定义): clicking one fills only protocol, base URL and a suggested model name — never API keys — and never saves automatically; users can still edit every field.
+- `GET /api/auth/me` now returns a `localLogin` boolean reflecting the runtime `WS_LOCAL_LOGIN` state (no other configuration is exposed). While local-login mode is enabled, the logged-in workbench shows a dismissible yellow banner warning that it is for local evaluation only and must not be exposed publicly or used in production.
 
 ### Changed
 
 - `docs/llm-providers-secrets.md` documents the status API field, rotation re-encryption and the expanded test coverage (secretbox status helpers, multi-version key rotation, migrate tool dry-run/encrypt/idempotency/decrypt/rotation).
+- `docs/llm-config.md` (plus README / README.en) documents provider presets, the status-card encryption line and the current credential-encryption behavior.
 
 ## [0.2.3] - 2026-12-19
 
@@ -215,7 +222,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.4
 [0.2.3]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.3
 [0.2.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.2
 [0.2.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.1
