@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+Third public release: zero-config local login, model provider management (API + UI + standalone entry + onboarding), Docker Compose quick start, and v0.1.x-era install/brand improvements.
+
 ### Added
 
 - Model configuration API: `GET/POST/PUT /api/llm/providers`, `DELETE /api/llm/providers/{id}`, `POST /api/llm/providers/{id}/default`, `POST /api/llm/providers/{id}/test`, and `GET /api/llm/status`, backed by `agent.llm_providers` (migration 065). Responses expose only `hasApiKey`/`hasAuthToken`, never the secrets.
@@ -156,7 +160,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.0
 [0.1.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.2
 [0.1.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.1
 [0.1.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.0
