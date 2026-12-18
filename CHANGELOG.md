@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
+Maintenance release for the autobot rename and canonical repository URL (the TypeScript 7 and cpal 0.18 migrations were shipped in v0.1.1).
+
 ### Changed
 
-- Renamed the product to autobot.
+- Renamed the product to autobot across the web UI, documentation, package metadata, mobile strings, and the server login-return page.
+- Pointed repository, clone, package, and changelog URLs to `https://github.com/songzhang-coder/autobot`.
 
 ## [0.1.1] - 2026-12-19
 
@@ -131,6 +136,7 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.2
 [0.1.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.1
 [0.1.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.0
