@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-19
+
+Patch release for the `/settings/models` deep link, UI screenshots, and CI Docker Compose config validation.
+
+### Added
+
+- `/settings/models` deep link: a React route opens the standalone model settings dialog directly (closing returns to `/`); works even without an existing assistant.
+- UI screenshots in `docs/images/`: first-run onboarding card, model settings dialog, and add-provider form, referenced from the Chinese and English READMEs.
+
+### Fixed
+
+- Gateway static serving now returns the SPA `index.html` (200, `text/html`, `no-store`) for `/settings/models` and other extensionless HTML navigation, instead of 404. Missing assets, `/api/*`, `/downloads`, path traversal attempts, and non-HTML requests still return 404; covered by gateway tests.
+
+### Changed
+
+- CI web job now validates `docker compose -f docker-compose.yml config`.
+
 ## [0.2.0] - 2026-12-19
 
 Third public release: zero-config local login, model provider management (API + UI + standalone entry + onboarding), Docker Compose quick start, and v0.1.x-era install/brand improvements.
@@ -160,7 +177,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.1
 [0.2.0]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.0
 [0.1.2]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.2
 [0.1.1]: https://github.com/songzhang-coder/autobot/releases/tag/v0.1.1
