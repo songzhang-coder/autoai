@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-19
+
 ### Changed
 
 - Structure (behavior-preserving): `internal/channel/manager.go` 1,296 → 1,108 lines; session workspace resolution (`writeAttachEnv`, `FixSessionWorkspace`, `migrateSessionWorkspaceDevice`, `resolveSessionWorkspaceDevice`, `onlineUserWorkspaceDevice`) moved to `manager_session_workspace.go` (111 lines), and turn runtime tracking (`IsSessionTurnRunning`, `SessionTurnRuntimeSnapshot`, `trackTurnRuntime`, `clearTurnRuntime`) moved to `manager_turn_runtime.go` (98 lines).
@@ -279,7 +281,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.7...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.8...HEAD
+[0.2.8]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.8
 [0.2.7]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.7
 [0.2.6]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.6
 [0.2.5]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.5
