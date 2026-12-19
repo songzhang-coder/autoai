@@ -72,15 +72,34 @@ jobs:
           set -euo pipefail
           NET=autobot-arm64-verify
           NAME=autobot-arm64-verify
+          PG=autobot-arm64-verify-pg
           PORT=18888
           cleanup() {
-            docker rm -f "${NAME}" >/dev/null 2>&1 || true
+            docker rm -f "${NAME}" "${PG}" >/dev/null 2>&1 || true
             docker network rm "${NET}" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
           docker network create "${NET}"
+          # 网关启动需要 PostgreSQL：起一个临时 PG 容器（不暴露端口，仅同网络可见）。
+          docker run -d --name "${PG}" --network "${NET}" \
+            -e POSTGRES_USER=autoai -e POSTGRES_PASSWORD=autoai-dev -e POSTGRES_DB=autoai \
+            postgres:17-alpine
+          pg_ok=0
+          for i in $(seq 1 30); do
+            if docker exec "${PG}" pg_isready -U autoai -d autoai >/dev/null 2>&1; then pg_ok=1; break; fi
+            sleep 2
+          done
+          if [ "${pg_ok}" != "1" ]; then
+            echo "postgres not ready"; docker logs "${PG}" 2>&1 | tail -30; exit 1
+          fi
           docker run -d --name "${NAME}" --network "${NET}" \
+            -e DATABASE_URL='postgres://autoai:autoai-dev@autobot-arm64-verify-pg:5432/autoai?sslmode=disable' \
+            -e WS_STATIC_DIR=/app/dist/web \
+            -e WS_AGENTS_ROOT=/app/.ws-agents \
+            -e WS_LISTEN=0.0.0.0 \
             -e WS_LOCAL_LOGIN=1 -e WS_PORT=8765 \
+            -e AUTH_PUBLIC_URL="http://localhost:${PORT}" \
+            -e LOG_LEVEL=info \
             -p "127.0.0.1:${PORT}:8765" "${IMAGE_REPO}:${IMAGE_TAG}"
           ok=0
           for i in $(seq 1 60); do
@@ -160,8 +179,19 @@ jobs:
           else
             url="${base}/download/${RELEASE_TAG}"
           fi
-          curl -fsSL -o autoai-runtime-linux-arm64 "${url}/autoai-runtime-linux-arm64"
-          curl -fsSL -o autoai-runtime-linux-arm64.json "${url}/autoai-runtime-linux-arm64.json"
+          # Release 资产可能还在上传（或 latest 刚到），重试等待。
+          got=0
+          for i in $(seq 1 60); do
+            if curl -fsSL -o autoai-runtime-linux-arm64 "${url}/autoai-runtime-linux-arm64" \
+              && curl -fsSL -o autoai-runtime-linux-arm64.json "${url}/autoai-runtime-linux-arm64.json"; then
+              got=1; break
+            fi
+            echo "runtime asset download attempt ${i} not ready yet"
+            sleep 10
+          done
+          if [ "${got}" != "1" ]; then
+            echo "runtime asset download failed" >&2; exit 1
+          fi
           chmod +x autoai-runtime-linux-arm64
           want_sha="$(jq -r '.sha256 // ""' autoai-runtime-linux-arm64.json)"
           want_ver="$(jq -r '.version // ""' autoai-runtime-linux-arm64.json)"
