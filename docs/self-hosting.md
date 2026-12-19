@@ -235,7 +235,7 @@ AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 > 已实测（P23/P24，2026-12-19）：在打包机（CentOS 7 + Docker）`git clone` v0.2.22 后一次 `up --build -d` 构建成功，`/healthz` 七模块 ok、首页 sha256 与 Release 一致、登录周期通过、容器日志 0 条 ERROR；用完 `down -v` + `rmi` 清理。报告见仓库外 `/home/autoai/autobot-p23-docker-report.md`、`/home/autoai/autobot-p24-docker-report.md`。
 > 受限网络拉不到基础镜像时：先 `docker pull postgres:17-alpine oven/bun:1.4.5 golang:1.26 debian:bookworm-slim`，若镜像站 DNS 不通就换可用的 registry 前缀再构建。
 
-**关于发布 Docker 镜像（尚未启用）**：当前 Release 只发布 server / web / runtime 三件产物与 `SHA256SUMS.txt`，不发布容器镜像。若希望支持 `docker pull ghcr.io/songzhang-coder/autobot:<ver>`，需要在 CI 增加一个推送镜像的 workflow，并给该 workflow 授予 `packages: write`（GitHub Actions 内置 `GITHUB_TOKEN` 需在 workflow 里声明 `permissions: packages: write`，或使用带该权限的 PAT）。维护者现有部署 token 只有仓库内容读写权限，**不会为了发镜像擅自扩权**；需要时请单独授权。
+**容器镜像已发布（GHCR）**：发布 tag 时 CI 的 `docker-image` 工作流会构建仓库 `Dockerfile` 并推送 `ghcr.io/songzhang-coder/autobot`（`vX.Y.Z` / `X.Y.Z` / `latest`，`linux/amd64`），同时把 `autobot-image-<version>.tar.gz` 与 `.sha256` 附到同一个 Release；工作流使用内置 `GITHUB_TOKEN`（`permissions: contents: read, packages: write`），不依赖个人 PAT。部署方式见 §4.6。
 
 ## 4.5 从 GitHub Release 下载预编译产物（可选）
 
@@ -262,7 +262,7 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 
 - **放哪里**：`autobot-server-linux-x64` → `dist/server/agent-go`（重命名并 `chmod +x`）；`autobot-web-<version>.tar.gz` 解包到 `dist/web/`（tar 根目录即 `index.html`/`assets/`）；`autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`；同名 `.json` 是版本/哈希清单，放在二进制旁边，**建议保留**（`/api/runtime/version`、`scripts/smoke.sh` 依赖它；缺失时可用 `bun run build:runtime` 重新生成）。
 - 运行时制品目录也可由 `AUTOAI_RUNTIME_ARTIFACTS` 指向其它路径，保持文件名不变即可。
-- 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、Linux runtime(+`.json`，runtime 在 ubuntu-22.04 上构建以保持 glibc 2.35 兼容) 与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
+- 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、四个平台的 runtime（linux-x64 在 ubuntu-22.04 上构建以保持 glibc 2.35 兼容；另有 darwin-x64、darwin-arm64、windows-x64，各带 `.json` 清单）与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
 - 启动后执行 `scripts/smoke.sh`（参数见 §5.2）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
 - **升级/回滚（制品方式）**：升级前先按 §5.1 备份数据库、`dist/` 与 `gateway.env`；把上面五件资产换成新版本号重新下载校验 → `systemctl stop` → 替换 `dist/server/agent-go`（同目录临时文件 + `mv` 原子替换）、解包 `dist/web`、替换 runtime 两件 → `systemctl start` → `scripts/smoke.sh`。回滚即重新下载旧版本号产物替换，并用备份恢复数据库（若 schema 已变更）。
 

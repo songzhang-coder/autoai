@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Docs: `docs/self-hosting.md` / `.en.md` §4.4 still said container images were "not enabled yet" and the 0.2.25 notes named `macos-15-intel`; corrected after the v0.2.25 release (the darwin-x64 runner is `macos-26-intel` because `apple-metal` needs the macOS 26 SDK; §4.6 documents the published GHCR image).
+
 ## [0.2.25] - 2026-12-19
 
 GitHub distribution release: container images are published to GitHub Container Registry for every tag, the release workflow builds the runtime for Linux x64, macOS x64/arm64 and Windows x64 from one matrix, and the self-hosting docs/README explain how to deploy the prebuilt image (including an offline archive).
@@ -14,7 +18,7 @@ GitHub distribution release: container images are published to GitHub Container 
 ### Added
 
 - CI: new `.github/workflows/docker-image.yml` builds the repository `Dockerfile` on every `v*` tag and pushes `ghcr.io/songzhang-coder/autobot` (`:vX.Y.Z`, `:X.Y.Z`, `:latest`, `linux/amd64`) using the built-in `GITHUB_TOKEN` (`permissions: contents: read, packages: write`), prints the image digest to the job summary, and attaches `autobot-image-<version>.tar.gz` (+`.sha256`) to the same Release for air-gapped or private-registry use.
-- CI: the `release-assets` runtime job is now a matrix — `ubuntu-22.04` (linux-x64), `macos-15-intel` (darwin-x64), `macos-latest` (darwin-arm64) and `windows-latest` (windows-x64) — with per-platform artifacts merged into a single `SHA256SUMS.txt` by one upload job; `scripts/upload-release-assets.sh --runtime-file` is repeatable so one call uploads every platform (binary + `.json` manifest).
+- CI: the `release-assets` runtime job is now a matrix — `ubuntu-22.04` (linux-x64), `macos-26-intel` (darwin-x64; `apple-metal` requires the macOS 26 SDK), `macos-latest` (darwin-arm64) and `windows-latest` (windows-x64) — with per-platform artifacts merged into a single `SHA256SUMS.txt` by one upload job; `scripts/upload-release-assets.sh --runtime-file` is repeatable so one call uploads every platform (binary + `.json` manifest).
 - Docs: `docs/self-hosting.md` / `.en.md` §4.6 "Deploying with a prebuilt image (GHCR)" — pull + digest, `docker run` example, upgrade/rollback, offline archive verification, and GHCR package visibility; §1.1 deployment-path table gained the image row; `README.md` / `README.en.md` and the quickstarts point at it, including `docker pull ghcr.io/songzhang-coder/autobot:latest`.
 
 ### Changed
