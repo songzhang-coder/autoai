@@ -37,6 +37,8 @@ docker compose up --build
 
 构建工具链与 CI 对齐：`Dockerfile` 的 `oven/bun:<版本>` 与 `package.json` 的 `packageManager`、workflow 的 `bun-version` 必须一致（当前 1.4.5），可用 `bash scripts/check-docker-config.sh` 自检；容器内已做 workspace 级 `bun install`，`build:web` 通过 `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1` 跳过内层安装。
 
+长期跑 Compose 的端口、环境变量、备份/升级/回滚与常见问题见 [self-hosting.md §4.4 Docker Compose 一键部署](self-hosting.md#44-docker-compose-一键部署)：宿主机端口用 `AUTOBOT_PORT` 改（容器内固定 8765），生产环境关掉 `WS_LOCAL_LOGIN`。
+
 ### 方式 C：手动
 
 ```bash
@@ -127,4 +129,4 @@ Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
 - 运行时与远程执行：[runtime-host.md](runtime-host.md)、[remote-control-v2.md](remote-control-v2.md)
 - 路线图与参与方式：[roadmap.md](roadmap.md)、[CONTRIBUTING.md](../CONTRIBUTING.md)
 - 发布/部署自检：[release-checklist.md](release-checklist.md)、`scripts/smoke.sh`（只读检查网关与制品一致性）
-- 长期自助部署：[self-hosting.md](self-hosting.md)（环境变量、systemd、Nginx+HTTPS、备份与升级/回滚）
+- 长期自助部署：[self-hosting.md](self-hosting.md)（先看 §1.1「三条部署路径怎么选」：Docker Compose 一键部署 §4.4、Release 产物手动部署 §4.5、源码 + systemd §3/§5.2；含环境变量、Nginx+HTTPS、备份与升级/回滚、§7 常见部署问题）

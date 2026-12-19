@@ -18,6 +18,16 @@
 > 原则：**网关与数据库尽量同机、数据库只监听 `127.0.0.1`**；对外只暴露 Nginx 的 443。
 > Linux 宿主最低建议 **Ubuntu 22.04 / glibc ≥ 2.35**：官方 CI 预编译 runtime 在 ubuntu-22.04 构建；24.04 构建的 binary 需要 GLIBC_2.38/2.39，无法在 22.04 运行。
 
+### 1.1 三条部署路径怎么选
+
+| 路径 | 适合场景 | 入口 | 需要 |
+|---|---|---|---|
+| Docker Compose 一键部署 | 本机/内网试用，或服务器已装 Docker（不污染宿主工具链） | [§4.4](#44-docker-compose-一键部署) | Docker 24+ / Compose v2，能拉 `postgres:17-alpine`、`oven/bun:1.4.5`、`golang:1.26`、`debian:bookworm-slim` |
+| GitHub Release 产物手动部署 | 服务器没有 Go/Bun/Rust 编译链，追求最小依赖 | [§4.5](#45-从-github-release-下载预编译产物可选) | `curl`、`tar`、`sha256sum`，glibc ≥ 2.35 |
+| 源码构建 + systemd | 需要改代码/定制，长期主服务 | [§3](#3-systemd-unit-示例) + [§5.2](#52-升级) | Bun ≥ 1.4.5、Go 1.26+、PostgreSQL 14+（构建 runtime 还要 Rust 1.96+ 与 ALSA 头） |
+
+`./scripts/quickstart.sh` 用一条命令完成「源码构建 + 本地 PostgreSQL + 后台网关」，只用于本机开发与体验：默认监听 `127.0.0.1:8765` 且开启 `WS_LOCAL_LOGIN=1`，**不要直接当生产部署**。换端口用 `WS_PORT=18765 ./scripts/quickstart.sh`（优先于 `.env` 里的 `WS_PORT`）。
+
 ## 2. 环境变量参考
 
 > 下表只列变量名、用途与占位示例，**不要把真实密钥写进仓库、Issue 或聊天**。示例中的 `<...>` 都需替换为你自己的值。
@@ -160,12 +170,78 @@ server {
 检查并重载：`sudo nginx -t && sudo systemctl reload nginx`。
 若使用 Cloudflare 等 CDN，请确认其 WebSocket 超时设置足够长；登录 Cookie 需保持 `Secure`/同源，不要把 `AUTOAI_HTTP_ORIGIN` 配成与对外域名不一致的值。
 
+## 4.4 Docker Compose 一键部署
+
+仓库根目录自带 `docker-compose.yml`（网关 + PostgreSQL 17）与一体化 `Dockerfile`（多阶段构建 Web + Go 网关，运行镜像 `debian:bookworm-slim`）。要求 Docker 24+ / Compose v2。
+
+```bash
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
+git checkout v0.2.24            # 建议锁定 tag；也可省略以用 main
+
+# 起服务：首次会拉基础镜像并构建，约 10 分钟；默认映射到 http://127.0.0.1:8765/
+AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
+
+# 等就绪
+docker compose -p autobot ps                    # autobot 显示 Up (healthy)，db healthy
+curl -fsS http://127.0.0.1:8765/healthz | head -c 200
+
+# 首次登录：compose 默认 WS_LOCAL_LOGIN=1（仅体验用）
+#   浏览器打开 http://127.0.0.1:8765/ ，点「本地登录」
+```
+
+常用操作：
+
+```bash
+docker compose -p autobot logs -f autobot         # 跟踪网关日志
+docker compose -p autobot down                    # 停止（保留数据卷 pgdata）
+docker compose -p autobot down -v                 # 停止并删除数据卷（数据不可恢复）
+docker compose -p autobot ps --format '{{.Name}} {{.Status}}'
+```
+
+**端口与环境变量**
+
+| 项 | 位置 | 说明 |
+|---|---|---|
+| 映射端口 | compose 的 `AUTOBOT_PORT` | 只影响宿主端口，容器内固定 `8765`；被占用时换 `18765` 等空闲端口 |
+| 数据库 | compose 的 `db` 服务 | 用户/库 `autoai`，数据卷 `pgdata`；生产请改 `POSTGRES_PASSWORD` 并只在内网使用 |
+| 静态/数据目录 | `WS_STATIC_DIR=/app/dist/web`、`WS_AGENTS_ROOT=/app/.ws-agents` | 助手工作区在容器内，长期使用请给 `/app/.ws-agents` 挂卷 |
+| 本地登录 | `WS_LOCAL_LOGIN: "1"` | **生产改成 `0`**，改用 Google/OIDC（见 [§2](#2-环境变量参考)） |
+| 对外地址 | `AUTH_PUBLIC_URL` | 改成实际域名，否则登录回跳会用 `localhost` |
+| 模型 | `LLM_*` 注释块或页面「模型设置」 | 页面配置写入数据库并加密，热生效、无需重启 |
+| 密钥 | `AUTOBOT_SECRET_KEY` 等 | 通过 `.env`（compose 自动读取）或 `environment:` 注入，**不要写进命令行** |
+
+**备份 / 升级 / 回滚**
+
+```bash
+# 备份数据库（容器内 pg_dump，输出到宿主当前目录）
+docker compose -p autobot exec -T db pg_dump -U autoai -Fc autoai > autobot-$(date +%F).dump
+# 备份工作区数据卷（可选）
+docker run --rm -v autobot_agents:/data -v "$PWD":/backup alpine \
+  tar -czf /backup/agents-$(date +%F).tar.gz -C /data .
+
+# 升级：切到新 tag 后重建（数据卷保持）
+git fetch --tags && git checkout v0.2.24
+AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
+curl -fsS http://127.0.0.1:8765/healthz >/dev/null && echo upgrade-ok
+
+# 回滚：切回旧 tag 重建；若数据库结构已变更，用上面的 dump 恢复
+git checkout v0.2.23
+AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
+# docker compose -p autobot exec -T db pg_restore -U autoai -d autoai --clean < autobot-2026-12-19.dump
+```
+
+> 已实测（P23/P24，2026-12-19）：在打包机（CentOS 7 + Docker）`git clone` v0.2.22 后一次 `up --build -d` 构建成功，`/healthz` 七模块 ok、首页 sha256 与 Release 一致、登录周期通过、容器日志 0 条 ERROR；用完 `down -v` + `rmi` 清理。报告见仓库外 `/home/autoai/autobot-p23-docker-report.md`、`/home/autoai/autobot-p24-docker-report.md`。
+> 受限网络拉不到基础镜像时：先 `docker pull postgres:17-alpine oven/bun:1.4.5 golang:1.26 debian:bookworm-slim`，若镜像站 DNS 不通就换可用的 registry 前缀再构建。
+
+**关于发布 Docker 镜像（尚未启用）**：当前 Release 只发布 server / web / runtime 三件产物与 `SHA256SUMS.txt`，不发布容器镜像。若希望支持 `docker pull ghcr.io/songzhang-coder/autobot:<ver>`，需要在 CI 增加一个推送镜像的 workflow，并给该 workflow 授予 `packages: write`（GitHub Actions 内置 `GITHUB_TOKEN` 需在 workflow 里声明 `permissions: packages: write`，或使用带该权限的 PAT）。维护者现有部署 token 只有仓库内容读写权限，**不会为了发镜像擅自扩权**；需要时请单独授权。
+
 ## 4.5 从 GitHub Release 下载预编译产物（可选）
 
 不想在本机编译时，可直接从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载对应版本：
 
 ```bash
-VER=0.2.14
+VER=0.2.24
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 
 mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
@@ -178,6 +254,7 @@ curl -fL -o /tmp/SHA256SUMS.txt                            "${BASE}/SHA256SUMS.t
 # 校验（在下载目录执行）
 sha256sum -c /tmp/SHA256SUMS.txt
 
+# 发布资产不带可执行位，必须显式 chmod（实测踩坑：漏掉会 Permission denied）
 chmod +x /opt/autobot/dist/server/agent-go
 tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 ```
@@ -185,7 +262,8 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 - **放哪里**：`autobot-server-linux-x64` → `dist/server/agent-go`（重命名并 `chmod +x`）；`autobot-web-<version>.tar.gz` 解包到 `dist/web/`（tar 根目录即 `index.html`/`assets/`）；`autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`；同名 `.json` 是版本/哈希清单，放在二进制旁边，**建议保留**（`/api/runtime/version`、`scripts/smoke.sh` 依赖它；缺失时可用 `bun run build:runtime` 重新生成）。
 - 运行时制品目录也可由 `AUTOAI_RUNTIME_ARTIFACTS` 指向其它路径，保持文件名不变即可。
 - 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、Linux runtime(+`.json`，runtime 在 ubuntu-22.04 上构建以保持 glibc 2.35 兼容) 与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
-- 启动后执行 `scripts/smoke.sh`（参数见上一节）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
+- 启动后执行 `scripts/smoke.sh`（参数见 §5.2）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
+- **升级/回滚（制品方式）**：升级前先按 §5.1 备份数据库、`dist/` 与 `gateway.env`；把上面五件资产换成新版本号重新下载校验 → `systemctl stop` → 替换 `dist/server/agent-go`（同目录临时文件 + `mv` 原子替换）、解包 `dist/web`、替换 runtime 两件 → `systemctl start` → `scripts/smoke.sh`。回滚即重新下载旧版本号产物替换，并用备份恢复数据库（若 schema 已变更）。
 
 ## 5. 备份、升级与回滚
 
@@ -250,10 +328,21 @@ tar -czf "/var/backups/autobot/dist-$(date +%F).tar.gz" -C /opt/autobot dist
 - **网络暴露面最小化**：PostgreSQL 仅监听 `127.0.0.1`；网关监听 `127.0.0.1` 由 Nginx 终止 TLS；只开放 80/443。
 - **定期巡检**：`scripts/smoke.sh` + 查看 `journalctl -u autobot-gateway` 的 ERROR 行 + 检查备份可恢复性。
 
-## 7. 故障排查
+## 7. 常见部署问题
 
-- `/healthz` 非 200：看 `journalctl -u autobot-gateway` 启动日志（数据库连接、端口占用、静态目录）。
-- 页面 401：检查 Nginx 是否转发 Cookie、`AUTH_PUBLIC_URL`/`AUTOAI_HTTP_ORIGIN` 是否与对外域名一致。
-- WebSocket 断连：确认 `Upgrade`/`Connection` 头与 `proxy_read_timeout`。
-- 模型未配置：`/api/llm/status` 看 `source`；或在 `/settings/models` 添加服务商。
-- 更多问题见 [docs/faq.md](faq.md)。
+| 现象 | 可能原因 | 处理 |
+|---|---|---|
+| `docker compose up --build` 卡在拉镜像 / 报 DNS | 内网镜像站不可达，或镜像站没有该 tag | 先 `docker pull` 四个基础镜像；换可用 registry 前缀；构建时保留 `--build` 但不要加 `# syntax=` 前端指令（本仓库 Dockerfile 已移除） |
+| 容器起来但一直 `unhealthy` | 数据库未就绪、端口被占、`WS_STATIC_DIR` 指错 | `docker compose logs autobot`；确认 `db` healthy；容器内固定 8765，宿主端口用 `AUTOBOT_PORT` 改 |
+| Release 产物启动报 `Permission denied` | 资产不带可执行位 | `chmod +x dist/server/agent-go`（§4.5 已写明） |
+| 网关启动即退出并提示模型配置无效 | 未配置默认模型/Key，或占位 Key | 页面 `/settings/models` 配置服务商，或 `LLM_*` 后重启；占位 Key 会走到上游 401 |
+| `/healthz` 非 200 | 数据库连不上、端口占用、静态目录不存在 | 看 `journalctl -u autobot-gateway` 或 `docker compose logs` 启动日志 |
+| 页面 401 / 登录后立刻跳回登录页 | Nginx 未转发 Cookie，`AUTH_PUBLIC_URL`/`AUTOAI_HTTP_ORIGIN` 与域名不一致，生产仍开 `WS_LOCAL_LOGIN` 且用错入口 | 统一对外域名与 Origin；生产关 `WS_LOCAL_LOGIN`，用 Google/OIDC |
+| WebSocket 频繁断连 | 反代缺 `Upgrade`/`Connection`，或 `proxy_read_timeout` 太短 | 按 §4 配置；CDN 也要放长超时 |
+| 「添加本机」提示 runtime 制品缺失 | `runtime-artifacts` 里没有 `autoai-runtime-<os>-<arch>` 与 `.json` | 从 Release 下载两件放到制品目录，或 `bun run build:runtime`；弹窗显示「已就绪」后再生成安装命令 |
+| 添加本机后设备一直离线 | 安装命令未在该机执行、出站被拦、票据过期，或 runtime 连接串用了 `http://` | 在目标机查 runtime 进程与日志；连接地址必须是 `ws://`（`http://` 会报 `URL scheme not supported`）；票据过期就重新生成 |
+| 在已有 runtime 的机器上装完自身 runtime 被停 | 安装脚本重启了被其它服务管理的 runtime | 安装命令保留 `--no-restart` |
+| 创建助手接口 400 `workspaceDevice is required` | 直接调 `POST /api/bots` 时缺工作环境字段 | UI 里用「新建助手」下拉选工作环境；脚本调用必须带 `title` 与 `workspaceDevice` |
+| 容器日志时间是 UTC、与本地差 8 小时 | 运行镜像默认 `TZ=UTC` | 给服务加 `TZ=Asia/Shanghai` 环境变量后重启；网关日志本身不依赖时区做判断 |
+
+更多问题见 [docs/faq.md](faq.md)。

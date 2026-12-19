@@ -16,7 +16,7 @@
 #   AUTOBOT_PG_DATA   本地开发 PG 数据目录（默认 $HOME/.autobot-dev-pg）
 #   AUTOBOT_PG_PORT   本地开发 PG 端口（默认 55432）
 #   DATABASE_URL      已有可用的 PostgreSQL 连接串（设置且可连接时直接复用，不启动本地 PG）
-#   WS_PORT           网关端口（默认取 .env 的 WS_PORT，否则 8765）
+#   WS_PORT           网关端口（优先于 .env；未设置时取 .env 的 WS_PORT，否则 8765）
 
 set -euo pipefail
 
@@ -270,7 +270,8 @@ else
 fi
 
 step "5/7 启动网关"
-PORT="$(read_env_value WS_PORT)"
+# WS_PORT 环境变量优先（命令行 WS_PORT=8766 ./scripts/quickstart.sh），其次 .env 的 WS_PORT，最后 8765。
+PORT="${WS_PORT:-$(read_env_value WS_PORT)}"
 PORT="${PORT:-8765}"
 if [ -f "$PID_FILE" ]; then
   OLD_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
@@ -296,7 +297,7 @@ if [ "${GATEWAY_STARTED:-0}" = "1" ]; then
       die "端口 $PORT 已被占用。请设置其它 WS_PORT（例如 WS_PORT=8766 ./scripts/quickstart.sh）或停止占用该端口的程序"
     fi
     mkdir -p "$PID_DIR"
-    nohup env -u LLM_PROVIDER -u LLM_MODEL -u LLM_BASE_URL -u LLM_API_KEY -u LLM_AUTH_TOKEN bash -c 'set -a; . "$1"; set +a; exec ./dist/server/agent-go' _ "$ENV_FILE" >> "$LOG_FILE" 2>&1 &
+    nohup env -u LLM_PROVIDER -u LLM_MODEL -u LLM_BASE_URL -u LLM_API_KEY -u LLM_AUTH_TOKEN bash -c 'set -a; . "$1"; set +a; WS_PORT="$2" exec ./dist/server/agent-go' _ "$ENV_FILE" "$PORT" >> "$LOG_FILE" 2>&1 &
     GW_PID=$!
     echo "$GW_PID" > "$PID_FILE"
     say "已启动网关（PID $GW_PID，日志 $LOG_FILE）"

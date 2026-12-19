@@ -106,11 +106,13 @@ docker compose down        # 加 -v 同时删除数据卷
 
 `docker compose` 会为本地体验启用 `WS_LOCAL_LOGIN=1` 并自动创建 `local-dev` 登录态；**仅限本机体验，生产部署请关闭 `WS_LOCAL_LOGIN` 并配置 Google/OIDC 登录**。默认模型可在登录后打开「模型设置」配置，或通过 `.env`/compose 的 `LLM_*` 环境变量提供。容器内未内置 `autoai-runtime` 执行端；需要工作环境时，可在宿主机/目标机按 README 的「添加本机」方式运行 runtime 并指向该网关。
 
+长期跑 Compose 的端口、环境变量、备份/升级/回滚与常见问题见 [docs/self-hosting.md §4.4 Docker Compose 一键部署](docs/self-hosting.md#44-docker-compose-一键部署)。
+
 ---
 
 ## 截图
 
-以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，无助手与可用工作环境时的空状态；未展示 AI 对话；2026-12-19 在 v0.2.20 部署上重拍）：
+以下截图来自本机隔离部署的真实界面（独立端口 `8765` + 独立 PostgreSQL 数据目录、`WS_LOCAL_LOGIN=1`，无助手与可用工作环境时的空状态；未展示 AI 对话；2026-12-19 在 v0.2.23 的隔离实例上重拍）：
 
 | 登录页 | 工作台空状态 | 新建助手弹窗 |
 |---|---|---|
@@ -334,7 +336,7 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 路线图
 
-5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；常见问题见 [docs/faq.md](docs/faq.md)；长期自助部署（systemd / Nginx / 备份升级 / Release 预编译产物下载）见 [docs/self-hosting.md](docs/self-hosting.md)；部署/发布流程与回滚见 [docs/release-checklist.md](docs/release-checklist.md)（部署后可用 `scripts/smoke.sh` 做只读自检）；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
+5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；常见问题见 [docs/faq.md](docs/faq.md)；长期自助部署见 [docs/self-hosting.md](docs/self-hosting.md)（先看 §1.1「三条部署路径怎么选」：Docker Compose 一键部署 §4.4、Release 预编译产物手动部署 §4.5、源码 + systemd §3/§5.2；含 Nginx+HTTPS、备份升级回滚与 §7 常见部署问题）；部署/发布流程与回滚见 [docs/release-checklist.md](docs/release-checklist.md)（部署后可用 `scripts/smoke.sh` 做只读自检）；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
 
 ---
 

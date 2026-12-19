@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.24] - 2026-12-19
+
+Onboarding walkthrough and deployment documentation release: `scripts/quickstart.sh` honours `WS_PORT` from the environment, self-hosting docs cover Docker Compose, Release-artifact deployment and common deployment problems end to end, README/quickstart link the three deployment paths, and the `web_sessions` vs `users` metric semantics are documented.
+
+### Added
+
+- Docs: `docs/self-hosting.md` / `docs/self-hosting.en.md` now spell out three deployment paths in §1.1 — **one-command Docker Compose** (§4.4: env table, backup, upgrade, rollback, measured on P23/P24), **prebuilt GitHub Release artifacts** (§4.5, with `VER=0.2.24`, the `chmod +x` pitfall, and upgrade/rollback steps), and **source + systemd** (§3/§5.2) — plus a §7 "Common deployment problems" table (12 rows: image pull/DNS, unhealthy, permission denied, invalid model config, `/healthz`, 401 loop, WebSocket disconnects, missing runtime artifact, device offline, installer restarting a managed runtime, `POST /api/bots` 400, UTC logs).
+- Docs: `README.md` / `README.en.md` and `docs/quickstart.md` / `docs/quickstart.en.md` now point at the three paths (§1.1/§4.4/§4.5/§7) and the production warning to disable `WS_LOCAL_LOGIN`.
+- Docs: `docs/faq.md` (zh + en) explains why a local instance can show `web_sessions=1` with `users=0` — `web_sessions` is browser login state (local-dev row created/deleted by login/logout), while `users` is written only by Google / enterprise OIDC first login (`loginUser → insertUserIfAbsent`); the ops snapshot script docstring and output labels carry the same note.
+- Docs: `docs/demo.md` and README screenshots were re-captured on an isolated v0.2.23 instance (own port `8765` and PostgreSQL data dir, `WS_LOCAL_LOGIN=1`, empty state) with provenance notes; no secrets or real accounts shown.
+
+### Fixed
+
+- `scripts/quickstart.sh`: `WS_PORT` from the environment now overrides the value in `.env` for the gateway port, health check, printed URL and the injected `WS_PORT=""` on background start; `--help` documents it. Covered by a new static test (`apps/web/src/shared/quickstartPort.test.ts`).
+
+### Verified
+
+- Walkthrough: followed README/quickstart from a clean clone in an isolated directory (port `8765`, PostgreSQL data dir `55439`, temporary data), recording and fixing blockers; the isolated tree was torn down afterwards.
+- Web unit tests 430 pass / 9 skip / 0 fail (new `quickstartPort.test.ts`); `tsc --noEmit` 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok; `gofmt -l .` clean.
+- v0.2.24 release assets are CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.24` 6/6 PASS after deployment.
+- Prebuilt runtime assets remain linux-x64 only.
+
 ## [0.2.23] - 2026-12-19
 
 Usability follow-up release: runtime artifact readiness is visible before an install command is generated, first-run model guidance is live and appears before the first failed turn, common errors are actionable Chinese copy, and docs/quickstart match the current UI.

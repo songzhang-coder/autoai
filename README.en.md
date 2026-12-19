@@ -117,6 +117,8 @@ Build toolchain versions stay pinned to CI: the `oven/bun:<version>` tag in `Doc
 
 For local demos the compose file enables `WS_LOCAL_LOGIN=1` and auto-provisions the `local-dev` session; **do not use this for production** — disable `WS_LOCAL_LOGIN` and configure Google/OIDC login instead. Configure the default model from the Models settings after login, or pass `LLM_*` env vars. The container does not bundle the `autoai-runtime` execution agent; register a runtime from a host/target machine ("Add local machine") and point it at this gateway.
 
+For a long-running Compose deployment (ports, env vars, backup/upgrade/rollback, troubleshooting) see [docs/self-hosting.en.md §4.4](docs/self-hosting.en.md#44-one-command-docker-compose-deployment).
+
 ## Health check
 
 The real health endpoint is `GET /healthz`, which returns `{"ok":true,"data":{"modules":[...]}}` (for example `auth`, `bots`, `session`, `runtimepkg`). `/api/version` and `/api/health` are not routes on this server and return 404. When no runtime artifact has been published yet, `GET /api/runtime/version` returns `ok:true` with an empty `version` string; treat `ok` as authoritative.
@@ -190,7 +192,7 @@ CI workflows live in `.github/workflows/`:
 
 ## Screenshots
 
-Screenshots below are from a real local isolated deployment (`WS_LOCAL_LOGIN=1`, empty state with no assistant/work environment; no AI conversation is shown; re-captured on 2026-12-19 against the v0.2.20 deployment):
+Screenshots below are from a real local isolated deployment (its own port `8765` and PostgreSQL data directory, `WS_LOCAL_LOGIN=1`, empty state with no assistant/work environment; no AI conversation is shown; re-captured on 2026-12-19 against an isolated v0.2.23 instance):
 
 | Login | Empty workbench | New assistant dialog |
 |---|---|---|
@@ -223,7 +225,7 @@ Most documentation under [docs/](docs/) is written in Chinese.
 
 ## Roadmap
 
-Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/self-hosting.en.md](docs/self-hosting.en.md) for long-term self-hosting (systemd / Nginx / backup & upgrade / prebuilt release artifacts), [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/release-checklist.md](docs/release-checklist.md) for the release/deploy/rollback checklist (`scripts/smoke.sh` is a read-only post-deploy smoke check), [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
+Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/self-hosting.en.md](docs/self-hosting.en.md) for long-term self-hosting — start with §1.1 "Choosing a deployment path" (Docker Compose §4.4, prebuilt release artifacts §4.5, source + systemd §3/§5.2; plus Nginx+HTTPS, backup/upgrade/rollback and §7 common deployment problems). Also see [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/release-checklist.md](docs/release-checklist.md) for the release/deploy/rollback checklist (`scripts/smoke.sh` is a read-only post-deploy smoke check), [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
 
 ## Contributing
 

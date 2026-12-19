@@ -37,6 +37,8 @@ Open `http://127.0.0.1:8765/`. `WS_LOCAL_LOGIN=1` in the compose file is for loc
 
 Build toolchain versions are pinned to match CI: `oven/bun:<version>` in `Dockerfile`, `packageManager` in `package.json`, and `bun-version` in the workflows must agree (currently 1.4.5); run `bash scripts/check-docker-config.sh` to verify. The container installs workspace dependencies at the root and `build:web` skips its inner install via `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1`.
 
+For a long-running Compose deployment see [self-hosting.en.md §4.4 One-command Docker Compose deployment](self-hosting.en.md#44-one-command-docker-compose-deployment): change the host port with `AUTOBOT_PORT` (the container always listens on 8765) and turn `WS_LOCAL_LOGIN` off in production.
+
 ### Option C: manual
 
 ```bash
@@ -126,5 +128,5 @@ The agent needs a machine it can execute on (local or SSH):
 - Architecture and protocols: [architecture.md](architecture.md), [ws-v4-protocol.md](ws-v4-protocol.md)
 - Runtime and remote execution: [runtime-host.md](runtime-host.md), [remote-control-v2.md](remote-control-v2.md)
 - Release/deploy checklist: [release-checklist.md](release-checklist.md); read-only post-deploy check: `scripts/smoke.sh`
-- Long-term self-hosting: [self-hosting.en.md](self-hosting.en.md) (env vars, systemd, Nginx+HTTPS, backup/upgrade/rollback)
+- Long-term self-hosting: [self-hosting.en.md](self-hosting.en.md) — start with §1.1 "Choosing a deployment path" (Docker Compose §4.4, Release artifacts §4.5, source + systemd §3/§5.2; env vars, Nginx+HTTPS, backup/upgrade/rollback, §7 common deployment problems)
 - Roadmap and contributing: [roadmap.md](roadmap.md), [CONTRIBUTING.md](../CONTRIBUTING.md)

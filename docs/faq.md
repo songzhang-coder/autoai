@@ -15,6 +15,9 @@ A：v0.2.7 起，启用 `WS_LOCAL_LOGIN=1` 时登录接口会幂等重建本地�
 **Q：登录后接口仍返回 401？**
 A：确认浏览器带上了 `ws_auth` Cookie、网关与页面同源，且反向代理没有剥掉 Cookie / WebSocket 升级头。直接访问 `GET /api/auth/me` 可判断登录态。
 
+**Q：为什么数据库里 `web_sessions` 有 1 行、`users` 却是 0？**
+A：这是预期结果，不是统计 bug。`agent.web_sessions` 记录的是**浏览器登录态**：开启 `WS_LOCAL_LOGIN=1` 时，网关会幂等写入 `token='local-dev'`、`user_id='local'` 一行；登出（`/api/auth/logout`）删掉它，再次 `/api/auth/local/login` 时重建，所以它会在 0/1 之间波动（1 只表示「当前有人登录着」）。`agent.users` 是**账号表**，只有 Google / 企业 OIDC 首次登录才会写入（`apps/server/internal/auth/users.go` 的 `loginUser → insertUserIfAbsent`），本机开发登录是合成身份 `local`，不会写 `users`。判断「有没有真人用过」看 `users` 与登录日志；判断「现在是否在线」看 `web_sessions`。
+
 ### 2. 模型配置与密钥加密
 
 **Q：没有配置模型会怎样？**
@@ -97,6 +100,9 @@ A: Since v0.2.7, local login idempotently recreates the `local-dev` session when
 
 **Q: API calls still return 401 after login?**
 A: Make sure the `ws_auth` cookie is sent, the UI and gateway share an origin, and your proxy forwards cookies and WebSocket upgrade headers. `GET /api/auth/me` is a quick check.
+
+**Q: Why does the database show 1 row in `web_sessions` but 0 in `users`?**
+A: That is expected, not a bug. `agent.web_sessions` tracks **browser login state**: with `WS_LOCAL_LOGIN=1` the gateway idempotently writes one row with `token='local-dev'`, `user_id='local'`; `/api/auth/logout` deletes it and `/api/auth/local/login` recreates it, so it flips between 0 and 1 (1 only means "someone is logged in right now"). `agent.users` is the **account table**, written only on the first Google / enterprise OIDC login (`loginUser → insertUserIfAbsent` in `apps/server/internal/auth/users.go`); local dev login uses the synthetic `local` identity and never writes `users`. Use `users` (plus login logs) to tell whether real people have used the instance, and `web_sessions` to tell whether someone is online right now.
 
 ### 2. Model configuration and secret encryption
 

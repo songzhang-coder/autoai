@@ -18,6 +18,16 @@
 > Principle: **keep the gateway and database on the same host and bind PostgreSQL to `127.0.0.1`**; expose only Nginx on 443.
 > Linux hosts should be **Ubuntu 22.04 / glibc >= 2.35** or newer: official CI prebuilt runtimes are built on ubuntu-22.04; binaries built on 24.04 require GLIBC_2.38/2.39 and cannot run on 22.04.
 
+### 1.1 Choosing a deployment path
+
+| Path | Fits | Entry point | Requires |
+|---|---|---|---|
+| One-command Docker Compose | Local/intranet trials, or servers that already run Docker (keeps the host toolchain clean) | [§4.4](#44-one-command-docker-compose-deployment) | Docker 24+ / Compose v2 able to pull `postgres:17-alpine`, `oven/bun:1.4.5`, `golang:1.26`, `debian:bookworm-slim` |
+| Manual GitHub Release artifacts | Servers without a Go/Bun/Rust toolchain; minimal dependencies | [§4.5](#45-downloading-prebuilt-artifacts-from-github-releases-optional) | `curl`, `tar`, `sha256sum`, glibc >= 2.35 |
+| Build from source + systemd | Long-running production service or custom builds | [§3](#3-systemd-unit-example) + [§5.2](#52-upgrade) | Bun >= 1.4.5, Go 1.26+, PostgreSQL 14+ (Rust 1.96+ and ALSA headers to build the runtime) |
+
+`./scripts/quickstart.sh` is a single command for "build from source + local PostgreSQL + background gateway". It is meant for local development and demos: it listens on `127.0.0.1:8765` with `WS_LOCAL_LOGIN=1` and is **not** a production deployment. To change the port use `WS_PORT=18765 ./scripts/quickstart.sh` (takes precedence over `WS_PORT` in `.env`).
+
 ## 2. Environment variable reference
 
 > Only names, purposes, and placeholder examples are listed. **Never commit real secrets, paste them into issues, or share logs containing them.** Replace every `<...>` placeholder. The gateway source is authoritative; check `apps/server` for additional optional variables. Keep the env file `chmod 600`.
@@ -162,7 +172,7 @@ Reload: `sudo nginx -t && sudo systemctl reload nginx`. If you use a CDN, ensure
 If you prefer not to build locally, download the release artifacts from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases):
 
 ```bash
-VER=0.2.14
+VER=0.2.24
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 
 mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
@@ -175,6 +185,7 @@ curl -fL -o /tmp/SHA256SUMS.txt                            "${BASE}/SHA256SUMS.t
 # Verify from the directory containing the downloaded files
 sha256sum -c /tmp/SHA256SUMS.txt
 
+# Release assets carry no executable bit — chmod explicitly (measured pitfall: skip it and you get Permission denied)
 chmod +x /opt/autobot/dist/server/agent-go
 tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 ```
@@ -182,7 +193,8 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 - **Where they go**: `autobot-server-linux-x64` → `dist/server/agent-go` (rename + `chmod +x`); extract `autobot-web-<version>.tar.gz` into `dist/web/` (the archive root contains `index.html`/`assets/`); `autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`; keep the matching `.json` manifest next to the binary — **recommended** because `/api/runtime/version` and `scripts/smoke.sh` read it (regenerate with `bun run build:runtime` if missing).
 - The artifact directory can be relocated via `AUTOAI_RUNTIME_ARTIFACTS` as long as filenames stay the same.
 - Maintainer note: the CI `release-assets` workflow (tag push / manual dispatch) builds with pinned toolchains (Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0; the runtime is built on ubuntu-22.04 for glibc 2.35 compatibility) and uploads server, web, the Linux runtime (+`.json`) and SHA256SUMS. CI-built artifacts are the release standard; after deployment run `scripts/verify-release-assets.sh --tag vX.Y.Z` to enforce that release asset hashes equal deployed files (mismatch fails).
-- After starting the service, run `scripts/smoke.sh` (see the previous section) to verify `/healthz`, `/` hash, and runtime version; always verify downloads against `SHA256SUMS.txt` first.
+- After starting the service, run `scripts/smoke.sh` (see §5.2) to verify `/healthz`, `/` hash, and runtime version; always verify downloads against `SHA256SUMS.txt` first.
+- **Upgrade / rollback (artifact path)**: back up the database, `dist/`, and `gateway.env` first (§5.1); re-download and verify the same five assets for the new version → `systemctl stop` → replace `dist/server/agent-go` (temp file + atomic `mv` in the same directory), extract `dist/web`, replace both runtime files → `systemctl start` → `scripts/smoke.sh`. To roll back, re-download the previous version's assets and restore the database from backup (if the schema changed).
 
 ## 5. Backup, upgrade, and rollback
 
@@ -247,10 +259,21 @@ Critical: **keep `AUTOBOT_SECRET_KEY` (and old keys) separately from database ba
 - **Minimize exposure**: bind PostgreSQL to `127.0.0.1`, bind the gateway to `127.0.0.1` behind Nginx TLS, and open only 80/443.
 - **Regular checks**: run `scripts/smoke.sh`, inspect ERROR lines in `journalctl -u autobot-gateway`, and verify backups are restorable.
 
-## 7. Troubleshooting
+## 7. Common deployment problems
 
-- `/healthz` not 200: check `journalctl -u autobot-gateway` startup logs (database DSN, port conflicts, static dir).
-- 401 in the browser: confirm Nginx forwards cookies and `AUTH_PUBLIC_URL`/`AUTOAI_HTTP_ORIGIN` match the public origin.
-- WebSocket disconnects: verify `Upgrade`/`Connection` headers and `proxy_read_timeout`.
-- No model configured: inspect `source` via `/api/llm/status`, or add a provider in `/settings/models`.
-- More: [docs/faq.md](faq.md).
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `docker compose up --build` hangs pulling images / DNS errors | Internal registry mirror unreachable, or the mirror lacks that tag | Pre-pull the four base images; switch to a reachable registry prefix; keep `--build` but do not add a `# syntax=` frontend directive (the repo Dockerfile no longer has one) |
+| Container starts but stays `unhealthy` | Database not ready, port taken, wrong `WS_STATIC_DIR` | `docker compose logs autobot`; confirm `db` is healthy; the container always listens on 8765 — change the host port with `AUTOBOT_PORT` |
+| Release artifact fails at start with `Permission denied` | Release assets carry no executable bit | `chmod +x dist/server/agent-go` (documented in §4.5) |
+| Gateway exits immediately with an invalid model config | No default model/key, or a placeholder key | Configure a provider at `/settings/models`, or set `LLM_*` and restart; a placeholder key surfaces as an upstream 401 |
+| `/healthz` not 200 | Database unreachable, port in use, static dir missing | Read the startup log via `journalctl -u autobot-gateway` or `docker compose logs` |
+| Page returns 401 / bounces back to login right after signing in | Nginx not forwarding cookies, `AUTH_PUBLIC_URL`/`AUTOAI_HTTP_ORIGIN` mismatch the domain, or production still has `WS_LOCAL_LOGIN` on and uses the wrong entry point | Align the public domain and Origin; disable `WS_LOCAL_LOGIN` in production and use Google/OIDC |
+| WebSocket keeps disconnecting | Reverse proxy missing `Upgrade`/`Connection`, or `proxy_read_timeout` too short | Configure per §4; raise timeouts on the CDN too |
+| "Add local machine" reports the runtime artifact is missing | `runtime-artifacts` lacks `autoai-runtime-<os>-<arch>` and its `.json` | Download both from the Release into the artifact directory, or run `bun run build:runtime`; only generate the install command once the dialog shows "ready" |
+| Device stays offline after "Add local machine" | Install command never ran on that host, outbound traffic blocked, ticket expired, or the runtime URL uses `http://` | Check the runtime process and logs on the target host; the connection URL must be `ws://` (`http://` gives `URL scheme not supported`); regenerate the ticket if expired |
+| A host's own runtime stops after installing autobot's runtime | The install script restarted a runtime managed by another service | Keep `--no-restart` in the install command |
+| `POST /api/bots` returns 400 `workspaceDevice is required` | Calling the API directly without a workspace field | Pick a workspace in the "New assistant" dropdown in the UI; scripts must pass both `title` and `workspaceDevice` |
+| Container logs are in UTC, 8 hours off local time | The runtime image defaults to `TZ=UTC` | Add `TZ=Asia/Shanghai` to the service environment and restart; gateway log logic itself does not depend on the timezone |
+
+More: [docs/faq.md](faq.md).

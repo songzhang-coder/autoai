@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.23）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.24）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -147,6 +147,14 @@
 - ✅ 常见错误文案：PostgreSQL 连接/迁移失败与 runtime 制品缺失均给出中文可操作提示（提示 `DATABASE_URL`/`PG_*`、数据库是否启动、端口与账号权限），不泄露密钥。
 - ✅ 文档与发布：README 中英、quickstart 中英与 CHANGELOG 更新；roadmap 记录本批次；预编译 runtime 制品仍仅 linux-x64（Windows/macOS 需在对应平台 `cargo build`，已在 CHANGELOG 说明）。
 - ✅ v0.2.23：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.23` 6/6 PASS。
+
+## P26 上手体验与部署文档批次（2026-12-19）
+
+- ✅ 首次上手全链路走查：在隔离目录按 README/quickstart 从零实跑（独立端口 8765 + 独立 PostgreSQL 数据目录 + 临时数据，用完清理），修复 `scripts/quickstart.sh` 环境变量 `WS_PORT` 不生效问题并补静态测试 `quickstartPort.test.ts`；其余卡点（Release 产物无执行位、runtime 地址须用 `ws://`、`POST /api/bots` 需带 `title`+`workspaceDevice`、`psql` 需 libpq）已写入部署文档与 FAQ。
+- ✅ 截图与演示刷新：在隔离实例上用已登录页面重拍工作台/Onboarding/模型设置/添加本机/新建助手/登录页截图，更新 README 中英与 `docs/demo.md` 引用及来源说明，不含任何密钥或真实账号。
+- ✅ 部署文档强化：`docs/self-hosting.md` 中英新增 §1.1 三条路径、§4.4 Docker Compose 一键部署（端口/环境变量/备份/升级/回滚）、§4.5 Release 产物手动部署（`VER=0.2.24`、`chmod` 坑、升级/回滚）、§7 常见部署问题 12 行；quickstart 与 README 入口对齐。
+- ✅ 运营口径说明：查清 `web_sessions=1` 与 `users=0` 差异原因（本地登录只写浏览器登录态、不写账号表，账号表仅 OAuth/OIDC 写入），写入 `autobot-ops-snapshot.py` 注释/输出标签与 `docs/faq.md` 中英。
+- ✅ v0.2.24：版本统一、CHANGELOG、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.24` 6/6 PASS。
 
 ## 长期（持续）
 
