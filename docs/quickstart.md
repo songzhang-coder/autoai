@@ -2,7 +2,7 @@
 
 目标：从零到「在浏览器里给助手发一条消息并收到回复」，**大约 5 分钟**。
 
-> 需要 Bun ≥ 1.4.5、Go 1.26+、PostgreSQL 14+（`scripts/quickstart.sh` 会检查前两者与数据库）。构建本机 runtime 还需要 Rust 1.96+ 与 ALSA 开发头（见 [README](../README.md#requirements)）。
+> 需要 Bun ≥ 1.4.5、Go 1.26+、PostgreSQL 14+（`scripts/quickstart.sh` 会检查前两者与数据库）。构建本机 runtime 还需要 Rust 1.96+ 与 ALSA 开发头（见 [README](../README.md#环境要求)）。
 
 ## 0. 准备
 
