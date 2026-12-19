@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-19
+
+Dependency hygiene and arm64 end-to-end verification: Dependabot updates are confirmed in main, the arm64 workflow now registers the image's built-in runtime and creates a session on a real arm64 runner, and the missing-runtime guidance ships copyable download commands.
+
+### Added
+
+- CI: `arm64-verify.yml` now creates a user device token via `POST /api/runtime/devices`, starts the image's built-in `autoai-runtime-linux-arm64` inside the container, waits for `connected deviceId=rt-…`, asserts the device is visible in `/api/runtime/devices`, and creates a session via `POST /api/sessions` (asserts 200 / `ok` / non-empty `sessionId`, then logs out); container log errors must stay at 0.
+- Web: the missing-runtime-artifact guidance now includes a copyable `mkdir -p` + `curl` command that downloads both the runtime binary and its `.json` manifest from the latest GitHub Release; tests assert the command, URL and Windows `.exe` names.
+- Tests: `normalizeRuntimePlatform` alias coverage (`macos`/`Mac`/`WIN32`/`AMD64`/`aarch64`, plus unsupported OS/arch errors).
+
+### Changed
+
+- Structure: runtime artifact path helpers (`RuntimeArtifactPath`, `availableRuntimePlatforms`, `normalizeRuntimePlatform`) moved from `apps/server/internal/desktop/runtime_install.go` to `runtime_artifact.go`, keeping the install handlers focused.
+- Docs: roadmap and self-hosting examples pin `v0.2.29`; community/compliance audit confirms issue/PR templates, SECURITY, NOTICE, LICENSE, CODE_OF_CONDUCT and 100 relative links are present.
+
+### Verified
+
+- Dependabot: no open PRs; #4 (apple-cf 0.12), #6 (cpal 0.18) and #9 (typescript 7.0.2) are closed as up-to-date and the versions are already in `main`.
+- Go `go test ./...` 36 packages ok + 10 no-test files (46 total); `gofmt -l` clean; `bun test` 439 pass / 9 skip / 0 fail (448 tests); `tsc --noEmit` 0; `build:web` OK; `check-docker-config.sh` 13/13; `check-smoke-defaults.sh` 10/10; `bash -n scripts/*.sh` and five workflow YAML files valid.
+
 ## [0.2.28] - 2026-12-19
 
 Distribution integrity and cross-platform runtime release: GHCR manifest lists no longer carry buildx provenance helper manifests, the macOS/Windows runtime artifacts are executed on real runners before upload, and the missing-artifact guidance links straight to the downloadable Release asset.

@@ -86,3 +86,31 @@ func TestAvailableRuntimePlatformsDedupesExeAndPlain(t *testing.T) {
 		t.Fatalf("unexpected platforms: %v", got)
 	}
 }
+
+func TestNormalizeRuntimePlatformAliases(t *testing.T) {
+	cases := []struct {
+		os, arch         string
+		wantOS, wantArch string
+	}{
+		{"macos", "aarch64", "darwin", "arm64"},
+		{"Mac", "arm64", "darwin", "arm64"},
+		{"WIN32", "x86_64", "windows", "x64"},
+		{"linux", "AMD64", "linux", "x64"},
+		{"android", "arm64", "android", "arm64"},
+	}
+	for _, tc := range cases {
+		gotOS, gotArch, err := normalizeRuntimePlatform(tc.os, tc.arch)
+		if err != nil {
+			t.Fatalf("normalizeRuntimePlatform(%q, %q) error: %v", tc.os, tc.arch, err)
+		}
+		if gotOS != tc.wantOS || gotArch != tc.wantArch {
+			t.Fatalf("normalizeRuntimePlatform(%q, %q) = %q/%q, want %q/%q", tc.os, tc.arch, gotOS, gotArch, tc.wantOS, tc.wantArch)
+		}
+	}
+	if _, _, err := normalizeRuntimePlatform("plan9", "x64"); err == nil {
+		t.Fatal("expected unsupported os error")
+	}
+	if _, _, err := normalizeRuntimePlatform("linux", "mips"); err == nil {
+		t.Fatal("expected unsupported arch error")
+	}
+}

@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.28）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.29）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -189,6 +189,14 @@
 - ✅ 易用性：runtime 缺制品指引给出可直接下载的 GitHub Release 链接，Windows 使用 `.exe`（含 `.json`），单测覆盖。
 - ✅ 结构治理：`apps/server/internal/channel/manager.go` 拆出 `manager_prompt.go`（提示词入队/执行与控制消息），新增 `manager_prompt_test.go`。
 - ✅ v0.2.28：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.28` 6/6。
+
+## P31 Dependabot 收口与 arm64 注册建会话批次（2026-12-19）
+
+- ✅ Dependabot：#4/#6/#9 均为「up-to-date」关闭（apple-cf 0.12 / cpal 0.18 / typescript 7.0.2 已在 main），无 open PR。
+- ✅ arm64 全链路：`arm64-verify.yml` 在真实 `ubuntu-24.04-arm` runner 上用临时 PG + 网关创建设备令牌、启动镜像内置 arm64 runtime 注册，再 `POST /api/sessions` 建会话成功，容器日志 0 ERROR。
+- ✅ 易用性：runtime 缺制品指引给出可直接复制的 `curl` 下载命令（二进制 + 同名 `.json`），单测覆盖。
+- ✅ 结构治理：`runtime_install.go` 的制品路径/平台归一化 helpers 拆到 `runtime_artifact.go`，新增别名归一化单测。
+- ✅ v0.2.29：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.29` 6/6。
 
 ## 长期（持续）
 

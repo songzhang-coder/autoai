@@ -59,11 +59,15 @@ describe('runtimeArtifactStatus', () => {
     expect(text).toContain('bun run build:runtime')
     expect(text).toContain('https://github.com/songzhang-coder/autobot/releases/latest/download/autoai-runtime-linux-x64')
     expect(text).toContain('.ws-agents/runtime-artifacts/')
+    expect(text).toContain('mkdir -p .ws-agents/runtime-artifacts')
+    expect(text).toContain('curl -fsSL https://github.com/songzhang-coder/autobot/releases/latest/download/autoai-runtime-linux-x64')
+    expect(text).toContain('.ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json')
     expect(text).not.toContain('token=')
 
     const win = runtimeArtifactGuidance({ os: 'windows', arch: 'x64' })
     expect(win).toContain('autoai-runtime-windows-x64.exe')
     expect(win).toContain('autoai-runtime-windows-x64.exe.json')
+    expect(win).toContain('.ws-agents/runtime-artifacts/autoai-runtime-windows-x64.exe')
   })
 
   it('turns artifact status into checking/ready/missing copy', () => {

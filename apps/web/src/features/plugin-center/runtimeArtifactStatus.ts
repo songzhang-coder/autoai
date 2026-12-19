@@ -60,7 +60,9 @@ export function runtimeArtifactGuidance(target: RuntimePlatform): string {
   const base = `autoai-runtime-${target.os}-${target.arch}`
   const name = target.os === 'windows' ? `${base}.exe` : base
   const url = `https://github.com/songzhang-coder/autobot/releases/latest/download/${name}`
-  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或从 GitHub Release 下载：${url}（及 ${name}.json）放入 \`.ws-agents/runtime-artifacts/\`，然后重试「添加本机」。`
+  const dir = '.ws-agents/runtime-artifacts'
+  const copyCommand = `mkdir -p ${dir} && curl -fsSL ${url} -o ${dir}/${name} && curl -fsSL ${url}.json -o ${dir}/${name}.json`
+  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或在网关仓库根目录执行：${copyCommand}；也可手动从 GitHub Release 下载 ${url}（及 ${name}.json）放入 \`${dir}/\`，然后重试「添加本机」。`
 }
 
 export type RuntimeArtifactReadiness = {

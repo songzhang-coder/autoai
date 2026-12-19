@@ -139,6 +139,49 @@ jobs:
           [ "${code}" = "401" ]
           echo "login cycle: login -> me(localLogin) -> llm/status -> logout -> me 401 PASS"
 
+          # 全链路：Web 登录 -> 创建设备令牌 -> 容器内启动镜像内置 arm64 runtime 注册 -> 建会话。
+          # token 只经 stdin 写入容器配置文件，不出现在命令行/日志。
+          code="$(curl -sS -c "${JAR}" -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/auth/local/login")"
+          [ "${code}" = "302" ]
+          code="$(curl -sS -b "${JAR}" -o /tmp/arm64-me2.json -w '%{http_code}' "http://127.0.0.1:${PORT}/api/auth/me")"
+          [ "${code}" = "200" ]
+          USER_ID="$(jq -r '.data.user.id // .data.userId // "local"' /tmp/arm64-me2.json)"
+          code="$(curl -sS -b "${JAR}" -H 'Content-Type: application/json' \
+            -d '{"label":"arm64-verify","osHint":"linux"}' \
+            -o /tmp/arm64-device.json -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/runtime/devices")"
+          [ "${code}" = "200" ]
+          jq -e '.ok == true and ((.data.token | length) > 0)' /tmp/arm64-device.json
+          DEVICE_TOKEN="$(jq -r '.data.token' /tmp/arm64-device.json)"
+          WS_URL="ws://127.0.0.1:8765/ws/device?userId=${USER_ID}"
+          jq -n --arg url "${WS_URL}" --arg token "${DEVICE_TOKEN}" '{url:$url,token:$token}' \
+            | docker exec -i "${NAME}" sh -c 'cat > /tmp/arm64-runtime.json'
+          docker exec -d "${NAME}" sh -c 'chmod +x /app/.ws-agents/runtime-artifacts/autoai-runtime-linux-arm64 && nohup /app/.ws-agents/runtime-artifacts/autoai-runtime-linux-arm64 --config /tmp/arm64-runtime.json > /tmp/arm64-runtime.log 2>&1 &'
+          RID=""
+          for i in $(seq 1 30); do
+            RID="$(docker exec "${NAME}" sh -c 'grep -o "connected deviceId=rt-[0-9a-f]*" /tmp/arm64-runtime.log 2>/dev/null | head -1 | sed "s/connected deviceId=//"' || true)"
+            [ -n "${RID}" ] && break
+            sleep 2
+          done
+          if [ -z "${RID}" ]; then
+            echo "runtime did not register; log:" >&2
+            docker exec "${NAME}" sh -c 'tail -40 /tmp/arm64-runtime.log' >&2 || true
+            exit 1
+          fi
+          echo "runtime deviceId=${RID}"
+          code="$(curl -sS -b "${JAR}" -o /tmp/arm64-devices.json -w '%{http_code}' "http://127.0.0.1:${PORT}/api/runtime/devices")"
+          [ "${code}" = "200" ]
+          jq -e --arg rid "${RID}" '.data.devices | map(select(.deviceId == $rid)) | length == 1' /tmp/arm64-devices.json
+          code="$(curl -sS -b "${JAR}" -H 'Content-Type: application/json' \
+            -d "{\"userId\":\"${USER_ID}\",\"firstPrompt\":\"arm64 runtime registration smoke\"}" \
+            -o /tmp/arm64-session.json -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/sessions")"
+          [ "${code}" = "200" ]
+          jq -e '.ok == true and ((.data.sessionId | length) > 0)' /tmp/arm64-session.json
+          SESSION_ID="$(jq -r '.data.sessionId' /tmp/arm64-session.json)"
+          echo "session created: ${SESSION_ID}"
+          code="$(curl -sS -b "${JAR}" -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/auth/logout")"
+          [ "${code}" = "200" ]
+          echo "runtime registration + session creation PASS"
+
           errors="$(docker logs "${NAME}" 2>&1 | grep -cE 'level=ERROR|panic|FATAL' || true)"
           echo "container log ERROR count=${errors}"
           [ "${errors}" = "0" ]
@@ -151,6 +194,9 @@ jobs:
             echo "- runtime version: $(jq -r '.version' /tmp/arm64-version.json)"
             echo "- index sha256: ${served_sha}"
             echo "- login cycle: PASS"
+            echo "- runtime deviceId: ${RID}"
+            echo "- sessionId: ${SESSION_ID}"
+            echo "- runtime registration + session creation: PASS"
             echo "- container log ERROR count: 0"
           } >> "$GITHUB_STEP_SUMMARY"
 
