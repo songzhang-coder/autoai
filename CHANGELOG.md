@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Docs: `docs/self-hosting.en.md` gained the §4.4 "One-command Docker Compose deployment" section that §1.1 already linked to (the Chinese guide shipped it in 0.2.24, the English guide did not).
+
 ## [0.2.24] - 2026-12-19
 
 Onboarding walkthrough and deployment documentation release: `scripts/quickstart.sh` honours `WS_PORT` from the environment, self-hosting docs cover Docker Compose, Release-artifact deployment and common deployment problems end to end, README/quickstart link the three deployment paths, and the `web_sessions` vs `users` metric semantics are documented.
