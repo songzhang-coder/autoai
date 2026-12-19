@@ -74,7 +74,8 @@ The agent needs a machine it can execute on (local or SSH):
 
 1. On the empty workbench, click **Add local machine** in step 2 of the onboarding card (with an existing assistant: assistant settings → **Plugin settings** → **Remote control** → **Add environment** → **Add local machine**).
 2. Run the install command shown for your OS (Linux / macOS / Windows) **on the target machine**. If that machine already runs a runtime managed by another service, keep `--no-restart` in the command so it is not interrupted.
-3. Wait until the machine shows online and workspace-ready.
+3. After the install command is generated, the onboarding card polls read-only for the device every 3 seconds (up to 5 minutes); once it shows **device detected online**, click **Create assistant** (or use **Stop checking** / **I've run it, create assistant** at any time).
+4. Wait until the machine shows online and workspace-ready; if it stays offline, see Troubleshooting below and [faq.md](faq.md).
 
 ## 5. Create an assistant and send your first message (~1 minute)
 
@@ -89,7 +90,7 @@ The agent needs a machine it can execute on (local or SSH):
 |---|---|
 | Assistant says "no model configured" | Configure a provider or `LLM_*` (env vars require a gateway restart). |
 | No "Local login" on the login page | Set `WS_LOCAL_LOGIN=1` and restart; use Google/OIDC in production. |
-| Workspace stays offline after "Add local machine" | Check the runtime process and outbound network on the target machine; make sure the install command completed and is not blocked by a firewall. |
+| Workspace stays offline after "Add local machine" | The onboarding card auto-polls terminals every 3s for up to 5 minutes; if it never turns online, check the runtime process and outbound network on the target machine, confirm the full install command ran there, and regenerate the command if the ticket expired. |
 | Port 8765 already in use | Set `AUTOBOT_PORT` (Docker) or the listen/port env, or free the port. |
 | Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`, and glibc ≥ 2.34. |
 

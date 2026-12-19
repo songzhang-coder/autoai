@@ -45,6 +45,9 @@ A：可以。准备好配置 JSON（包含 `url`、`token`、`workspaceRoot`）�
 **Q：runtime 制品从哪里来？**
 A：源码构建在仓库根执行 `bun run build:runtime`（需要 Rust 工具链与 ALSA 开发包），产物输出到 `.ws-agents/runtime-artifacts/`（`autoai-runtime-<os>-<arch>` 与同名 `.json` 清单）；网关通过 `WS_AGENTS_ROOT` / `AUTOAI_RUNTIME_ARTIFACTS` 找到它。也可以从 GitHub Releases 下载对应版本制品。
 
+**Q：「添加本机」后一直显示离线 / 如何确认设备已上线？**
+A：生成安装命令后，引导卡片会自动轮询 `GET /api/runtime/terminals`（每 3 秒一次，最长 5 分钟，只读检测），发现任意终端 `online:true` 后会显示绿色提示「已检测到设备上线」，主按钮变为「去新建助手」；也可以随时「停止检测」或直接点「我已执行，去新建助手」。若长时间未上线：确认命令已在**目标机器**完整执行（不是本机终端复制了一半）；看目标机 runtime 日志是否能连到网关（`/ws/device`）；检查防火墙/代理出站；确认设备票据未过期（过期请重新点「添加本机」生成新命令）；同一台机器已运行其它 AutoAI runtime 时，安装命令请保留 `--no-restart`，避免抢占或停掉既有进程。也可以在「工作环境/远控」列表手动点刷新查看 `online` 状态。
+
 **Q：新版 runtime 的 `version` 从哪读？**
 A：`GET /api/runtime/version?os=linux&arch=x64` 会读取当前制品清单里的版本号；不带参数时返回 `ok:true` 且 `version` 为空，属正常现象。
 
@@ -115,6 +118,9 @@ A: Yes. Write a JSON config with `url`, `token`, and `workspaceRoot`, then launc
 
 **Q: Where do runtime artifacts come from?**
 A: Run `bun run build:runtime` at the repo root (requires a Rust toolchain and ALSA dev packages). It writes `autoai-runtime-<os>-<arch>` plus a matching `.json` manifest under `.ws-agents/runtime-artifacts/`, which the gateway locates via `WS_AGENTS_ROOT` / `AUTOAI_RUNTIME_ARTIFACTS`. You can also download artifacts from GitHub Releases.
+
+**Q: After clicking "Add this machine", the device stays offline — how do I confirm it came online?**
+A: After generating the install command, the onboarding card automatically polls `GET /api/runtime/terminals` every 3 seconds for up to 5 minutes (read-only). When any terminal reports `online:true`, it shows a green "device detected online" notice and the primary button switches to "Create assistant". You can also click "Stop checking" or "I've run it, create assistant" at any time. If it never comes online: make sure the command actually ran to completion **on the target machine**; check the runtime log there for a successful connection to `/ws/device`; verify outbound firewall/proxy rules; regenerate the command if the device ticket expired; and keep `--no-restart` when another AutoAI runtime already runs on that machine. You can also refresh the workspace/remote list to inspect the `online` flag manually.
 
 **Q: Where does `/api/runtime/version` read the version from?**
 A: `GET /api/runtime/version?os=linux&arch=x64` reads the version from the artifact manifest. Without query parameters it returns `ok:true` with an empty `version`, which is expected.
