@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-19
+
+Maintenance release: self-hosting and operations guide, plus the ninth behavior-preserving structure refactor.
+
+### Added
+
+- `docs/self-hosting.md` and `docs/self-hosting.en.md`: self-hosting guide covering environment variable reference (names, purposes, placeholder examples only), a hardened systemd unit, Nginx reverse proxy with WebSocket and HTTPS, backup/upgrade/rollback steps (referencing `scripts/smoke.sh` and `docs/release-checklist.md`), security notes, and troubleshooting. Linked from README / README.en / quickstart (zh + en).
+
+### Changed
+
+- Structure (Go, behavior-preserving): `internal/common/store/session_events.go` 872 → 476 lines; session replay/compaction/context pure helpers moved to `session_replay.go` (406 lines), with new tests in `session_replay_helpers_test.go`.
+- Structure (web, behavior-preserving): `features/plugin-host/widgets/HostBotList.tsx` 987 → 831 lines; provider/slot option loading and pure parsing helpers moved to `hostBotListOptions.ts`, with new tests in `hostBotListOptions.test.ts`.
+
+### Verified
+
+- Web unit tests 342 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- `scripts/smoke.sh` run against the deployed v0.2.13 gateway: all 7 checks PASS; login cycle, `/api/llm/status` encryption status, DB, env permissions, and post-marker logs verified.
+
+
 ## [0.2.12] - 2026-12-19
 
 Maintenance release: automatic read-only online detection after adding a local machine, onboarding troubleshooting docs, and the eighth behavior-preserving structure refactor.
@@ -360,7 +380,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.12...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.13...HEAD
+[0.2.13]: https://github.com/songzhang-coder/autobot/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/songzhang-coder/autobot/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/songzhang-coder/autobot/compare/v0.2.10...v0.2.11
 [0.2.9]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.9
