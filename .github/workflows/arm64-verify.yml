@@ -130,7 +130,7 @@ jobs:
           echo "local login code=${code}"
           code="$(curl -sS -b "${JAR}" -o /tmp/arm64-me.json -w '%{http_code}' "http://127.0.0.1:${PORT}/api/auth/me")"
           [ "${code}" = "200" ]
-          jq -e '.localLogin == true' /tmp/arm64-me.json
+          jq -e '.data.localLogin == true' /tmp/arm64-me.json
           code="$(curl -sS -b "${JAR}" -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/api/llm/status")"
           [ "${code}" = "200" ]
           code="$(curl -sS -b "${JAR}" -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/auth/logout")"
