@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-19
+
+Maintenance release: Linux x64 runtime build in the release-assets workflow, plus the twelfth behavior-preserving structure refactor.
+
+### Added
+
+- `.github/workflows/release-assets.yml` now has a `runtime` job (needs `assets`) that installs Rust stable + `pkg-config`/`libasound2-dev`, builds the Linux x64 runtime with `scripts/publish-runtime-artifact.sh`, and idempotently uploads `autoai-runtime-linux-x64` + `.json` while merging them into `SHA256SUMS.txt` on the matching GitHub Release.
+- `scripts/upload-release-assets.sh` gained `--runtime-only`: uploads runtime + manifest and merges their checksums into the existing release `SHA256SUMS.txt` (preserving server/web entries), for CI use.
+
+### Changed
+
+- Structure (Go, behavior-preserving): `internal/runner/process.go` 983 → 753 lines; pipe/exit error formatting, JSON id helpers, permission request helpers, and prompt payload helpers moved to `process_format.go` (244 lines), with new unit tests.
+- Structure (web, behavior-preserving): `features/chat/ws/ChatTranscriptSnapshot.ts` 592 → 454 lines; tool duration/status/summary/result formatting helpers moved to `ChatTranscriptToolFormat.ts` (154 lines, `formatToolDurationMs` re-exported), with new tests.
+
+### Verified
+
+- Web unit tests 356 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- `scripts/smoke.sh` run against the deployed v0.2.16 gateway: all 7 checks PASS; release assets (including CI-built runtime) downloaded and verified against `SHA256SUMS.txt`.
+
+
 ## [0.2.15] - 2026-12-19
 
 Maintenance release: automated release asset workflow, eleventh behavior-preserving structure refactor, and download-first onboarding docs.
@@ -425,7 +446,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.15...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.16...HEAD
+[0.2.16]: https://github.com/songzhang-coder/autobot/compare/v0.2.15...v0.2.16
 [0.2.15]: https://github.com/songzhang-coder/autobot/compare/v0.2.14...v0.2.15
 [0.2.14]: https://github.com/songzhang-coder/autobot/compare/v0.2.13...v0.2.14
 [0.2.13]: https://github.com/songzhang-coder/autobot/compare/v0.2.12...v0.2.13

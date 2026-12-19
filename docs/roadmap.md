@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.15）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.16）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -89,6 +89,12 @@
 - ✅ 结构治理第十一批：Go `internal/channel/stdout_dispatch.go` 908 → 807 行，format/usage 辅助迁到 `stdout_dispatch_format.go` 并补测试；Web `botListApi.ts` 597 → 432 行，格式化/wake 辅助迁到 `botListFormat.ts` 并补测试。
 - ✅ 文档打磨：quickstart 中英增加「方式 D：下载预编译产物」5 分钟路径（下载→校验→放置→启动），FAQ 新增 3 条下载/CI 资产/校验问题，self-hosting 与发布清单同步说明 CI/本地分工。
 - ✅ v0.2.15：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
+
+## P17 维护批次（2026-12-19）
+
+- ✅ Release 工作流 CI 构建 Linux x64 runtime：`release-assets.yml` 新增 `runtime` job（`needs: assets`，安装 Rust stable 与 `pkg-config`/`libasound2-dev`，`scripts/publish-runtime-artifact.sh` 构建，上传 `autoai-runtime-linux-x64` + `.json` 并合并进 `SHA256SUMS.txt`）；`scripts/upload-release-assets.sh` 新增 `--runtime-only` 模式。v0.2.16 tag push 实测结果见 `/home/autoai/autobot-p17-report.md`。
+- ✅ 结构治理第十二批：Go `internal/runner/process.go` 983 → 753 行，进程格式/权限/提示词纯辅助迁到 `process_format.go`（244 行）+ 单测；Web `ChatTranscriptSnapshot.ts` 592 → 454 行，工具格式化辅助迁到 `ChatTranscriptToolFormat.ts`（154 行）+ 单测。
+- ✅ v0.2.16：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
 ## 长期（持续）
 
