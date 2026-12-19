@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.30）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.31）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -197,6 +197,14 @@
 - ✅ 易用性：runtime 缺制品指引给出可直接复制的 `curl` 下载命令（二进制 + 同名 `.json`），单测覆盖。
 - ✅ 结构治理：`runtime_install.go` 的制品路径/平台归一化 helpers 拆到 `runtime_artifact.go`，新增别名归一化单测。
 - ✅ v0.2.30：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.30` 6/6。
+
+## P33 文档修正、易用性与结构治理批次（2026-12-19）
+
+- ✅ 文档：修正 v0.2.30 拆分后 `browser_desktop.go` 行数笔误（728 → 实测 721），同步 Release body、发布说明与 P32 报告。
+- ✅ 易用性：缺 runtime 指引给出一段可直接复制的「下载二进制 + 同名 `.json` + SHA256 校验」命令（Linux/macOS/Windows），三平台单测覆盖。
+- ✅ 文档：README 中英、quickstart 中英、自托管文档中英补齐 runtime 制品 SHA256 校验步骤。
+- ✅ 结构治理：`apps/server/internal/channel/acp_usage.go` 由 842 行降到 749 行，上下文用量逻辑拆到 `acp_usage_context.go`（95 行）并补单测。
+- ✅ v0.2.31：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.31` 6/6。
 
 ## 长期（持续）
 

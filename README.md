@@ -224,6 +224,16 @@ bun install
 
 将跨平台 runtime 二进制放到 `{WS_AGENTS_ROOT}/runtime-artifacts/`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名 `autoai-runtime-{os}-{arch}`（Windows 加 `.exe`，Android 为 `autoai-runtime-android-arm64`），供安装脚本下载。当前平台一键产出：`bun run build:runtime`。Android 交叉编译：`scripts/build-runtime-android.sh`。
 
+从 Release 直接下载 `autoai-runtime-<os>-<arch>` 与同名 `.json` 时，先核对二进制 SHA256（期望值取 `.json` 的 `sha256` 字段；与「添加本机」弹窗给出的整段下载+校验命令一致）：
+
+```bash
+exp=$(sed -n 's/.*"sha256" *: *"\([0-9a-f]*\)".*/\1/p' autoai-runtime-linux-x64.json)
+got=$(sha256sum autoai-runtime-linux-x64 | awk '{print $1}')
+[ "$exp" = "$got" ] && echo 'SHA256 OK'
+```
+
+macOS 用 `shasum -a 256` 替代 `sha256sum`；Windows PowerShell 用 `(Get-Content .\autoai-runtime-windows-x64.exe.json | ConvertFrom-Json).sha256` 与 `(Get-FileHash .\autoai-runtime-windows-x64.exe -Algorithm SHA256).Hash.ToLower()` 比较。
+
 **云桌面镜像（可选）：** 本仓库不发布云桌面镜像，也没有可拉取的镜像仓库。网关创建 Ubuntu 云桌面时使用本机 Docker 里的 `autoai/user-desktop:latest`；没有这个镜像时，创建会失败并提示改用「添加本机」。需要 Ubuntu 云桌面时，在运行网关 Docker 的那台 amd64 Linux 机器上、仓库根目录执行：
 
 ```bash

@@ -3,6 +3,7 @@ import {
   detectRuntimePlatform,
   fetchRuntimeArtifactStatus,
   runtimeArtifactGuidance,
+  runtimeArtifactInstallCommand,
   runtimeArtifactReadinessText,
   runtimeArtifactVerifyCommand,
 } from './runtimeArtifactStatus'
@@ -76,6 +77,8 @@ describe('runtimeArtifactStatus', () => {
     expect(linux).toContain('sha256sum autoai-runtime-linux-x64')
     expect(linux).toContain('sed -n')
     expect(linux).toContain('SHA256 OK')
+    expect(linux).toContain('\\([0-9a-f]*\\)')
+    expect(linux).toContain('\\1/p')
     expect(linux).toContain('.ws-agents/runtime-artifacts')
 
     const darwin = runtimeArtifactVerifyCommand({ os: 'darwin', arch: 'arm64' })
@@ -93,6 +96,32 @@ describe('runtimeArtifactStatus', () => {
     const guide = runtimeArtifactGuidance({ os: 'darwin', arch: 'arm64' })
     expect(guide).toContain('校验 SHA256')
     expect(guide).toContain('shasum -a 256 autoai-runtime-darwin-arm64')
+  })
+
+  it('offers one copy-paste download plus SHA256 verification command', () => {
+    const linux = runtimeArtifactInstallCommand({ os: 'linux', arch: 'x64' })
+    expect(linux).toContain('mkdir -p .ws-agents/runtime-artifacts')
+    expect(linux).toContain('curl -fsSL https://github.com/songzhang-coder/autobot/releases/latest/download/autoai-runtime-linux-x64 -o .ws-agents/runtime-artifacts/autoai-runtime-linux-x64')
+    expect(linux).toContain('curl -fsSL https://github.com/songzhang-coder/autobot/releases/latest/download/autoai-runtime-linux-x64.json -o .ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json')
+    expect(linux).toContain('(cd .ws-agents/runtime-artifacts')
+    expect(linux).toContain('sha256sum autoai-runtime-linux-x64')
+    expect(linux).toContain('SHA256 OK')
+    expect(linux).not.toContain('token=')
+
+    const darwin = runtimeArtifactInstallCommand({ os: 'darwin', arch: 'arm64' })
+    expect(darwin).toContain('shasum -a 256 autoai-runtime-darwin-arm64')
+    expect(darwin).not.toContain('sha256sum')
+
+    const win = runtimeArtifactInstallCommand({ os: 'windows', arch: 'x64' })
+    expect(win).toContain('New-Item -ItemType Directory -Force .ws-agents/runtime-artifacts')
+    expect(win).toContain('Invoke-WebRequest -Uri https://github.com/songzhang-coder/autobot/releases/latest/download/autoai-runtime-windows-x64.exe -OutFile .ws-agents/runtime-artifacts/autoai-runtime-windows-x64.exe')
+    expect(win).toContain('Get-FileHash .ws-agents/runtime-artifacts/autoai-runtime-windows-x64.exe -Algorithm SHA256')
+    expect(win).toContain('ConvertFrom-Json')
+    for (const cmd of [linux, darwin, win]) expect(cmd).not.toContain('token=')
+
+    const guide = runtimeArtifactGuidance({ os: 'linux', arch: 'x64' })
+    expect(guide).toContain('整段命令')
+    expect(guide).toContain(linux)
   })
 
   it('turns artifact status into checking/ready/missing copy', () => {

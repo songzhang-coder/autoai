@@ -57,7 +57,7 @@ set -a && source .env && set +a
 不想本地编译时可从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 直接下载当前版本 `vX.Y.Z` 的产物：
 
 ```bash
-VER=0.2.15
+VER=0.2.31
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 curl -fL -O "${BASE}/SHA256SUMS.txt"
 curl -fL -O "${BASE}/autobot-server-linux-x64"
@@ -65,6 +65,11 @@ curl -fL -O "${BASE}/autobot-web-${VER}.tar.gz"
 curl -fL -O "${BASE}/autoai-runtime-linux-x64"
 curl -fL -O "${BASE}/autoai-runtime-linux-x64.json"
 sha256sum -c SHA256SUMS.txt               # 先校验，全部 OK 再继续
+
+# runtime 二进制与同名 .json 再核对一次（Linux；macOS 用 shasum -a 256）
+exp=$(sed -n 's/.*"sha256" *: *"\([0-9a-f]*\)".*/\1/p' autoai-runtime-linux-x64.json)
+got=$(sha256sum autoai-runtime-linux-x64 | awk '{print $1}')
+[ "$exp" = "$got" ] && echo 'runtime SHA256 OK'
 
 mkdir -p dist/server dist/web .ws-agents/runtime-artifacts
 mv autobot-server-linux-x64 dist/server/agent-go && chmod +x dist/server/agent-go

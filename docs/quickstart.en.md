@@ -57,7 +57,7 @@ set -a && source .env && set +a
 If you do not want to build locally, download the artifacts for release `vX.Y.Z` from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases):
 
 ```bash
-VER=0.2.15
+VER=0.2.31
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 curl -fL -O "${BASE}/SHA256SUMS.txt"
 curl -fL -O "${BASE}/autobot-server-linux-x64"
@@ -65,6 +65,11 @@ curl -fL -O "${BASE}/autobot-web-${VER}.tar.gz"
 curl -fL -O "${BASE}/autoai-runtime-linux-x64"
 curl -fL -O "${BASE}/autoai-runtime-linux-x64.json"
 sha256sum -c SHA256SUMS.txt               # verify first
+
+# re-check the runtime binary against its .json manifest (Linux; macOS: shasum -a 256)
+exp=$(sed -n 's/.*"sha256" *: *"\([0-9a-f]*\)".*/\1/p' autoai-runtime-linux-x64.json)
+got=$(sha256sum autoai-runtime-linux-x64 | awk '{print $1}')
+[ "$exp" = "$got" ] && echo 'runtime SHA256 OK'
 
 mkdir -p dist/server dist/web .ws-agents/runtime-artifacts
 mv autobot-server-linux-x64 dist/server/agent-go && chmod +x dist/server/agent-go

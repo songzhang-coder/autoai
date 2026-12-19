@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-19
+
+Documentation correction, usability and structure batch: fix the v0.2.30 line-count typo, ship one copy-paste download + SHA256 verification command for missing runtime artifacts, align runtime verification docs, and split the ACP context-usage helpers with tests.
+
+### Added
+
+- Web: missing-runtime guidance now emits **one copy-paste command** that downloads both the runtime binary and its `.json` manifest and verifies SHA256 — `sha256sum` on Linux, `shasum -a 256` on macOS, `Get-FileHash -Algorithm SHA256` on Windows PowerShell. Tests cover all three platforms, shell escaping, and assert no token-ish strings leak into the copy.
+- Tests: `TestApplyACPUsageUpdateSetsContextOccupancy` and `TestResetACPContextUsageKeepsInflowAndClearsOccupancy` lock the ACP context-usage behavior after the split.
+
+### Changed
+
+- Docs: README (zh/en), quickstart (zh/en) and self-hosting (zh/en) now include runtime artifact SHA256 verification snippets consistent with the in-product guidance.
+- Structure: `apps/server/internal/channel/acp_usage.go` (842 → 749 lines) moved `ensureACPUsageStateLocked`, `acpContextUsed`, `resetACPContextUsage`, `acpContextUsagePayload` and `applyACPUsageUpdate` into `acp_usage_context.go` (95 lines); behavior unchanged.
+- Docs: correct the v0.2.30 split line count from 728 to 721 in the changelog, release notes and GitHub Release body.
+- Docs: version pins and self-hosting examples move to `v0.2.31`.
+
+### Verified
+
+- `go test ./...` 36 packages ok + 10 no-test files (46 total); `gofmt -l` clean; `bun test` 441 pass / 9 skip / 0 fail (450 tests across 68 files); `tsc --noEmit` 0; `build:web` OK; `check-docker-config.sh` 13 PASS; `check-smoke-defaults.sh` 10 PASS; `bash -n` scripts and five workflow YAML files valid.
+- Dependency/security audit: no open issues/PRs; Dependabot alerts API remains disabled for the repo; no new dependency changes in this batch.
+
 ## [0.2.30] - 2026-12-19
 
 Usability and maintenance batch: the missing-runtime guidance now also tells you how to verify the downloaded artifact's SHA256, dependencies move to current patch/minor releases, and the largest browser tool file is split into a focused view module.
