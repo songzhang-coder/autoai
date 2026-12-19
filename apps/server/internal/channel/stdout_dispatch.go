@@ -111,90 +111,6 @@ func (m *Manager) projectContextUsageState(sessionID string, envelope wsx.Envelo
 	_ = m.store.UpsertSessionContextUsage(ctx, sessionID, usage)
 }
 
-// rebaseContextUsageTotal 用新总量刷新已有完整分项：非 Conversation 保持，差额写回 Conversation。
-func rebaseContextUsageTotal(existing, incoming map[string]any) map[string]any {
-	if existing == nil || incoming == nil {
-		return nil
-	}
-	if agentloop.ContextUsageConversationOnly(existing) {
-		return nil
-	}
-	total := intFromUsageMap(incoming["totalTokens"])
-	if total <= 0 {
-		total = intFromUsageMap(existing["totalTokens"])
-	}
-	rawMax := intFromUsageMap(incoming["rawMaxTokens"])
-	if rawMax <= 0 {
-		rawMax = intFromUsageMap(existing["rawMaxTokens"])
-	}
-	rawCats, _ := existing["categories"].([]any)
-	if len(rawCats) == 0 {
-		return nil
-	}
-	kept := make([]any, 0, len(rawCats))
-	other := 0
-	for _, item := range rawCats {
-		cat, ok := item.(map[string]any)
-		if !ok || cat == nil {
-			continue
-		}
-		id := strings.ToLower(strings.TrimSpace(stringFromUsageMap(cat["id"])))
-		name := strings.ToLower(strings.TrimSpace(stringFromUsageMap(cat["name"])))
-		if id == "conversation" || name == "conversation" {
-			continue
-		}
-		tokens := intFromUsageMap(cat["tokens"])
-		if tokens <= 0 {
-			continue
-		}
-		other += tokens
-		kept = append(kept, cat)
-	}
-	if len(kept) == 0 {
-		return nil
-	}
-	residual := total - other
-	if residual < 0 {
-		residual = 0
-	}
-	if residual > 0 {
-		kept = append(kept, map[string]any{
-			"id":     "conversation",
-			"name":   "Conversation",
-			"tokens": residual,
-			"color":  "rgb(248,113,113)",
-		})
-	}
-	percentage := 0.0
-	if rawMax > 0 && total > 0 {
-		percentage = float64(int(float64(total)/float64(rawMax)*1000+0.5)) / 10
-	}
-	return map[string]any{
-		"totalTokens":  total,
-		"rawMaxTokens": rawMax,
-		"percentage":   percentage,
-		"categories":   kept,
-	}
-}
-
-func intFromUsageMap(v any) int {
-	switch n := v.(type) {
-	case int:
-		return n
-	case int64:
-		return int(n)
-	case float64:
-		return int(n)
-	default:
-		return 0
-	}
-}
-
-func stringFromUsageMap(v any) string {
-	s, _ := v.(string)
-	return s
-}
-
 // translateAndDeliver 是 Backend 事件的唯一翻译与投递入口（ACP / AgentLoop / permission）。
 func (m *Manager) translateAndDeliver(
 	sessionID, userID string,
@@ -534,20 +450,6 @@ func (m *Manager) resetPromptTurnStream(sessionID string) {
 	m.mu.Unlock()
 }
 
-func acpTranscriptMessage(role, text string) map[string]any {
-	return map[string]any{
-		"type": role,
-		"message": map[string]any{
-			"role":    role,
-			"content": []any{map[string]any{"type": "text", "text": text}},
-		},
-	}
-}
-
-func acpUserPromptMessage(text string) map[string]any {
-	return acpTranscriptMessage("user", text)
-}
-
 // seedACPNextIndex 抬高 ACP 展示下标下限；只升不降，保证跨 turn / 重启后不回写旧槽。
 func (m *Manager) seedACPNextIndex(sessionID string, nextIndex int) {
 	if m == nil || nextIndex <= 0 {
@@ -565,14 +467,6 @@ func (m *Manager) seedACPNextIndex(sessionID string, nextIndex int) {
 	if m.acpNextIndex[sessionID] < nextIndex {
 		m.acpNextIndex[sessionID] = nextIndex
 	}
-}
-
-// snapshotDisplayNextIndex 展示时间线续写下标：优先 Snapshot.NextIndex（含缺口槽位），否则消息条数。
-func snapshotDisplayNextIndex(snap runner.RuntimeConfigSnapshot) int {
-	if snap.NextIndex > 0 {
-		return snap.NextIndex
-	}
-	return len(snap.Messages)
 }
 
 // seedACPTranscriptFromSnapshot 按快照续写 ACP 展示下标。
@@ -882,8 +776,6 @@ func (m *Manager) normalizeTurnTerminal(sessionID string, data map[string]any) m
 	if data == nil {
 		data = map[string]any{}
 	}
-	status := stringValue(data["status"], "")
-	resultText := stringValue(data["resultText"], "")
 	sessionID = NormalizeSessionID(sessionID)
 	m.mu.RLock()
 	st := m.turnStreams[sessionID]
@@ -892,17 +784,5 @@ func (m *Manager) normalizeTurnTerminal(sessionID string, data map[string]any) m
 		sawWork = st.HadConversationDelta || st.AssistantStarted || len(st.ToolUseSlot) > 0 || len(st.ToolResultSlot) > 0
 	}
 	m.mu.RUnlock()
-	if status == "resolved" && resultText == "" && !sawWork {
-		out := map[string]any{
-			"status": "failed",
-			"reason": "empty_output",
-		}
-		for _, key := range []string{"sessionUsage", "scheduledTrigger"} {
-			if value, ok := data[key]; ok {
-				out[key] = value
-			}
-		}
-		return out
-	}
-	return data
+	return emptyTurnTerminalToFailed(data, sawWork)
 }
