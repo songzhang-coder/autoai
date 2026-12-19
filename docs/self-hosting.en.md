@@ -175,7 +175,7 @@ The repository ships `docker-compose.yml` (gateway + PostgreSQL 17) and a single
 ```bash
 git clone https://github.com/songzhang-coder/autobot.git
 cd autobot
-git checkout v0.2.25            # pin the tag; omit to follow main
+git checkout v0.2.26            # pin the tag; omit to follow main
 
 # Start: first run pulls base images and builds (~10 min); maps to http://127.0.0.1:8765/
 AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
@@ -219,7 +219,7 @@ docker run --rm -v autobot_agents:/data -v "$PWD":/backup alpine \
   tar -czf /backup/agents-$(date +%F).tar.gz -C /data .
 
 # Upgrade: checkout the new tag and rebuild (volumes are kept)
-git fetch --tags && git checkout v0.2.25
+git fetch --tags && git checkout v0.2.26
 AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 curl -fsS http://127.0.0.1:8765/healthz >/dev/null && echo upgrade-ok
 
@@ -232,14 +232,14 @@ AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 > Measured (P23/P24, 2026-12-19): on the packaging host (CentOS 7 + Docker), cloning tag v0.2.22 and running one `up --build -d` built successfully; `/healthz` reported all seven modules ok, the `/` sha256 matched the release, the login cycle passed, and container logs had 0 ERROR lines. Cleanup was `down -v` + `rmi`. Reports (outside the repo): `/home/autoai/autobot-p23-docker-report.md`, `/home/autoai/autobot-p24-docker-report.md`.
 > If the network can't pull base images: pre-pull `postgres:17-alpine oven/bun:1.4.5 golang:1.26 debian:bookworm-slim`; if the mirror's DNS fails, switch to a reachable registry prefix and rebuild.
 
-**Container images are published (GHCR)**: on every release tag, the CI `docker-image` workflow builds the repository `Dockerfile`, pushes `ghcr.io/songzhang-coder/autobot` (`vX.Y.Z` / `X.Y.Z` / `latest`, `linux/amd64`), and attaches `autobot-image-<version>.tar.gz` (+ `.sha256`) to the same Release. It authenticates with the built-in `GITHUB_TOKEN` (`permissions: contents: read, packages: write`) and needs no personal PAT. See §4.6 for deployment.
+**Container images are published (GHCR)**: on every release tag, the CI `docker-image` workflow builds the repository `Dockerfile`, pushes `ghcr.io/songzhang-coder/autobot` (`vX.Y.Z` / `X.Y.Z` / `latest`, `linux/amd64` + `linux/arm64` with the matching runtime baked in), and attaches `autobot-image-<version>.tar.gz` (+ `.sha256`) to the same Release. It authenticates with the built-in `GITHUB_TOKEN` (`permissions: contents: read, packages: write`) and needs no personal PAT. See §4.6 for deployment.
 
 ## 4.5 Downloading prebuilt artifacts from GitHub Releases (optional)
 
 If you prefer not to build locally, download the release artifacts from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases):
 
 ```bash
-VER=0.2.25
+VER=0.2.26
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 
 mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
@@ -259,19 +259,22 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 
 - **Where they go**: `autobot-server-linux-x64` → `dist/server/agent-go` (rename + `chmod +x`); extract `autobot-web-<version>.tar.gz` into `dist/web/` (the archive root contains `index.html`/`assets/`); `autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`; keep the matching `.json` manifest next to the binary — **recommended** because `/api/runtime/version` and `scripts/smoke.sh` read it (regenerate with `bun run build:runtime` if missing).
 - The artifact directory can be relocated via `AUTOAI_RUNTIME_ARTIFACTS` as long as filenames stay the same.
-- Maintainer note: the CI `release-assets` workflow (tag push / manual dispatch) builds with pinned toolchains (Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0; the runtime is built on ubuntu-22.04 for glibc 2.35 compatibility) and uploads server, web, runtimes for four platforms (linux-x64 built on ubuntu-22.04 for glibc 2.35 compatibility; plus darwin-x64, darwin-arm64, windows-x64, each with a `.json` manifest) and SHA256SUMS. CI-built artifacts are the release standard; after deployment run `scripts/verify-release-assets.sh --tag vX.Y.Z` to enforce that release asset hashes equal deployed files (mismatch fails).
+- **arm64 servers**: the Release also ships `autoai-runtime-linux-arm64` (+`.json`) — swap `linux-x64` for `linux-arm64` above. Note that `autobot-server-linux-x64` and the web archive are built for amd64, so **on arm64 hosts use §4.4 (Compose build) or §4.6 (prebuilt image)**, where the server is compiled for the target arch and the matching runtime is baked in.
+- Maintainer note: the CI `release-assets` workflow (tag push / manual dispatch) builds with pinned toolchains (Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0) and uploads server, web, runtimes for **five platforms** (linux-x64 / linux-arm64 built on ubuntu-22.04 / ubuntu-22.04-arm for glibc 2.35 compatibility; plus darwin-x64, darwin-arm64, windows-x64, each with a `.json` manifest) and SHA256SUMS. CI-built artifacts are the release standard; after deployment run `scripts/verify-release-assets.sh --tag vX.Y.Z` to enforce that release asset hashes equal deployed files (mismatch fails).
 - After starting the service, run `scripts/smoke.sh` (see §5.2) to verify `/healthz`, `/` hash, and runtime version; always verify downloads against `SHA256SUMS.txt` first.
 - **Upgrade / rollback (artifact path)**: back up the database, `dist/`, and `gateway.env` first (§5.1); re-download and verify the same five assets for the new version → `systemctl stop` → replace `dist/server/agent-go` (temp file + atomic `mv` in the same directory), extract `dist/web`, replace both runtime files → `systemctl start` → `scripts/smoke.sh`. To roll back, re-download the previous version's assets and restore the database from backup (if the schema changed).
 
 ## 4.6 Deploying with a prebuilt image (GHCR)
 
-When a release tag is pushed, CI builds and pushes a container image (`linux/amd64`) — **no local Docker build required**:
+When a release tag is pushed, CI builds and pushes a container image (`linux/amd64` + `linux/arm64` multi-arch manifest, **with the matching runtime baked in**) — **no local Docker build required**:
 
 ```bash
 # Public image: pull directly. If you get 401/unauthorized, see "Package visibility" below.
-docker pull ghcr.io/songzhang-coder/autobot:0.2.25
+docker pull ghcr.io/songzhang-coder/autobot:0.2.26
 # Record the exact digest (useful for pinning upgrades/rollbacks)
-docker image inspect ghcr.io/songzhang-coder/autobot:0.2.25 --format '{{index .RepoDigests 0}}'
+docker image inspect ghcr.io/songzhang-coder/autobot:0.2.26 --format '{{index .RepoDigests 0}}'
+# Verify the manifest and platforms (GHCR serves an OCI image index: the Accept header must include application/vnd.oci.image.index.v1+json; docker v2 alone returns 404)
+bash scripts/check-ghcr-image.sh --tag 0.2.26 --expect-platforms linux/amd64,linux/arm64
 ```
 
 Reference the image in `docker compose` (no build):
@@ -279,7 +282,7 @@ Reference the image in `docker compose` (no build):
 ```yaml
 services:
   autobot:
-    image: ghcr.io/songzhang-coder/autobot:0.2.25
+    image: ghcr.io/songzhang-coder/autobot:0.2.26
 ```
 
 Or a one-shot `docker run` (with PostgreSQL, good enough for a local/small-team trial):
@@ -294,13 +297,14 @@ docker run -d --name autobot --network autobot-net -p 8765:8765 \
   -e WS_STATIC_DIR=/app/dist/web -e WS_AGENTS_ROOT=/app/.ws-agents \
   -e WS_PORT=8765 -e WS_LISTEN=0.0.0.0 -e AUTH_PUBLIC_URL=http://localhost:8765 \
   -v autobot_agents:/app/.ws-agents \
-  ghcr.io/songzhang-coder/autobot:0.2.25
+  ghcr.io/songzhang-coder/autobot:0.2.26
 curl -fsS http://127.0.0.1:8765/healthz
 ```
 
 - **First login**: the image ships without Google/OIDC credentials; for a local trial add `-e WS_LOCAL_LOGIN=1` and open `/api/auth/local/login`, but **turn it off for anything public** and configure `GOOGLE_CLIENT_*` or `SSO_OIDC_*`.
+- **Runtime baked in (works out of the box)**: the image ships the `linux-x64` / `linux-arm64` `autoai-runtime` plus its `.json` manifest under `/app/.ws-agents/runtime-artifacts/`, so after `docker run` the `/api/runtime/version` endpoint returns a real version and you can create sessions on "local machine" **without** running `bun run build:runtime` or copying artifacts by hand. Use the image that matches the host architecture (arm64 servers / Apple Silicon run natively; running arm64 on amd64 needs QEMU).
 - **Model**: pass `-e LLM_PROVIDER=openai -e LLM_MODEL=... -e LLM_BASE_URL=... -e LLM_API_KEY=...`, or configure it later in Models settings (hot reload).
-- **Upgrade / rollback**: bump both `0.2.25` occurrences → `docker pull` → recreate the container (compose: `up -d`); roll back to the previous tag (or digest).
+- **Upgrade / rollback**: bump both `0.2.26` occurrences → `docker pull` → recreate the container (compose: `up -d`); roll back to the previous tag (or digest).
 - **Air-gapped / internal**: each Release ships `autobot-image-<version>.tar.gz` (a `docker save` archive) plus `.sha256`; run `sha256sum -c autobot-image-<version>.tar.gz.sha256`, then `docker load -i autobot-image-<version>.tar.gz` — the image name is the same `ghcr.io/songzhang-coder/autobot:<version>`.
 - **Package visibility**: GHCR packages **start private on first push**, so anonymous `docker pull` returns 401. A maintainer flips "Packages → autobot → Package settings" to **Public** once; until then use `docker login ghcr.io -u <user> --password-stdin` (PAT needs `read:packages`) or the offline archive. Publishing and pulling never need a personal `packages:write` PAT: CI pushes with the repository's built-in `GITHUB_TOKEN`.
 
@@ -372,6 +376,7 @@ Critical: **keep `AUTOBOT_SECRET_KEY` (and old keys) separately from database ba
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `docker compose up --build` hangs pulling images / DNS errors | Internal registry mirror unreachable, or the mirror lacks that tag | Pre-pull the four base images; switch to a reachable registry prefix; keep `--build` but do not add a `# syntax=` frontend directive (the repo Dockerfile no longer has one) |
+| Image build prints "could not download the runtime artifact" / the image has no runtime | Offline or intranet build with an empty `docker/runtime/<platform>/`, or that release does not exist yet | Pre-populate with `bash scripts/fetch-runtime-for-docker.sh --version <version>`, copy `autoai-runtime-<platform>` + `.json` there by hand, or point `RUNTIME_VERSION` at a published release. CI builds always bake the artifact in (`RUNTIME_REQUIRED=1`, missing artifact fails the build) |
 | Container starts but stays `unhealthy` | Database not ready, port taken, wrong `WS_STATIC_DIR` | `docker compose logs autobot`; confirm `db` is healthy; the container always listens on 8765 — change the host port with `AUTOBOT_PORT` |
 | Release artifact fails at start with `Permission denied` | Release assets carry no executable bit | `chmod +x dist/server/agent-go` (documented in §4.5) |
 | Gateway exits immediately with an invalid model config | No default model/key, or a placeholder key | Configure a provider at `/settings/models`, or set `LLM_*` and restart; a placeholder key surfaces as an upstream 401 |

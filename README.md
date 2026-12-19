@@ -21,7 +21,7 @@
 - **报错看得懂**：模型调用失败、输出为空、上下文超长、限流等中断会在对话里给出中文可读原因，而不是只显示 `model_error` 之类的原因码。
 - **Agent 真的能动手**：Go AgentLoop 内置工具、技能、远程 MCP；配「本机 / SSH 工作环境」后可远程执行与操作页面。
 - **数据自己掌握**：PostgreSQL + 本地文件，无遥测；登录支持 Google / 企业 OIDC / 本机开发登录。
-- **一条命令起步**：`./scripts/quickstart.sh` 检查依赖、起数据库、构建并后台启动网关；也可以从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载预编译产物（server / web / runtime + `SHA256SUMS.txt` 校验）直接启动，使用 Docker Compose，或直接拉取预构建镜像 `docker pull ghcr.io/songzhang-coder/autobot:latest`（见 [§4.6](docs/self-hosting.md#46-用预构建镜像部署ghcr)）。
+- **一条命令起步**：`./scripts/quickstart.sh` 检查依赖、起数据库、构建并后台启动网关；也可以从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载预编译产物（server / web / runtime + `SHA256SUMS.txt` 校验）直接启动，使用 Docker Compose，或直接拉取预构建镜像 `docker pull ghcr.io/songzhang-coder/autobot:latest`（`linux/amd64` + `linux/arm64`，镜像内置 runtime，开箱即可新建会话；见 [§4.6](docs/self-hosting.md#46-用预构建镜像部署ghcr)）。
 - **开源可改**：MIT 许可，server / web / runtime / Flutter 客户端同仓，CI 覆盖 Go、Web、Rust 与 Flutter。
 
 > 第一次使用？直接看 **[5 分钟上手指南](docs/quickstart.md)**：起服务 → 配模型 → 添加本机 → 新建助手 → 发第一条消息。
@@ -113,7 +113,7 @@ docker compose down        # 加 -v 同时删除数据卷
 
 构建工具链与 CI 保持一致：`Dockerfile` 的 `oven/bun:<版本>` 与 `package.json` 的 `packageManager`、`.github/workflows` 里的 `bun-version` 相同（当前 1.4.5，`scripts/check-docker-config.sh` 与单测会校验）；容器内已在 workspace 根完成 `bun install`，`build:web` 通过 `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1` 跳过内层安装。
 
-`docker compose` 会为本地体验启用 `WS_LOCAL_LOGIN=1` 并自动创建 `local-dev` 登录态；**仅限本机体验，生产部署请关闭 `WS_LOCAL_LOGIN` 并配置 Google/OIDC 登录**。默认模型可在登录后打开「模型设置」配置，或通过 `.env`/compose 的 `LLM_*` 环境变量提供。容器内未内置 `autoai-runtime` 执行端；需要工作环境时，可在宿主机/目标机按 README 的「添加本机」方式运行 runtime 并指向该网关。
+`docker compose` 会为本地体验启用 `WS_LOCAL_LOGIN=1` 并自动创建 `local-dev` 登录态；**仅限本机体验，生产部署请关闭 `WS_LOCAL_LOGIN` 并配置 Google/OIDC 登录**。默认模型可在登录后打开「模型设置」配置，或通过 `.env`/compose 的 `LLM_*` 环境变量提供。容器内已内置对应架构的 `autoai-runtime`（`linux-x64` / `linux-arm64`），`docker run` 后即可在「本机环境」新建会话，无需再手工安装 runtime。
 
 长期跑 Compose 的端口、环境变量、备份/升级/回滚与常见问题见 [docs/self-hosting.md §4.4 Docker Compose 一键部署](docs/self-hosting.md#44-docker-compose-一键部署)；预构建镜像（GHCR）与离线 tar 见 [§4.6](docs/self-hosting.md#46-用预构建镜像部署ghcr)。
 

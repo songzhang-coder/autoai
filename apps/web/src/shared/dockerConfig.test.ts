@@ -15,8 +15,10 @@ describe('Docker 构建配置一致性', () => {
     packageManager?: string
     engines?: { bun?: string }
   }
-  const ci = read('.github/workflows/ci.yml')
+    const ci = read('.github/workflows/ci.yml')
   const release = read('.github/workflows/release-assets.yml')
+  const imageWorkflow = read('.github/workflows/docker-image.yml')
+  const ghcrCheck = read('scripts/check-ghcr-image.sh')
 
   test('Dockerfile 不声明 # syntax= 前端指令', () => {
     expect(dockerfile).not.toMatch(/^\s*#\s*syntax=/m)
@@ -24,7 +26,9 @@ describe('Docker 构建配置一致性', () => {
 
   test('webbuild 阶段 COPY scripts 且版本与 CI/packageManager 一致', () => {
     expect(dockerfile).toMatch(/^COPY\s+scripts\s+scripts\s*$/m)
-    const m = dockerfile.match(/^FROM\s+oven\/bun:([0-9][\w.-]*)\s+AS\s+webbuild/m)
+    const m = dockerfile.match(
+      /^FROM\s+(?:--platform=\S+\s+)?oven\/bun:([0-9][\w.-]*)\s+AS\s+webbuild/m,
+    )
     expect(m).not.toBeNull()
     const ver = m![1]
     expect(pkg.packageManager).toBe(`bun@${ver}`)
@@ -35,8 +39,39 @@ describe('Docker 构建配置一致性', () => {
     for (const v of [...ciVersions, ...relVersions]) expect(v).toBe(ver)
   })
 
-  test('Dockerfile 跳过内层 bun install', () => {
+    test('Dockerfile 跳过内层 bun install', () => {
     expect(dockerfile).toMatch(/AUTOBOT_BUILD_WEB_SKIP_INSTALL=1\s+bun\s+run\s+build:web/)
+  })
+
+  test('Dockerfile 内置目标架构 runtime（多架构映射 + 校验 sha256/版本）', () => {
+    expect(dockerfile).toMatch(/^ARG\s+RUNTIME_VERSION=/m)
+    expect(dockerfile).toMatch(/^COPY\s+docker\/runtime\/\s+\/tmp\/runtime-local\/\s*$/m)
+    expect(dockerfile).toContain('/app/.ws-agents/runtime-artifacts')
+    // 目标架构 → 制品平台名：amd64→linux-x64、arm64→linux-arm64，未知架构必须报错退出。
+    expect(dockerfile).toMatch(/amd64\)\s+PLATFORM=linux-x64/)
+    expect(dockerfile).toMatch(/arm64\)\s+PLATFORM=linux-arm64/)
+    expect(dockerfile).toContain('unsupported TARGETARCH')
+    // 构建期用清单里的 sha256 校验二进制，并比对清单版本。
+    expect(dockerfile).toContain('sha256sum -c -')
+    expect(dockerfile).toContain('MANIFEST_VERSION')
+    // 最终镜像设置制品目录 env，供网关 /api/runtime/version 与新建会话使用。
+    expect(dockerfile).toMatch(/AUTOAI_RUNTIME_ARTIFACTS=\/app\/\.ws-agents\/runtime-artifacts/)
+  })
+
+  test('docker-image 工作流构建并推送 amd64 + arm64 manifest list', () => {
+    expect(imageWorkflow).toMatch(/platforms:\s*linux\/amd64,linux\/arm64/)
+    expect(imageWorkflow).toMatch(/runs-on:\s*ubuntu-22\.04-arm/)
+    expect(imageWorkflow).toContain('docker/setup-qemu-action@v3')
+    expect(imageWorkflow).toContain('docker/build-push-action@v6')
+    // runtime 以原生 runner 构建后放进 docker/runtime/<platform>/，由 Dockerfile 内置。
+    expect(imageWorkflow).toMatch(/name:\s*runtime-\$\{\{\s*matrix\.platform\s*\}\}/)
+    expect(imageWorkflow).toMatch(/docker\/runtime\/\$\{platform\}/)
+  })
+
+  test('GHCR 校验脚本带 OCI index Accept（只带 docker v2 会 404）', () => {
+    expect(ghcrCheck).toContain('application/vnd.oci.image.index.v1+json')
+    expect(ghcrCheck).toMatch(/--expect-platforms/)
+    expect(ghcrCheck).toMatch(/--expect-digest/)
   })
 })
 

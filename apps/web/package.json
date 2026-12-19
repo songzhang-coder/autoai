@@ -1,6 +1,6 @@
 {
   "name": "@auto-ai/agent-web",
-  "version": "0.2.25",
+  "version": "0.2.26",
   "private": true,
   "type": "module",
   "scripts": {

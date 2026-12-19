@@ -7,7 +7,11 @@
 #   4. Dockerfile 用 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调 build:web（根 workspace 已安装依赖）
 #   5. docker-image.yml 的权限、GITHUB_TOKEN 登录与三个 tag
 #   6. 自托管文档是否给出可直接复制的 GHCR 拉取命令（中英）
-#   7. 有 docker compose 时校验 compose 文件语法
+#   7. Dockerfile 是否内置 runtime（RUNTIME_VERSION / runtime-artifacts / arm64 映射 / docker/runtime 上下文）
+#   8. docker-image.yml 是否多架构（linux/amd64,linux/arm64 + arm runner + runtime 制品下载）
+#   9. GHCR 校验脚本可执行且语法正确（manifest 必须带 OCI Accept 头）
+#  10. 自托管文档中英是否写明 OCI Accept 头
+#  11. 有 docker compose 时校验 compose 文件语法
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,7 +36,7 @@ else
 fi
 
 # 3) bun 版本一致
-docker_bun="$(sed -nE 's/^FROM[[:space:]]+oven\/bun:([0-9][0-9A-Za-z._-]*)[[:space:]]+AS[[:space:]]+webbuild.*/\1/p' Dockerfile | head -1)"
+docker_bun="$(sed -nE 's/^FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?oven\/bun:([0-9][0-9A-Za-z._-]*)[[:space:]]+AS[[:space:]]+webbuild.*/\2/p' Dockerfile | head -1)"
 pkg_bun="$(sed -nE 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@([^"]+)".*/\1/p' package.json | head -1)"
 ci_buns="$(grep -hE '^[[:space:]]*bun-version:' .github/workflows/ci.yml .github/workflows/release-assets.yml | sed -E 's/.*bun-version:[[:space:]]*//' | tr -d '\r' | sort -u)"
 if [ -z "$docker_bun" ]; then
@@ -84,7 +88,49 @@ for doc in docs/self-hosting.md docs/self-hosting.en.md; do
   fi
 done
 
-# 7) compose 语法（docker 可用时）
+# 7) Dockerfile 内置 runtime（开箱即用）
+missing=0
+grep -qE '^ARG[[:space:]]+RUNTIME_VERSION=' Dockerfile || { bad "Dockerfile 缺少 ARG RUNTIME_VERSION（内置 runtime 版本）"; missing=1; }
+grep -q '/app/.ws-agents/runtime-artifacts' Dockerfile || { bad "Dockerfile 未把 runtime 放到 /app/.ws-agents/runtime-artifacts"; missing=1; }
+grep -q 'arm64) PLATFORM=linux-arm64' Dockerfile || { bad "Dockerfile 未映射 arm64 → linux-arm64 制品"; missing=1; }
+grep -q 'COPY docker/runtime/ /tmp/runtime-local/' Dockerfile || { bad "Dockerfile 未 COPY docker/runtime/ 本地制品目录"; missing=1; }
+[ "$missing" -eq 0 ] && pass "Dockerfile 内置 runtime（RUNTIME_VERSION、runtime-artifacts、arm64 映射、docker/runtime 上下文）"
+
+# 8) docker-image.yml 多架构与 runtime 制品
+missing=0
+grep -q 'platforms: linux/amd64,linux/arm64' "$IMAGE_WF" || { bad "$IMAGE_WF 未构建 linux/amd64,linux/arm64 多架构"; missing=1; }
+grep -q 'runs-on: ubuntu-22.04-arm' "$IMAGE_WF" || { bad "$IMAGE_WF 未使用 ubuntu-22.04-arm 原生构建 arm64 runtime"; missing=1; }
+grep -q 'name: runtime-\${{ matrix.platform }}' "$IMAGE_WF" || { bad "$IMAGE_WF 未上传各平台 runtime 制品"; missing=1; }
+grep -q 'download-artifact@v4' "$IMAGE_WF" || { bad "$IMAGE_WF 未下载 runtime 制品到 docker/runtime"; missing=1; }
+[ "$missing" -eq 0 ] && pass "docker-image.yml 多架构（amd64/arm64 + arm64 原生 runtime + 制品注入）"
+
+# 9) GHCR 校验脚本（manifest 必须带 OCI Accept 头）
+missing=0
+for script in scripts/check-ghcr-image.sh scripts/fetch-runtime-for-docker.sh; do
+  if [ ! -f "$script" ]; then
+    bad "缺少 $script"
+    missing=1
+  elif [ ! -x "$script" ]; then
+    bad "$script 不可执行"
+    missing=1
+  elif ! bash -n "$script"; then
+    bad "$script 语法错误"
+    missing=1
+  fi
+done
+grep -q 'application/vnd.oci.image.index.v1+json' scripts/check-ghcr-image.sh || { bad "scripts/check-ghcr-image.sh 未带 OCI image index Accept 头"; missing=1; }
+[ "$missing" -eq 0 ] && pass "GHCR 校验脚本可执行且带 OCI Accept 头（check-ghcr-image.sh / fetch-runtime-for-docker.sh）"
+
+# 10) 文档写明 OCI Accept 头（只带 docker v2 会 404）
+for doc in docs/self-hosting.md docs/self-hosting.en.md; do
+  if grep -q 'application/vnd.oci.image.index.v1+json' "$doc"; then
+    pass "$doc 写明 GHCR manifest 需带 OCI Accept 头"
+  else
+    bad "$doc 未写明 GHCR manifest 的 OCI Accept 头（只带 docker v2 会 404）"
+  fi
+done
+
+# 11) compose 语法（docker 可用时）
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   if docker compose -f docker-compose.yml config >/dev/null 2>&1; then
     pass "docker compose config 通过"

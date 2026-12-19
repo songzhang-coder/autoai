@@ -57,7 +57,7 @@ jobs:
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       # Uploads server + web + SHA256SUMS (idempotent; same name+size is skipped).
-      # The runtime job below builds the Linux x64 runtime and merges it into SHASUMS.
+            # The runtime job below builds the Linux x64/arm64 runtime and merges it into SHASUMS.
       - name: Upload release assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,9 +69,9 @@ jobs:
             --token-env GITHUB_TOKEN \
             --wait-release-seconds 600
 
-  # 多平台 runtime 制品：Linux x64 / macOS x64 / macOS arm64 / Windows x64。
+    # 多平台 runtime 制品：Linux x64 / Linux arm64 / macOS x64 / macOS arm64 / Windows x64。
   # fail-fast=false：单个平台失败不会取消其它平台；产物由下一个 job 统一合并进 SHA256SUMS。
-  # 说明：Linux 用 ubuntu-22.04（glibc 2.35）保证老服务器可运行；macOS 分别用 Intel 与 arm64 runner 原生构建；
+  # 说明：Linux 用 ubuntu-22.04 / ubuntu-22.04-arm（glibc 2.35）保证老服务器可运行；macOS 分别用 Intel 与 arm64 runner 原生构建；
   #      Windows 产物名带 .exe（与网关 RuntimeArtifactPath 约定一致）。
   runtime:
     needs: assets
@@ -81,6 +81,8 @@ jobs:
         include:
           - runs-on: ubuntu-22.04
             platform: linux-x64
+          - runs-on: ubuntu-22.04-arm
+            platform: linux-arm64
           - runs-on: macos-26-intel
             platform: darwin-x64
           - runs-on: macos-latest

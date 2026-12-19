@@ -2,7 +2,8 @@ name: docker-image
 
 # 发布时构建仓库根 Dockerfile 并推送到 GitHub Container Registry：
 #   ghcr.io/songzhang-coder/autobot:vX.Y.Z / :X.Y.Z / :latest
-# 同时把镜像导出为 tar.gz 挂到同一个 Release（离线/内网、匿名拉取受限时用）。
+# 多架构：linux/amd64 + linux/arm64（镜像内置对应架构的 runtime 制品，开箱即用）。
+# 同时把 amd64 镜像导出为 tar.gz 挂到同一个 Release（离线/内网、匿名拉取受限时用）。
 # 权限：packages: write 推镜像；contents: write 上传 Release 资产。均用内置 GITHUB_TOKEN，无需个人 PAT。
 
 on:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build the container image for (e.g. v0.2.25)'
+        description: 'Release tag to build the container image for (e.g. v0.2.26)'
         required: true
         type: string
 
@@ -25,9 +26,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 先在本平台原生构建 runtime 制品（arm64 用 ubuntu-22.04-arm，glibc 2.35 兼容旧服务器），
+  # 再作为构建上下文交给 image job；避免在 QEMU 下编译 Rust（aws-lc/openh264 很慢）。
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runs-on: ubuntu-22.04
+            platform: linux-x64
+          - runs-on: ubuntu-22.04-arm
+            platform: linux-arm64
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Install runtime build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.96.0
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/runtime
+
+      - name: Build runtime artifact
+        shell: bash
+        env:
+          AUTOAI_RUNTIME_ARTIFACTS: ${{ github.workspace }}/dist/runtime-artifacts
+        run: bash scripts/publish-runtime-artifact.sh
+
+      - name: Show artifact
+        shell: bash
+        run: ls -l dist/runtime-artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-${{ matrix.platform }}
+          path: dist/runtime-artifacts/*
+          if-no-files-found: error
+
   image:
+    needs: runtime
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,6 +98,25 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
+      # 把两个平台的 runtime 二进制 + .json 放进 Docker 构建上下文（Dockerfile 的“离线/可复现”路径）。
+      - uses: actions/download-artifact@v4
+        with:
+          path: docker/runtime
+          pattern: runtime-*
+          merge-multiple: true
+
+      - name: Arrange runtime artifacts for Dockerfile
+        run: |
+          set -eux
+          for platform in linux-x64 linux-arm64; do
+            mkdir -p "docker/runtime/${platform}"
+            mv "docker/runtime/autoai-runtime-${platform}" "docker/runtime/${platform}/"
+            mv "docker/runtime/autoai-runtime-${platform}.json" "docker/runtime/${platform}/"
+          done
+          find docker/runtime -maxdepth 2 -type f -printf '%p %s bytes\n' | sort
+
+      - uses: docker/setup-qemu-action@v3
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -56,15 +125,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # buildx 同时 push 到 registry 并导出 docker 格式 tar，供 Release 归档使用（只构建一次）。
-      - name: Build and push image
+      # 多架构 manifest list：amd64 原生 + arm64（QEMU 仅用于最终 debian 阶段）。
+      - name: Build and push multi-arch image
         id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
+          build-args: |
+            RUNTIME_VERSION=${{ steps.meta.outputs.version }}
+            RUNTIME_REQUIRED=1
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.tag }}
             ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}
@@ -75,19 +147,36 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          outputs: type=docker,dest=/tmp/autobot-image.tar
 
-      - name: Record image digest
+      - name: Record image digest and platforms
         run: |
           {
-            echo "### Container image"
+            echo "### Container image (multi-arch)"
             echo ""
             echo "- \`ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.tag }}\`"
             echo "- \`ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}\`"
             echo "- \`ghcr.io/${{ github.repository }}:latest\`"
-            echo "- digest: \`${{ steps.build.outputs.digest }}\`"
+            echo "- index digest: \`${{ steps.build.outputs.digest }}\`"
+            echo ""
+            echo '```'
+            docker buildx imagetools inspect "ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.tag }}" || true
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           echo "image digest: ${{ steps.build.outputs.digest }}"
+
+      # 多架构 manifest 不能直接 docker save；复用 buildx 缓存单独导出 amd64 docker 归档（离线包）。
+      - name: Build amd64 archive
+        run: |
+          set -eux
+          docker buildx build \
+            --platform linux/amd64 \
+            --build-arg "RUNTIME_VERSION=${{ steps.meta.outputs.version }}" \
+            --build-arg "RUNTIME_REQUIRED=1" \
+            --cache-from type=gha \
+            --cache-to type=gha,mode=max \
+            -t "autobot-image:archive" \
+            --output type=docker,dest=/tmp/autobot-image.tar \
+            .
 
       - name: Pack image archive
         run: |

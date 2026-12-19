@@ -178,7 +178,7 @@ server {
 ```bash
 git clone https://github.com/songzhang-coder/autobot.git
 cd autobot
-git checkout v0.2.25            # 建议锁定 tag；也可省略以用 main
+git checkout v0.2.26            # 建议锁定 tag；也可省略以用 main
 
 # 起服务：首次会拉基础镜像并构建，约 10 分钟；默认映射到 http://127.0.0.1:8765/
 AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
@@ -222,7 +222,7 @@ docker run --rm -v autobot_agents:/data -v "$PWD":/backup alpine \
   tar -czf /backup/agents-$(date +%F).tar.gz -C /data .
 
 # 升级：切到新 tag 后重建（数据卷保持）
-git fetch --tags && git checkout v0.2.25
+git fetch --tags && git checkout v0.2.26
 AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 curl -fsS http://127.0.0.1:8765/healthz >/dev/null && echo upgrade-ok
 
@@ -235,14 +235,14 @@ AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 > 已实测（P23/P24，2026-12-19）：在打包机（CentOS 7 + Docker）`git clone` v0.2.22 后一次 `up --build -d` 构建成功，`/healthz` 七模块 ok、首页 sha256 与 Release 一致、登录周期通过、容器日志 0 条 ERROR；用完 `down -v` + `rmi` 清理。报告见仓库外 `/home/autoai/autobot-p23-docker-report.md`、`/home/autoai/autobot-p24-docker-report.md`。
 > 受限网络拉不到基础镜像时：先 `docker pull postgres:17-alpine oven/bun:1.4.5 golang:1.26 debian:bookworm-slim`，若镜像站 DNS 不通就换可用的 registry 前缀再构建。
 
-**容器镜像已发布（GHCR）**：发布 tag 时 CI 的 `docker-image` 工作流会构建仓库 `Dockerfile` 并推送 `ghcr.io/songzhang-coder/autobot`（`vX.Y.Z` / `X.Y.Z` / `latest`，`linux/amd64`），同时把 `autobot-image-<version>.tar.gz` 与 `.sha256` 附到同一个 Release；工作流使用内置 `GITHUB_TOKEN`（`permissions: contents: read, packages: write`），不依赖个人 PAT。部署方式见 §4.6。
+**容器镜像已发布（GHCR）**：发布 tag 时 CI 的 `docker-image` 工作流会构建仓库 `Dockerfile` 并推送 `ghcr.io/songzhang-coder/autobot`（`vX.Y.Z` / `X.Y.Z` / `latest`，`linux/amd64` + `linux/arm64`，镜像内置对应架构 runtime），同时把 `autobot-image-<version>.tar.gz` 与 `.sha256` 附到同一个 Release；工作流使用内置 `GITHUB_TOKEN`（`permissions: contents: read, packages: write`），不依赖个人 PAT。部署方式见 §4.6。
 
 ## 4.5 从 GitHub Release 下载预编译产物（可选）
 
 不想在本机编译时，可直接从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载对应版本：
 
 ```bash
-VER=0.2.25
+VER=0.2.26
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 
 mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
@@ -262,19 +262,22 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 
 - **放哪里**：`autobot-server-linux-x64` → `dist/server/agent-go`（重命名并 `chmod +x`）；`autobot-web-<version>.tar.gz` 解包到 `dist/web/`（tar 根目录即 `index.html`/`assets/`）；`autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`；同名 `.json` 是版本/哈希清单，放在二进制旁边，**建议保留**（`/api/runtime/version`、`scripts/smoke.sh` 依赖它；缺失时可用 `bun run build:runtime` 重新生成）。
 - 运行时制品目录也可由 `AUTOAI_RUNTIME_ARTIFACTS` 指向其它路径，保持文件名不变即可。
-- 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、四个平台的 runtime（linux-x64 在 ubuntu-22.04 上构建以保持 glibc 2.35 兼容；另有 darwin-x64、darwin-arm64、windows-x64，各带 `.json` 清单）与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
+- **arm64 服务器**：Release 同时提供 `autoai-runtime-linux-arm64`（+`.json`），把上面的 `linux-x64` 换成 `linux-arm64` 即可；但 `autobot-server-linux-x64` 与 web 包是 amd64 构建的产物，**arm64 服务器请走 §4.4 Compose 自建镜像或 §4.6 预构建镜像**（镜像内按目标架构编译 server 并内置对应 runtime）。
+- 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、**五个平台**的 runtime（linux-x64 / linux-arm64 在 ubuntu-22.04 / ubuntu-22.04-arm 上构建以保持 glibc 2.35 兼容；另有 darwin-x64、darwin-arm64、windows-x64，各带 `.json` 清单）与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
 - 启动后执行 `scripts/smoke.sh`（参数见 §5.2）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
 - **升级/回滚（制品方式）**：升级前先按 §5.1 备份数据库、`dist/` 与 `gateway.env`；把上面五件资产换成新版本号重新下载校验 → `systemctl stop` → 替换 `dist/server/agent-go`（同目录临时文件 + `mv` 原子替换）、解包 `dist/web`、替换 runtime 两件 → `systemctl start` → `scripts/smoke.sh`。回滚即重新下载旧版本号产物替换，并用备份恢复数据库（若 schema 已变更）。
 
 ## 4.6 用预构建镜像部署（GHCR）
 
-发布 tag 时 CI 会构建并推送容器镜像（`linux/amd64`），**不需要本机 Docker 构建**：
+发布 tag 时 CI 会构建并推送容器镜像（`linux/amd64` + `linux/arm64` 多架构 manifest，**镜像内已内置对应架构的 runtime 制品**），**不需要本机 Docker 构建**：
 
 ```bash
 # 公开镜像可直接拉取；如果提示 unauthorized，见本节末尾「包可见性」
-docker pull ghcr.io/songzhang-coder/autobot:0.2.25
+docker pull ghcr.io/songzhang-coder/autobot:0.2.26
 # 记录实际 digest（升级/回滚时可用 digest 精确锁定）
-docker image inspect ghcr.io/songzhang-coder/autobot:0.2.25 --format '{{index .RepoDigests 0}}'
+docker image inspect ghcr.io/songzhang-coder/autobot:0.2.26 --format '{{index .RepoDigests 0}}'
+# 校验 manifest 与平台（GHCR 返回 OCI image index；Accept 必须含 application/vnd.oci.image.index.v1+json，只带 docker v2 会 404）
+bash scripts/check-ghcr-image.sh --tag 0.2.26 --expect-platforms linux/amd64,linux/arm64
 ```
 
 `docker compose` 直接引用镜像（不 build）：
@@ -282,7 +285,7 @@ docker image inspect ghcr.io/songzhang-coder/autobot:0.2.25 --format '{{index .R
 ```yaml
 services:
   autobot:
-    image: ghcr.io/songzhang-coder/autobot:0.2.25
+    image: ghcr.io/songzhang-coder/autobot:0.2.26
 ```
 
 或一次性 `docker run`（含 PostgreSQL，够本机/小团队验证用）：
@@ -297,13 +300,14 @@ docker run -d --name autobot --network autobot-net -p 8765:8765 \
   -e WS_STATIC_DIR=/app/dist/web -e WS_AGENTS_ROOT=/app/.ws-agents \
   -e WS_PORT=8765 -e WS_LISTEN=0.0.0.0 -e AUTH_PUBLIC_URL=http://localhost:8765 \
   -v autobot_agents:/app/.ws-agents \
-  ghcr.io/songzhang-coder/autobot:0.2.25
+  ghcr.io/songzhang-coder/autobot:0.2.26
 curl -fsS http://127.0.0.1:8765/healthz
 ```
 
 - **首次登录**：镜像默认不带 Google/OIDC 凭据；本机体验可加 `-e WS_LOCAL_LOGIN=1` 后访问 `/api/auth/local/login`，**对外部署务必关闭**并配置 `GOOGLE_CLIENT_*` 或 `SSO_OIDC_*`。
+- **内置 runtime（开箱即用）**：镜像已带 `linux-x64` / `linux-arm64` 的 `autoai-runtime` 与 `.json` 清单（位于 `/app/.ws-agents/runtime-artifacts/`），`docker run` 后 `/api/runtime/version` 直接返回版本，可在「本机环境」新建会话，**无需**再执行 `bun run build:runtime` 或手工放制品。amd64 与 arm64 机器分别使用对应架构镜像（arm64 服务器 / Apple Silicon 原生运行；在 amd64 上跑 arm64 需 QEMU）。
 - **模型**：可加 `-e LLM_PROVIDER=openai -e LLM_MODEL=... -e LLM_BASE_URL=... -e LLM_API_KEY=...`，也可登录后在「模型设置」中配置（热生效）。
-- **升级/回滚**：把两处 `0.2.25` 换成新版本号 → `docker pull` → 重建容器（compose 用 `up -d`）；回滚换回旧 tag（或旧 digest）。
+- **升级/回滚**：把两处 `0.2.26` 换成新版本号 → `docker pull` → 重建容器（compose 用 `up -d`）；回滚换回旧 tag（或旧 digest）。
 - **离线/内网**：每个 Release 附带 `autobot-image-<version>.tar.gz`（`docker save` 产物）与 `.sha256`；`sha256sum -c autobot-image-<version>.tar.gz.sha256` 校验后 `docker load -i autobot-image-<version>.tar.gz`，镜像名同为 `ghcr.io/songzhang-coder/autobot:<version>`。
 - **包可见性**：GHCR 包**首次推送默认为私有**，匿名 `docker pull` 会返回 401。维护者在 GitHub「Packages → autobot → Package settings」把可见性改为 **Public** 后即可匿名拉取；在改之前请 `docker login ghcr.io -u <user> --password-stdin`（PAT 需 `read:packages`）或使用上面的离线 tar。发布与拉取都不依赖个人 PAT 的 `packages:write`：CI 用仓库内置 `GITHUB_TOKEN` 推送。
 
@@ -375,6 +379,7 @@ tar -czf "/var/backups/autobot/dist-$(date +%F).tar.gz" -C /opt/autobot dist
 | 现象 | 可能原因 | 处理 |
 |---|---|---|
 | `docker compose up --build` 卡在拉镜像 / 报 DNS | 内网镜像站不可达，或镜像站没有该 tag | 先 `docker pull` 四个基础镜像；换可用 registry 前缀；构建时保留 `--build` 但不要加 `# syntax=` 前端指令（本仓库 Dockerfile 已移除） |
+| 构建镜像时提示「未能下载 runtime 制品」/ 镜像里没有 runtime | 离线或内网，且 `docker/runtime/<platform>/` 未预置；该版本 Release 尚未发布 | 有网时先 `bash scripts/fetch-runtime-for-docker.sh --version <版本>` 预置 `docker/runtime/<platform>/`，或手工把 `autoai-runtime-<platform>` 与 `.json` 放进去；也可把 `RUNTIME_VERSION` 指到已发布版本。CI 构建始终内置制品（`RUNTIME_REQUIRED=1`，缺制品直接失败） |
 | 容器起来但一直 `unhealthy` | 数据库未就绪、端口被占、`WS_STATIC_DIR` 指错 | `docker compose logs autobot`；确认 `db` healthy；容器内固定 8765，宿主端口用 `AUTOBOT_PORT` 改 |
 | Release 产物启动报 `Permission denied` | 资产不带可执行位 | `chmod +x dist/server/agent-go`（§4.5 已写明） |
 | 网关启动即退出并提示模型配置无效 | 未配置默认模型/Key，或占位 Key | 页面 `/settings/models` 配置服务商，或 `LLM_*` 后重启；占位 Key 会走到上游 401 |

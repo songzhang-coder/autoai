@@ -7,9 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-19
+
+Image and distribution release: the container image now bakes in the runtime for the target architecture and is published as a `linux/amd64` + `linux/arm64` manifest list, so `docker run` can create sessions without `bun run build:runtime` on either architecture.
+
+### Added
+
+- Docker: the image now ships `autoai-runtime-<platform>` plus its `.json` manifest under `/app/.ws-agents/runtime-artifacts/` (`amd64 → linux-x64`, `arm64 → linux-arm64`), so `/api/runtime/version` returns a real version and "local machine" sessions work right after `docker run`. Build-time sources: `docker/runtime/<platform>/` in the build context (offline/reproducible) or the matching GitHub Release asset for `ARG RUNTIME_VERSION`; the manifest `sha256` is verified with `sha256sum -c` and the manifest `version` must equal `RUNTIME_VERSION`. `scripts/fetch-runtime-for-docker.sh` populates `docker/runtime/<platform>/` from a local directory or a Release (hash and version checked); `docker-compose.yml` forwards `AUTOBOT_RUNTIME_VERSION` as `RUNTIME_VERSION`.
+- CI: `docker-image.yml` now builds the runtime natively on `ubuntu-22.04` (linux-x64) and `ubuntu-22.04-arm` (linux-arm64) in a matrix, injects both into the Docker build context, and pushes a multi-arch manifest list (`linux/amd64,linux/arm64`) via `docker/setup-qemu-action` + `docker/setup-buildx-action` + `docker/build-push-action` (QEMU only touches the final Debian stage; the Web/Go stages cross-compile with `GOOS`/`GOARCH`). The `amd64` `type=docker` archive (`autobot-image-<version>.tar.gz`) is still attached to the Release, and the build sets `RUNTIME_REQUIRED=1` so a missing artifact fails instead of silently shipping a runtime-less image.
+- Scripts: `scripts/check-ghcr-image.sh` verifies the published GHCR manifest anonymously (HTTP status, digest, platform list, expected digest/platforms); `scripts/fetch-runtime-for-docker.sh` prepares offline image builds.
+- Docs: §4.6 documents the multi-arch image, the baked runtime and the OCI-Accept manifest check; §4.4/§4.5 explain the arm64 story (runtime asset `linux-arm64`, and that arm64 hosts should use Compose/image paths because the Release server binary is amd64); §7 gained a row for "could not download the runtime artifact" builds; README quickstart now says `linux/amd64` + `linux/arm64` and "works out of the box".
+
+### Changed
+
+- `scripts/check-docker-config.sh`: new gates for the baked runtime (`ARG RUNTIME_VERSION`, `/app/.ws-agents/runtime-artifacts`, `arm64 → linux-arm64`, `COPY docker/runtime/`), the multi-arch workflow (`platforms: linux/amd64,linux/arm64`, `ubuntu-22.04-arm`, per-platform artifact upload/download), the two new scripts (executable + `bash -n`) and the OCI-Accept wording in both self-hosting guides; the `FROM oven/bun:<ver> AS webbuild` check now tolerates `--platform=$BUILDPLATFORM`.
+- Tests: `apps/web/src/shared/dockerConfig.test.ts` covers the baked runtime (platform mapping, sha256/version verification, artifact env), the multi-arch image workflow, and the OCI-Accept requirement of the GHCR check script.
+
 ### Fixed
 
-- Docs: `docs/self-hosting.md` / `.en.md` §4.4 still said container images were "not enabled yet" and the 0.2.25 notes named `macos-15-intel`; corrected after the v0.2.25 release (the darwin-x64 runner is `macos-26-intel` because `apple-metal` needs the macOS 26 SDK; §4.6 documents the published GHCR image).
+- Docs: `docs/self-hosting.md` / `.en.md` §4.4 said container images were "not enabled yet" and the 0.2.25 notes named `macos-15-intel`; corrected after the v0.2.25 release (the darwin-x64 runner is `macos-26-intel` because `apple-metal` needs the macOS 26 SDK; §4.6 documents the published GHCR image).
+- Docs: GHCR manifest verification needs `Accept: application/vnd.oci.image.index.v1+json` — with only the docker v2 media type the registry answers 404; the guides, the new script and the config gate now all say so.
+
+### Verified
+
+- Go `go test ./...` 36 packages ok; `gofmt -l .` clean; web `bun test` 433 pass / 9 skip / 0 fail; `tsc --noEmit` 0 errors; `build:web` OK; `scripts/check-docker-config.sh` all PASS.
+- v0.2.26 release assets: server, web, **five** runtime platforms (linux-x64, linux-arm64, darwin-x64, darwin-arm64, windows-x64, each with `.json`) plus the image archive (`.tar.gz` + `.sha256`) and `SHA256SUMS.txt`; CI `ci` / `flutter` / `release-assets` / `docker-image` all success; the GHCR manifest lists `linux/amd64` and `linux/arm64`.
+- Image pulled and run on the packaging host (`pkg100v`, Docker): `/healthz` 7 modules ok, `/` hash equals the release `index.html`, `/api/runtime/version` returns `0.2.26`, local login cycle and session creation work, container log has 0 `ERROR`.
 
 ## [0.2.25] - 2026-12-19
 

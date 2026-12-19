@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.25）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.26）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -163,6 +163,14 @@
 - ✅ 多平台 runtime：`release-assets` 的 runtime 作业改为 matrix（`ubuntu-22.04`→linux-x64、`macos-26-intel`→darwin-x64、`macos-latest`→darwin-arm64、`windows-latest`→windows-x64），各平台产物经 `upload-artifact`/`download-artifact` 汇总后一次性合并进 `SHA256SUMS.txt`；`scripts/upload-release-assets.sh` 支持可重复的 `--runtime-file`。
 - ✅ 文档与易用性：`docs/self-hosting` 中英新增 §4.6「用预构建镜像部署（GHCR）」（拉取/digest/`docker run`/升级回滚/离线 tar/包可见性），§1.1 部署路径表加一行；README 中英快速开始加 `docker pull` 选项；`scripts/check-docker-config.sh` 增加镜像工作流权限/tag 与文档拉取命令校验；网关「制品缺失」错误提示当前已就位平台。
 - ✅ v0.2.25：版本统一、CHANGELOG、tag 与 GitHub Release（含多平台 runtime 与镜像归档）；部署后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.25` 6/6 PASS。
+
+## P28 镜像开箱即用与多架构批次（2026-12-19）
+
+- ✅ 镜像内置 runtime：构建期把 `autoai-runtime-<platform>` 与 `.json` 清单放进 `/app/.ws-agents/runtime-artifacts/`（`amd64→linux-x64`、`arm64→linux-arm64`），用清单 `sha256` 与 `version` 双重校验；`docker run` 后 `/api/runtime/version` 直接返回版本、可直接新建会话，不必再 `bun run build:runtime`。
+- ✅ 多架构镜像：`docker-image.yml` 先在 `ubuntu-22.04`/`ubuntu-22.04-arm` 原生构建两平台 runtime，再用 buildx + QEMU 推 `linux/amd64` + `linux/arm64` manifest list（Web/Go 阶段交叉编译，QEMU 只用于最终 debian 阶段），amd64 离线 tar 依旧挂 Release；CI 传 `RUNTIME_REQUIRED=1`，缺制品即失败。
+- ✅ 校验与脚本站：新增 `scripts/check-ghcr-image.sh`（匿名校验 digest/平台，Accept 必须含 `application/vnd.oci.image.index.v1+json`，只带 docker v2 会 404）与 `scripts/fetch-runtime-for-docker.sh`（离线预置 `docker/runtime/<platform>/`）；`check-docker-config.sh` 增加内置 runtime、多架构、两脚本与文档措辞门禁。
+- ✅ 文档与易用性：README 中英顶部 `docker pull` 说明 `linux/amd64 + linux/arm64`、开箱即用；§4.4/§4.5 说明 arm64（Release 的 server 产物仍是 amd64，arm64 服务器走 Compose/镜像路径）；§7 增加「镜像构建取不到 runtime 制品」的处置。
+- ✅ v0.2.26：版本统一、CHANGELOG、tag 与 GitHub Release（五平台 runtime + 镜像归档 + SHA256SUMS）；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.26` 6/6。
 
 ## 长期（持续）
 
