@@ -9,7 +9,7 @@ import type {
   ChatTimelineSnapshot,
 } from '../timelineTypes'
 import { renderTranscriptMessageMarkup } from './ChatTranscriptMarkup'
-import { buildToolPairMap, extractRunPreviewText } from './ChatTranscriptParse'
+import { buildToolPairMap, extractRunPreviewText, extractSystemMessageText } from './ChatTranscriptParse'
 import {
   snapshotRunUnits,
   type ChatTranscriptSnapshotRuntime,
@@ -30,7 +30,7 @@ export type TranscriptRunMessage = {
   historySummary?: boolean
 }
 
-/** session.error 等归并出的系统消息（不来自 turn.terminal）。 */
+/** session.error / turn.terminal 失败收尾归并出的系统消息。 */
 export type TranscriptSourceAgentMessage = {
   key: string
   source: string
@@ -224,17 +224,33 @@ export class ChatTranscriptStore {
       typeof item.correlationId === 'string' ? item.correlationId : ''
     const body = typeof item.text === 'string' ? item.text.trim() : ''
     if (!body) return
-    const status = item.status === 'failed' ? 'failed' : 'resolved'
+        const status = item.status === 'failed' ? 'failed' : 'resolved'
+    const explicitKey = typeof item.key === 'string' && item.key ? item.key : ''
+    if (
+      explicitKey &&
+      this.state.sourceAgentMessages.some((m) => m && m.key === explicitKey)
+    ) {
+      return
+    }
+    // 服务端失败收尾可能已把同一段可见错误作为 system 消息写进 main run buffer；
+    // turn.terminal 再补一条会重复，这里按文本去重。
+    if (source === 'system' && (runId === '' || runId === 'main')) {
+      const mainBuffer = this.state.messagesByRun.get('main') || []
+      const alreadyVisible = mainBuffer.some((entry) => {
+        if (!entry || typeof entry !== 'object' || !entry.message) return false
+        return extractSystemMessageText(entry.message) === body
+      })
+      if (alreadyVisible) return
+    }
     const key =
-      typeof item.key === 'string' && item.key
-        ? item.key
-        : source +
-          '\u0000' +
-          runId +
-          '\u0000' +
-          correlationId +
-          '\u0000' +
-          Date.now()
+      explicitKey ||
+      source +
+        '\u0000' +
+        runId +
+        '\u0000' +
+        correlationId +
+        '\u0000' +
+        Date.now()
     this.state.sourceAgentMessages.push({
       key: key,
       source: source,

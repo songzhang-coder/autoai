@@ -248,8 +248,11 @@ func failedReasonText(reason, resultText string) string {
 		return text
 	}
 	switch strings.TrimSpace(reason) {
+	// 原因码不能直接给用户看；文案与 apps/web sessionErrorText 保持一致，前端按文本去重。
+	case "model_error":
+		return "模型调用失败，请检查模型服务商配置与网络连通性后重试"
 	case "empty_output":
-		return "模型没有返回内容"
+		return "模型没有返回内容，请重试或换一个模型"
 	case "prompt_too_long":
 		return "上下文过长，请压缩会话或缩短输入后再试"
 	case "rate_limited":

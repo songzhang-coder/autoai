@@ -177,10 +177,59 @@ describe('ChatSession turn state', () => {
     expect(registry.snapshot('a').turn).toBe('aborting')
     expect(registry.snapshot('b').turn).toBe('running')
 
-    registry.dispatch(terminal('a', 'failed', 'aborted_streaming'))
+        registry.dispatch(terminal('a', 'failed', 'aborted_streaming'))
     expect(registry.snapshot('a').turn).toBe('idle')
     expect(registry.snapshot('a').notice).toBe('任务已中断：aborted_streaming')
     expect(registry.snapshot('b').turn).toBe('running')
+    // 用户主动中断不补可见错误气泡，避免把「中断」画成失败。
+    expect(systemTexts(registry, 'a')).toEqual([])
+  })
+
+  it('turn.terminal failure keeps a readable system message in the timeline', async () => {
+    const { registry } = setup()
+    await attached(registry, 's1')
+    registry.dispatch(progress('s1', 'calling_model'))
+    registry.dispatch({
+      type: 'turn.terminal',
+      sessionId: 's1',
+      runId: 'main',
+      data: { status: 'failed', reason: 'model_error' },
+    })
+    const snap = registry.snapshot('s1')
+    expect(snap.turn).toBe('idle')
+    expect(snap.notice).toContain('任务失败')
+    expect(systemTexts(registry, 's1')).toEqual([
+      '模型调用失败，请检查模型服务商配置与网络连通性后重试',
+    ])
+  })
+
+  it('turn.terminal failure prefers resultText over the reason code', async () => {
+    const { registry } = setup()
+    await attached(registry, 's1')
+    const resultText =
+      'Post "http://127.0.0.1:9/v1/chat/completions": dial tcp 127.0.0.1:9: connect: connection refused'
+    registry.dispatch({
+      type: 'turn.terminal',
+      sessionId: 's1',
+      runId: 'main',
+      data: { status: 'failed', reason: 'model_error', resultText },
+    })
+    expect(systemTexts(registry, 's1')).toEqual([resultText])
+    expect(registry.snapshot('s1').notice).toBe('任务失败：' + resultText)
+  })
+
+  it('does not duplicate the visible error delivered before turn.terminal', async () => {
+    const { registry } = setup()
+    await attached(registry, 's1')
+    const text = '模型调用失败，请检查模型服务商配置与网络连通性后重试'
+    registry.dispatch(systemMessage('s1', 0, text))
+    registry.dispatch({
+      type: 'turn.terminal',
+      sessionId: 's1',
+      runId: 'main',
+      data: { status: 'failed', reason: 'model_error' },
+    })
+    expect(systemTexts(registry, 's1')).toEqual([text])
   })
 
   it('ignores tool progress after the terminal', async () => {
@@ -411,6 +460,29 @@ function beatDelta(sessionId: string, index: number, text: string, beat: string)
 
 function removed(sessionId: string, index: number): Raw {
   return { type: 'item.removed', sessionId, runId: 'main', data: { index } }
+}
+
+/** 服务端失败收尾先发的可见错误消息（item.completed, message type=system）。 */
+function systemMessage(sessionId: string, index: number, text: string): Raw {
+  return {
+    type: 'item.completed',
+    sessionId,
+    runId: 'main',
+    data: {
+      itemId: `sys-${index}`,
+      index,
+      itemKind: 'system',
+      message: { type: 'system', content: text, subtype: 'error' },
+    },
+  }
+}
+
+function systemTexts(registry: ChatSessionRegistry, sid: string): string[] {
+  return registry
+    .snapshot(sid)
+    .timeline.blocks.flatMap((block) => block.units)
+    .filter((unit) => unit.kind === 'message' && unit.type === 'system')
+    .map((unit) => (unit.kind === 'message' ? unit.text : ''))
 }
 
 function userUnits(registry: ChatSessionRegistry, sid: string) {

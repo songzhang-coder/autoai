@@ -223,7 +223,9 @@ func TestAutoCompactStopsAfterConsecutiveFailures(t *testing.T) {
 // TestFailedReasonText C7：failed 收尾的可见错误文案优先取 resultText，否则按原因映射。
 func TestFailedReasonText(t *testing.T) {
 	cases := []struct{ reason, result, want string }{
-		{"empty_output", "", "模型没有返回内容"},
+		// 可见文案与 Web 端 humanizeSessionError 一字不差，前端才能按文本去重避免重复气泡。
+		{"model_error", "", "模型调用失败，请检查模型服务商配置与网络连通性后重试"},
+		{"empty_output", "", "模型没有返回内容，请重试或换一个模型"},
 		{"prompt_too_long", "", "上下文过长，请压缩会话或缩短输入后再试"},
 		{"rate_limited", "", "模型请求过于频繁，请稍后再试"},
 		{"max_turns", "", "已达最大工具轮次，未给出最终结论"},
@@ -266,7 +268,7 @@ func TestFailedTurnEmitsVisibleError(t *testing.T) {
 		}
 		return nil
 	})
-	want := []string{`error:"模型没有返回内容"`, "idle", `terminal:"empty_output"`}
+	want := []string{`error:"模型没有返回内容，请重试或换一个模型"`, "idle", `terminal:"empty_output"`}
 	if strings.Join(order, "|") != strings.Join(want, "|") {
 		t.Fatalf("order=%v want %v", order, want)
 	}

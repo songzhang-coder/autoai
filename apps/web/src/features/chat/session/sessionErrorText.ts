@@ -4,7 +4,12 @@ function humanizeSessionErrorHeadline(line: string): string {
   if (!raw) return 'unknown'
   if (raw === 'EOF') return '会话连接已断开（EOF）'
   if (raw === 'runner exited') return '会话 runner 已退出'
-  if (/^max_turns$/i.test(raw)) return '已达最大工具轮次，未给出最终结论'
+      if (/^max_turns$/i.test(raw)) return '已达最大工具轮次，未给出最终结论'
+  // 服务端 turn.terminal 的原因码：resultText 缺失时也要给可读文案，不能把原因码直接抛给用户。
+  if (/^model_error$/i.test(raw)) return '模型调用失败，请检查模型服务商配置与网络连通性后重试'
+  if (/^empty_output$/i.test(raw)) return '模型没有返回内容，请重试或换一个模型'
+  if (/^prompt_too_long$/i.test(raw)) return '上下文过长，请压缩会话或缩短输入后再试'
+  if (/^rate_limited$/i.test(raw)) return '模型请求过于频繁，请稍后再试'
   if (/model hit max_tokens/i.test(raw) || /^max_tokens$/i.test(raw)) {
     return '模型输出达到长度上限'
   }

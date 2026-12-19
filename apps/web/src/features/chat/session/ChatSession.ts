@@ -788,19 +788,34 @@ export class ChatSession {
         : rawStatus === 'cancelled' || rawStatus === 'canceled'
           ? 'cancelled'
           : 'failed'
-    const reason = str(payload.reason)
+        const reason = str(payload.reason)
+    const resultText = str(payload.resultText)
     if (runId !== 'main') return
     this.settle()
     if (status !== 'failed') {
       this.notice = ''
       return
     }
-    const line = reason ? humanizeSessionError(reason, true) : ''
+    // resultText 是服务端给出的可读明细；没有时退回原因码映射，不能把 model_error 直接抛给用户。
+    const line = resultText
+      ? humanizeSessionError(resultText)
+      : reason
+        ? humanizeSessionError(reason, true)
+        : ''
     if (isAbortTurnReason(reason)) {
       this.notice = line ? '任务已中断：' + line : '任务已中断'
-    } else {
-      this.notice = line ? '任务失败：' + line : '任务失败'
+      return
     }
+    if (line) {
+      this.transcript.appendSourceAgentMessage({
+        source: 'system',
+        runId: 'main',
+        correlationId: '',
+        status: 'failed',
+        text: line,
+      })
+    }
+    this.notice = line ? '任务失败：' + line : '任务失败'
   }
 
   private applySessionError(
