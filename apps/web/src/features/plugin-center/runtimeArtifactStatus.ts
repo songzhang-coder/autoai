@@ -1,0 +1,62 @@
+/**
+ * 「添加本机」前的只读 runtime 制品检测：查询网关目标平台的 runtime 版本，
+ * 避免用户复制安装命令后才发现 runtime binary not found。只读，不创建设备/令牌。
+ */
+
+export type RuntimePlatform = {
+  os: 'linux' | 'darwin' | 'windows' | 'android'
+  arch: 'x64' | 'arm64'
+}
+
+export type RuntimeArtifactStatus = {
+  available: boolean
+  version: string
+  detail: string
+}
+
+type NavigatorLike = { userAgent?: string; platform?: string }
+
+/** 从浏览器环境推断当前平台；无法判断时按 linux/x64 处理（网关常见宿主）。 */
+export function detectRuntimePlatform(nav: NavigatorLike | undefined = typeof navigator === 'undefined' ? undefined : navigator): RuntimePlatform {
+  const ua = String(nav?.userAgent || '').toLowerCase()
+  const platform = String(nav?.platform || '').toLowerCase()
+  if (ua.includes('android')) return { os: 'android', arch: 'arm64' }
+  const arm = ua.includes('aarch64') || ua.includes('arm64') || platform.includes('arm')
+  if (ua.includes('windows') || platform.includes('win')) return { os: 'windows', arch: arm ? 'arm64' : 'x64' }
+  if (ua.includes('mac os') || ua.includes('macintosh') || platform.includes('mac')) {
+    return { os: 'darwin', arch: 'arm64' }
+  }
+  return { os: 'linux', arch: arm ? 'arm64' : 'x64' }
+}
+
+/** 只读查询 `/api/runtime/version`；version 非空才认为制品可用。 */
+export async function fetchRuntimeArtifactStatus(
+  target: RuntimePlatform,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RuntimeArtifactStatus> {
+  const query = `os=${encodeURIComponent(target.os)}&arch=${encodeURIComponent(target.arch)}`
+  try {
+    const res = await fetchImpl(`/api/runtime/version?${query}`, {
+      credentials: 'include',
+      cache: 'no-store',
+    })
+    if (!res.ok) {
+      return { available: false, version: '', detail: `HTTP ${res.status}` }
+    }
+    const body = (await res.json()) as Record<string, unknown>
+    const version = String(body?.version || '').trim()
+    return {
+      available: version !== '',
+      version,
+      detail: String(body?.artifact || '').trim(),
+    }
+  } catch (err) {
+    return { available: false, version: '', detail: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+/** 制品缺失时的可执行指引（不包含任何设备令牌）。 */
+export function runtimeArtifactGuidance(target: RuntimePlatform): string {
+  const name = `autoai-runtime-${target.os}-${target.arch}`
+  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或从 GitHub Release 下载 ${name}（及同名 .json）放入 \`.ws-agents/runtime-artifacts/\`，然后重试「添加本机」。`
+}

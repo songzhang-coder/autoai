@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'bun:test'
+import {
+  detectRuntimePlatform,
+  fetchRuntimeArtifactStatus,
+  runtimeArtifactGuidance,
+} from './runtimeArtifactStatus'
+
+describe('runtimeArtifactStatus', () => {
+  it('detects common browser platforms', () => {
+    expect(detectRuntimePlatform({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toEqual({ os: 'linux', arch: 'x64' })
+    expect(detectRuntimePlatform({ userAgent: 'Mozilla/5.0 (X11; Linux aarch64)' })).toEqual({ os: 'linux', arch: 'arm64' })
+    expect(detectRuntimePlatform({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)' })).toEqual({ os: 'darwin', arch: 'arm64' })
+    expect(detectRuntimePlatform({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' })).toEqual({ os: 'darwin', arch: 'arm64' })
+    expect(detectRuntimePlatform({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })).toEqual({ os: 'windows', arch: 'x64' })
+    expect(detectRuntimePlatform({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)' })).toEqual({ os: 'android', arch: 'arm64' })
+    expect(detectRuntimePlatform(undefined)).toEqual({ os: 'linux', arch: 'x64' })
+  })
+
+  it('reports available when version is present', async () => {
+    const calls: string[] = []
+    const status = await fetchRuntimeArtifactStatus(
+      { os: 'linux', arch: 'x64' },
+      (async (input: RequestInfo | URL) => {
+        calls.push(String(input))
+        return new Response(JSON.stringify({ ok: true, version: '0.2.19', artifact: 'autoai-runtime-linux-x64' }), { status: 200 })
+      }) as typeof fetch,
+    )
+    expect(status).toEqual({ available: true, version: '0.2.19', detail: 'autoai-runtime-linux-x64' })
+    expect(calls[0]).toBe('/api/runtime/version?os=linux&arch=x64')
+  })
+
+  it('reports missing when version is empty or request fails', async () => {
+    const empty = await fetchRuntimeArtifactStatus(
+      { os: 'darwin', arch: 'arm64' },
+      (async () => new Response(JSON.stringify({ ok: true, version: '' }), { status: 200 })) as typeof fetch,
+    )
+    expect(empty.available).toBe(false)
+    expect(empty.version).toBe('')
+
+    const httpError = await fetchRuntimeArtifactStatus(
+      { os: 'windows', arch: 'x64' },
+      (async () => new Response('nope', { status: 503 })) as typeof fetch,
+    )
+    expect(httpError.available).toBe(false)
+    expect(httpError.detail).toBe('HTTP 503')
+
+    const thrown = await fetchRuntimeArtifactStatus(
+      { os: 'linux', arch: 'x64' },
+      (async () => { throw new Error('network down') }) as typeof fetch,
+    )
+    expect(thrown.available).toBe(false)
+    expect(thrown.detail).toBe('network down')
+  })
+
+  it('describes how to provide a missing artifact without leaking tokens', () => {
+    const text = runtimeArtifactGuidance({ os: 'linux', arch: 'x64' })
+    expect(text).toContain('autoai-runtime-linux-x64')
+    expect(text).toContain('bun run build:runtime')
+    expect(text).toContain('.ws-agents/runtime-artifacts/')
+    expect(text).not.toContain('token=')
+  })
+})

@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { getLLMStatus, type LLMStatus } from './api'
 import { createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
 import { fetchHostTerminals } from '@/features/plugin-host/hostTerminalsApi'
+import {
+  detectRuntimePlatform,
+  fetchRuntimeArtifactStatus,
+  runtimeArtifactGuidance,
+} from '@/features/plugin-center/runtimeArtifactStatus'
 import { createTerminalOnlineProbe, type TerminalOnlineProbe } from './onboardingTerminalProbe'
 import './model-settings.css'
 
@@ -19,6 +24,7 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
   const [status, setStatus] = useState<LLMStatus | null>(null)
   const [addingLocal, setAddingLocal] = useState(false)
   const [installError, setInstallError] = useState('')
+  const [artifactWarning, setArtifactWarning] = useState('')
   const [installCmds, setInstallCmds] = useState<{ label: string; cmd: string }[] | null>(null)
   const [probeStatus, setProbeStatus] = useState<'idle' | 'probing' | 'online' | 'timeout' | 'stopped'>('idle')
   const probeRef = useRef<TerminalOnlineProbe | null>(null)
@@ -65,9 +71,17 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
     if (addingLocal) return
     setAddingLocal(true)
     setInstallError('')
+    setArtifactWarning('')
     stopProbe()
     setProbeStatus('idle')
     try {
+      const platform = detectRuntimePlatform()
+      const status = await fetchRuntimeArtifactStatus(platform)
+      if (!status.available) {
+        setInstallCmds(null)
+        setArtifactWarning(runtimeArtifactGuidance(platform))
+        return
+      }
       const res = await createLocalTerminal()
       setInstallCmds([
         { label: 'Linux', cmd: res.installCmds.linux },
@@ -143,6 +157,11 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
           </div>
         </li>
       </ol>
+      {artifactWarning ? (
+        <p className="pc-error" role="alert">
+          {artifactWarning}
+        </p>
+      ) : null}
       {installError ? (
         <p className="pc-error" role="alert">
           {installError}

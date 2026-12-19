@@ -23,6 +23,11 @@ import {
   type BotSettingsTab,
 } from '@/features/plugin-center/BotPluginSections'
 import { createCloudTerminal, createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
+import {
+  detectRuntimePlatform,
+  fetchRuntimeArtifactStatus,
+  runtimeArtifactGuidance,
+} from '@/features/plugin-center/runtimeArtifactStatus'
 import { ModelSettingsPanel } from '@/features/llm-config/ModelSettingsPanel'
 import {
   BASE_TOC,
@@ -217,6 +222,13 @@ export function HostBotSettingsModal({
     setAddingEnv(true)
     setAddEnvError('')
     try {
+      const platform = detectRuntimePlatform()
+      const status = await fetchRuntimeArtifactStatus(platform)
+      if (!status.available) {
+        setInstallCmds(null)
+        setAddEnvError(runtimeArtifactGuidance(platform))
+        return
+      }
       const res = await createLocalTerminal()
       setInstallCmds([
         { label: 'Windows', cmd: res.installCmds.windows },
