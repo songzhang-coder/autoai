@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-19
+
+Docker one-command experience repair: `docker compose up --build` works again from a clean checkout, Bun pins are unified on 1.4.5 across Dockerfile/CI/package metadata, and the eighteenth behavior-preserving structure refactor.
+
+### Fixed
+
+- Docker build (`Dockerfile`): removed the `# syntax=docker/dockerfile:1` frontend directive (it is unused and fails image-metadata validation on restricted/mirrored registries), added the missing `COPY scripts scripts` (the `build:web` script needs `scripts/build-web.ts`), and bumped the webbuild stage to `oven/bun:1.4.5` (TypeScript 7's `@typescript/typescript-linux-x64` platform package is missing under Bun 1.3.11, so `tsc` failed inside the image).
+- `scripts/build-web.ts` now accepts `--skip-install` or `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1` to skip the inner `apps/web` `bun install`; the Dockerfile uses `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 bun run build:web` because the workspace root already ran `bun install --frozen-lockfile` (the inner install failed with `An unknown error occurred (Unexpected)` inside the container). Local default behavior is unchanged.
+
+### Changed
+
+- Bun version pins unified on 1.4.5: `.github/workflows/ci.yml` (`bun-version`), `package.json` (`packageManager` and `engines.bun`), docs/quickstart prerequisites, and the quickstart script's version hint; `bun install --frozen-lockfile` still passes.
+- `scripts/check-docker-config.sh` (wired into CI, also covered by `apps/web/src/shared/dockerConfig.test.ts`) statically verifies: no `# syntax=` directive, `COPY scripts scripts`, Dockerfile bun version == `packageManager` == workflow `bun-version`, the skip-install flag is passed to `build:web`, and `docker compose config` succeeds when Docker is available.
+- Docker/quickstart docs (`README.md`, `README.en.md`, `docs/quickstart.md`, `docs/quickstart.en.md`) now document the toolchain pin and skip-install behavior.
+- Structure (Go, behavior-preserving): `internal/agentloop/compact.go` 887 → 761 lines; `messagesToLLM`, `userMessageEmptyForLLM` and `coalesceToolRounds` moved to `compact_messages.go`, with new edge-case unit tests (`compact_messages_test.go`).
+- Structure (web, behavior-preserving): `features/chat/session/ChatSession.ts` 971 → 916 lines; terminal/progress/session-error parsing and progress-action decisions moved to `chatSessionEvents.ts`, with new unit tests (`chatSessionEvents.test.ts`).
+
+### Verified
+
+- Web unit tests 422 pass / 9 skip / 0 fail; `tsc --noEmit` 0 errors; `build:web` OK (including with `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1`).
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- `bash scripts/check-docker-config.sh` PASS; `bun install --frozen-lockfile` OK.
+- v0.2.22 release assets are CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.22` PASS.
+- Docker image build itself was not re-run on the cloud desktop (no local Docker daemon); the three fixes mirror the validated workaround from the pkg100v Docker run recorded in `autobot-p23-docker-report.md`, and the main session will re-verify on pkg100v.
+
 ## [0.2.21] - 2026-12-19
 
 Compliance and growth release: refreshed third-party license inventory and a full Contributor Covenant, docs refreshed to v0.2.20 with re-captured screenshots, and the seventeenth behavior-preserving structure refactor.
@@ -551,7 +576,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.21...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.22...HEAD
+[0.2.22]: https://github.com/songzhang-coder/autobot/compare/v0.2.21...v0.2.22
 [0.2.21]: https://github.com/songzhang-coder/autobot/compare/v0.2.20...v0.2.21
 [0.2.20]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...v0.2.20
 [0.2.19]: https://github.com/songzhang-coder/autobot/compare/v0.2.18...v0.2.19

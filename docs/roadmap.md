@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.21）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.22）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -132,6 +132,13 @@
 - ✅ 增长与可传播：`README.md` / `README.en.md` / `docs/launch.md` / `docs/demo.md` 更新到 v0.2.20 能力（模型设置、默认服务商切换/删除指引、可读报错、添加本机只读预检）；在 v0.2.20 部署上重拍工作台 / Onboarding / 模型设置截图并更新引用；输出可直接发社区的中文发布公告。
 - ✅ 结构治理第十七批：Go `internal/voice/upstream.go` 808 → 757 行（`upstream_format.go` + 单测）；Web `features/plugin-center/WorkspaceManager.tsx` 529 → 463 行（`workspaceManagerModel.ts` + 单测）。
 - ✅ v0.2.21：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.21` 6/6 PASS。
+
+## P23 维护批次（2026-12-19）
+
+- ✅ Docker 一键体验修复：`Dockerfile` 删 `# syntax=docker/dockerfile:1`、补 `COPY scripts scripts`、`oven/bun:1.4.5`，`build:web` 支持 `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1`/`--skip-install` 跳过内层安装；CI/packageManager/文档统一 Bun 1.4.5；新增 `scripts/check-docker-config.sh`（接入 CI）与 `dockerConfig.test.ts` 静态校验。
+- ✅ 结构治理第十八批：Go `internal/agentloop/compact.go` 887 → 761 行（`compact_messages.go` + 单测）；Web `features/chat/session/ChatSession.ts` 971 → 916 行（`chatSessionEvents.ts` + 单测）。
+- ✅ v0.2.22：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.22` 6/6 PASS。
+- ⏳ Docker 镜像实跑复测：本轮在云桌面无法起 Docker，主会话后续在 pkg100v 用修复后的 Dockerfile 复测 `docker compose up --build`。
 
 ## 长期（持续）
 
