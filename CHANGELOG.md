@@ -25,7 +25,7 @@ Image and distribution release: the container image now bakes in the runtime for
 
 ### Fixed
 
-- Docker: the image now ships `docker/entrypoint.sh` as `ENTRYPOINT`. The runtime derives its `deviceId` from a machine identifier (`/etc/machine-id`); a slim Debian image has no systemd, so `/etc/machine-id` is missing and "add this machine" failed inside the container with `无法计算 deviceId: 缺少机器标识`. The entrypoint writes a container-stable UUID to `/etc/machine-id` (and `/var/lib/dbus/machine-id`) before `exec "$@"`, so local-runtime registration and session creation work right after `docker run`; it only warns when the file cannot be written. Gated by `scripts/check-docker-config.sh` and `apps/web/src/shared/dockerConfig.test.ts`.
+- Docker: the image now ships `docker/entrypoint.sh` as `ENTRYPOINT`. The runtime derives its `deviceId` from a machine identifier (`/etc/machine-id`); a slim Debian image has no systemd, so `/etc/machine-id` is missing and "add this machine" failed inside the container with `无法计算 deviceId: 缺少机器标识`. The entrypoint writes a container-stable UUID to `/etc/machine-id` (and `/var/lib/dbus/machine-id`) before `exec "$@"`, so local-runtime registration and session creation work inside the container once the local runtime is added; it only warns when the file cannot be written. Gated by `scripts/check-docker-config.sh` and `apps/web/src/shared/dockerConfig.test.ts`.
 - Docker: the runtime stage now installs `libasound2`. The runtime binary links `libasound.so.2`; without the library the baked runtime cannot start on Debian slim, and the installer's ALSA step fails with `sudo: command not found` (the image ships no `sudo`). `scripts/check-docker-config.sh` and `apps/web/src/shared/dockerConfig.test.ts` gate the dependency.
 - Docs: `docs/self-hosting.md` / `.en.md` §4.4 said container images were "not enabled yet" and the 0.2.25 notes named `macos-15-intel`; corrected after the v0.2.25 release (the darwin-x64 runner is `macos-26-intel` because `apple-metal` needs the macOS 26 SDK; §4.6 documents the published GHCR image).
 - Docs: GHCR manifest verification needs `Accept: application/vnd.oci.image.index.v1+json` — with only the docker v2 media type the registry answers 404; the guides, the new script and the config gate now all say so.
@@ -34,7 +34,7 @@ Image and distribution release: the container image now bakes in the runtime for
 
 - Go `go test ./...` 36 packages ok; `gofmt -l .` clean; web `bun test` 434 pass / 9 skip / 0 fail; `tsc --noEmit` 0 errors; `build:web` OK; `scripts/check-docker-config.sh` 13/13 PASS (`fail=0`).
 - v0.2.26 release assets: server, web, **five** runtime platforms (linux-x64, linux-arm64, darwin-x64, darwin-arm64, windows-x64, each with `.json`) plus the image archive (`.tar.gz` + `.sha256`) and `SHA256SUMS.txt`; CI `ci` / `flutter` / `release-assets` / `docker-image` all success; the GHCR manifest lists `linux/amd64` and `linux/arm64`.
-- Image pulled and run on the packaging host (`pkg100v`, Docker): `/healthz` 7 modules ok, `/` hash equals the release `index.html`, `/api/runtime/version` returns `0.2.26`, local login cycle and session creation work, container log has 0 `ERROR`.
+- Image built from this release commit and run on the packaging host (`pkg100v`, Docker): `/healthz` 7 modules ok, `/` hash equals the release `index.html`, `/api/runtime/version` returns a real runtime version, local login cycle and session creation work, container log has 0 `ERROR`; published multi-arch image verified after the Release (see the P28 report).
 
 ## [0.2.25] - 2026-12-19
 
