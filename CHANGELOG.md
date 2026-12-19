@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-19
+
+Maintenance release: local-machine install preflight for missing runtime artifacts, plus the fifteenth behavior-preserving structure refactor.
+
+### Added
+
+- Local-machine onboarding now performs a read-only runtime artifact preflight (`GET /api/runtime/version?os=…&arch=…`) before creating a device ticket or showing install commands. If the gateway lacks the current platform artifact, it shows actionable guidance (`bun run build:runtime` or place the Release `autoai-runtime-<os>-<arch>` + `.json` under `.ws-agents/runtime-artifacts/`) instead of letting users copy a command that later fails with `runtime binary not found`. Applied to both the onboarding card and the new-assistant workspace panel.
+
+### Changed
+
+- Structure (Go, behavior-preserving): `internal/agentloop/session.go` 842 → 770 lines; env/usage cloning, scheduler-bot MCP filtering, and LLM config helpers moved to `session_helpers.go`, with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-host/webHostRuntime.ts` 568 → 539 lines; user/location/websocket/reconnect helpers moved to `webHostRuntimeModel.ts`, with new tests.
+
+### Verified
+
+- Web unit tests 374 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- Isolated end-to-end run with a fake provider: local login → fake provider/default → device ticket + runtime online → assistant created → first message returned a readable `turn.terminal` `model_error` (connection refused, no real LLM spend) → bot/device deleted and the temporary PG/gateway/runtime stack removed.
+- v0.2.19 release assets are all CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.19` PASS.
+
+
 ## [0.2.18] - 2026-12-19
 
 Maintenance release: verify the ubuntu-22.04 CI runtime as the sole release standard, plus the fourteenth behavior-preserving structure refactor.
@@ -487,7 +508,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.18...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...HEAD
+[0.2.19]: https://github.com/songzhang-coder/autobot/compare/v0.2.18...v0.2.19
 [0.2.18]: https://github.com/songzhang-coder/autobot/compare/v0.2.17...v0.2.18
 [0.2.17]: https://github.com/songzhang-coder/autobot/compare/v0.2.16...v0.2.17
 [0.2.16]: https://github.com/songzhang-coder/autobot/compare/v0.2.15...v0.2.16

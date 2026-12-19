@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.18）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.19）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -109,6 +109,13 @@
 - ✅ 宿主兼容要求固化：README / README.en / quickstart / self-hosting 明确预编译 runtime 需 glibc ≥ 2.35（Ubuntu 22.04+），24.04 产物 GLIBC_2.38/2.39 不可用于 22.04；release-checklist 写明「CI 构建为唯一标准」与不兼容时的 patch tag 处理流程。
 - ✅ 结构治理第十四批：Go `internal/common/store/session_history.go` 760 → 552 行，标题/摘要/回放分页纯辅助迁到 `session_history_format.go` + 单测；Web `hostContentTabs.ts` 645 → 408 行，架子/布局操作迁到 `hostContentTabsLayout.ts` + 单测。
 - ✅ v0.2.18：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；`release-assets` run `50426832269` success（assets + **ubuntu-22.04 runtime** 两 job success），CI runtime `b0ca76f8…`/23,285,096 B 在宿主 22.04（glibc 2.35）`--help` 与隔离连接重试均正常；Release 5 个资产全部为 CI 产物，部署 CI runtime 后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.18` 6/6 PASS。CI `flutter` attempt1 `Build debug APK` 失败（外部构建瞬时问题），UI 重跑 attempt2 success；`cargo` 外部 workflow 本批无依赖变更未触发（apple-cf 0.12 的 cargo run 50424655672 success 已在 P17/P18 记录）。
+
+## P20 维护批次（2026-12-19）
+
+- ✅ 「添加本机」向导加固：生成安装命令前只读检查 `/api/runtime/version?os=…&arch=…`，制品缺失时在引导卡片与新建助手工作环境面板给出可执行指引（`bun run build:runtime` 或从 Release 取 `autoai-runtime-<os>-<arch>` + `.json` 放入 `.ws-agents/runtime-artifacts/`），避免复制命令后才发现 `runtime binary not found`；新增前端平台检测/查询逻辑单测。
+- ✅ 首次体验端到端核查（隔离环境）：local 登录 → 假 provider（不可达 base URL，无真实 LLM 调用）→ 设备票据 + runtime 上线 → 新建助手 → 首条消息返回可读的 `turn.terminal status=failed reason=model_error`（connection refused）→ 删除助手/设备并销毁临时 PG/网关/runtime；记录缺口：唯一默认 provider 不能直接删除（需先设其它默认），临时环境整体销毁后数据归零。
+- ✅ 结构治理第十五批：Go `internal/agentloop/session.go` 842 → 770 行，env/usage/MCP/LLM 辅助迁到 `session_helpers.go` + 单测；Web `webHostRuntime.ts` 568 → 539 行，user/websocket/reconnect 辅助迁到 `webHostRuntimeModel.ts` + 单测。
+- ✅ v0.2.19：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量 CI 资产部署与 `scripts/smoke.sh`、`scripts/verify-release-assets.sh` 验收。
 
 ## 长期（持续）
 
