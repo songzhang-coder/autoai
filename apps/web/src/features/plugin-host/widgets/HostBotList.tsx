@@ -33,18 +33,14 @@ import { chatSessions } from '@/features/chat/session/chatSessions'
 import { subscribeBotWakeChanged } from '../botWakeBus'
 import { postNative } from '../native'
 import { fetchHostTerminals } from '../hostTerminalsApi'
-import { listLLMProviders } from '@/features/llm-config/api'
-import { runPluginAction } from '../pluginFetch'
-import {
-  contributionsTerminal,
-  fetchPluginContributions,
-  getPluginContributionsSnapshot,
-  refreshPluginContributions,
-  type PluginContributionsSnapshot,
-} from '@/features/plugins/contributionHost'
 import { Codicon, Tooltip, useToast } from '@/shared/ui'
 import type { HostTerminalRow } from '../hostTerminalsApi'
 import { HostBotRailItem } from './HostBotRailItem'
+import {
+  loadChannelSlotOptions,
+  loadModelProviderOptions,
+  loadWakeSlotOptions,
+} from './hostBotListOptions'
 import {
   HostBotSettingsModal,
   type HostBotChannelSlotOption,
@@ -92,158 +88,6 @@ type UseHostBotListOptions = {
   onOpenSettingsTab?: (info: HostBotSettingsOpen) => void
   /** 关闭助手设置时顺带收掉旧页签（若布局里还有）。 */
   onCloseSettingsTab?: () => void
-}
-
-async function loadProviderOptions(
-  plugin: string,
-  sessionId?: string,
-): Promise<HostBotModelOption[]> {
-  const body = await runPluginAction({
-    sessionId: String(sessionId || '').trim() || undefined,
-    plugin,
-    action: 'listProviders',
-  })
-  const row = body && typeof body === 'object' ? (body as Record<string, unknown>) : null
-  const error = String(row?.error || '').trim()
-  if (error) throw new Error(error)
-  const providers = Array.isArray(row?.providers) ? row.providers : []
-  const out: HostBotModelOption[] = []
-  for (const item of providers) {
-    if (!item || typeof item !== 'object') continue
-    const provider = item as Record<string, unknown>
-    const value = String(provider.id || '').trim()
-    if (!value) continue
-    const label = String(provider.label || '').trim() || value
-    out.push({ value, label })
-  }
-  return out
-}
-
-async function loadModelProviderOptions(sessionId?: string): Promise<HostBotModelOption[]> {
-  const out: HostBotModelOption[] = []
-  const seen = new Set<string>()
-  let dbOk = false
-  try {
-    const rows = await listLLMProviders()
-    dbOk = true
-    for (const p of rows) {
-      if (!p.id || seen.has(p.id)) continue
-      seen.add(p.id)
-      out.push({ value: p.id, label: `${p.name} · ${p.protocol} / ${p.model}${p.isDefault ? '（默认）' : ''}` })
-    }
-  } catch {
-    /* 设置页 API 不可用时回落到旧的 llm 插件目录 */
-  }
-  try {
-    const pluginRows = await loadProviderOptions('llm', sessionId)
-    for (const row of pluginRows) {
-      if (!row.value || seen.has(row.value)) continue
-      seen.add(row.value)
-      out.push(row)
-    }
-  } catch (err) {
-    if (!dbOk && out.length === 0) throw err
-  }
-  return out
-}
-
-async function loadSlotOptions(
-  contrib: { plugin?: string; action?: string }[],
-  occupied: Map<string, string>,
-  sessionId?: string,
-): Promise<HostBotChannelSlotOption[]> {
-  const out: HostBotChannelSlotOption[] = []
-  const seen = new Set<string>()
-  for (const row of contrib) {
-    const plugin = String(row.plugin || '').trim()
-    const action = String(row.action || '').trim()
-    if (!plugin || !action) continue
-    const body = await runPluginAction({
-      sessionId: String(sessionId || '').trim() || undefined,
-      plugin,
-      action,
-    })
-    const data = body && typeof body === 'object' ? (body as Record<string, unknown>) : null
-    const error = String(data?.error || '').trim()
-    if (error) throw new Error(error)
-    const slots = Array.isArray(data?.slots) ? data.slots : []
-    for (const item of slots) {
-      if (!item || typeof item !== 'object') continue
-      const slot = item as Record<string, unknown>
-      const slotId = String(slot.id || '').trim()
-      if (!slotId) continue
-      const value = `${plugin}/${slotId}`
-      if (seen.has(value)) continue
-      seen.add(value)
-      const title = String(slot.title || '').trim() || slotId
-      out.push({
-        value,
-        label: title,
-        occupiedBy: occupied.get(value) || '',
-      })
-    }
-  }
-  return out
-}
-
-function slotAlsoBoundMap(
-  bots: BotListItem[],
-  currentBotId: string,
-  refsOf: (bot: BotListItem) => string[],
-): Map<string, string> {
-  const titles = new Map<string, string[]>()
-  for (const bot of bots) {
-    const id = botIdOf(bot)
-    if (!id || id === currentBotId) continue
-    const title = botListTitle(bot)
-    for (const ref of refsOf(bot)) {
-      const rows = titles.get(ref) || []
-      if (!rows.includes(title)) rows.push(title)
-      titles.set(ref, rows)
-    }
-  }
-  const occupied = new Map<string, string>()
-  for (const [ref, rows] of titles) {
-    occupied.set(ref, rows.join('、'))
-  }
-  return occupied
-}
-
-async function contributionsForBot(
-  bots: BotListItem[],
-  currentBotId: string,
-): Promise<PluginContributionsSnapshot> {
-  const item = bots.find((row) => botIdOf(row) === currentBotId)
-  const term = (item ? botWorkspaceDeviceOf(item) : '') || contributionsTerminal()
-  if (currentBotId && term) return fetchPluginContributions(currentBotId, term)
-  await refreshPluginContributions()
-  return getPluginContributionsSnapshot()
-}
-
-async function loadChannelSlotOptions(
-  bots: BotListItem[],
-  currentBotId: string,
-  sessionId?: string,
-): Promise<HostBotChannelSlotOption[]> {
-  const snap = await contributionsForBot(bots, currentBotId)
-  return loadSlotOptions(
-    snap.channelSlots || [],
-    slotAlsoBoundMap(bots, currentBotId, botChannelSlotsOf),
-    sessionId,
-  )
-}
-
-async function loadWakeSlotOptions(
-  bots: BotListItem[],
-  currentBotId: string,
-  sessionId?: string,
-): Promise<HostBotChannelSlotOption[]> {
-  const snap = await contributionsForBot(bots, currentBotId)
-  return loadSlotOptions(
-    snap.wakeSlots || [],
-    slotAlsoBoundMap(bots, currentBotId, botWakeSlotsOf),
-    sessionId,
-  )
 }
 
 export function useHostBotList({
