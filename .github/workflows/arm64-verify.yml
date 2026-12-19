@@ -1,10 +1,11 @@
 name: arm64-verify
 
 # arm64 实机验证（只读）：
-#   1) 在 GitHub 公共 arm64 runner 上拉取已发布 GHCR 镜像并 docker run，验证 healthz / runtime version / 首页 / 登录周期 / 日志；
-#   2) 下载 Release 的 linux-arm64 runtime 资产，跑 --version / --help 冒烟。
+#   1) 在 GitHub 公共 arm64 runner（ubuntu-24.04-arm）上拉取已发布 GHCR 镜像并 docker run，
+#      验证 healthz / runtime version / 首页哈希 / 登录周期 / 容器日志；
+#   2) 在同一 arm64 runner 下载 Release 的 linux-arm64 runtime 资产，校验 sha256 并跑 --help/--version。
 # 触发：push main、push tag v*（验证不依赖 workflow_dispatch；dispatch 仅便于手动重跑）。
-# 凭据：镜像与 Release 均为 Public，无需 token；不打印任何凭据。
+# 凭据：镜像与 Release 均为 Public，使用只读 GITHUB_TOKEN；不打印任何凭据。
 
 on:
   push:
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
 
@@ -47,14 +48,15 @@ jobs:
           echo "IMAGE_REPO=ghcr.io/songzhang-coder/autobot" >> "$GITHUB_ENV"
           echo "verify image ${tag} on $(uname -m)"
 
-      - name: Pull image (retry while release publishes)
+      - name: Pull image (retry while the release job publishes it)
         shell: bash
         run: |
           set -euo pipefail
-          for i in $(seq 1 45); do
+          for i in $(seq 1 90); do
             if docker pull "${IMAGE_REPO}:${IMAGE_TAG}" >/tmp/arm64-pull.log 2>&1; then
               echo "pulled ${IMAGE_REPO}:${IMAGE_TAG} on attempt ${i}"
-              docker image inspect "${IMAGE_REPO}:${IMAGE_TAG}" --format 'config={{.Id}} arch={{.Architecture}} os={{.Os}} size={{.Size}}'
+              docker image inspect "${IMAGE_REPO}:${IMAGE_TAG}" \
+                --format 'config={{.Id}} arch={{.Architecture}} os={{.Os}} size={{.Size}}'
               exit 0
             fi
             echo "pull attempt ${i} not ready yet"
@@ -71,64 +73,52 @@ jobs:
           NET=autobot-arm64-verify
           NAME=autobot-arm64-verify
           PORT=18888
-          cleanup() { docker rm -f "${NAME}" >/dev/null 2>&1 || true; docker network rm "${NET}" >/dev/null 2>&1 || true; }
+          cleanup() {
+            docker rm -f "${NAME}" >/dev/null 2>&1 || true
+            docker network rm "${NET}" >/dev/null 2>&1 || true
+          }
           trap cleanup EXIT
           docker network create "${NET}"
-                    docker run -d --name "${NAME}" --network "${NET}" \
+          docker run -d --name "${NAME}" --network "${NET}" \
             -e WS_LOCAL_LOGIN=1 -e WS_PORT=8765 \
             -p "127.0.0.1:${PORT}:8765" "${IMAGE_REPO}:${IMAGE_TAG}"
           ok=0
           for i in $(seq 1 60); do
-            code="$(curl -sS -o /tmp/arm64-healthz.json -w '%{http_code}' "http://127.0.0.1:${PORT}/healthz" 2>/dev/null || echo 000)"
+            code="$(curl -sS -o /tmp/arm64-healthz.json -w '%{http_code}' "http://127.0.0.1:${PORT}/healthz" || true)"
             if [ "${code}" = "200" ]; then ok=1; break; fi
             sleep 2
           done
           if [ "${ok}" != "1" ]; then
             echo "healthz not ready"; docker logs "${NAME}" 2>&1 | tail -40; exit 1
           fi
-
-          python3 - <<'PY'
-import json
-d=json.load(open('/tmp/arm64-healthz.json'))
-mods=d.get('data',{}).get('modules') or []
-print('healthz ok=',d.get('ok'),'modules=',len(mods))
-assert d.get('ok') is True and len(mods)==7 and all(m.get('ok') for m in mods), 'healthz modules not all ok'
-PY
+          jq -r '"healthz ok=" + (.ok | tostring) + " modules=" + ((.data.modules | length) | tostring)' /tmp/arm64-healthz.json
+          jq -e '.ok == true and ((.data.modules | length) == 7) and ([.data.modules[].ok] | all)' /tmp/arm64-healthz.json
 
           code="$(curl -sS -o /tmp/arm64-version.json -w '%{http_code}' "http://127.0.0.1:${PORT}/api/runtime/version?os=linux&arch=arm64")"
           [ "${code}" = "200" ]
-          python3 - <<'PY'
-import json
-d=json.load(open('/tmp/arm64-version.json'))
-print('runtime version=',d.get('version'),'sha256=',d.get('sha256'),'size=',d.get('size'))
-assert d.get('version'), 'runtime version empty'
-assert d.get('sha256'), 'runtime sha256 empty'
-PY
+          jq -r '"runtime version=" + (.version // "") + " sha256=" + (.sha256 // "")' /tmp/arm64-version.json
+          jq -e '(.version | length) > 0 and (.sha256 | length) > 0' /tmp/arm64-version.json
 
           code="$(curl -sS -o /tmp/arm64-index.html -w '%{http_code}' "http://127.0.0.1:${PORT}/")"
           [ "${code}" = "200" ]
-          local_sha="$(docker exec "${NAME}" sha256sum /app/dist/web/index.html | awk '{print $1}')"
-          remote_sha="$(sha256sum /tmp/arm64-index.html | awk '{print $1}')"
-          [ "${local_sha}" = "${remote_sha}" ]
-          echo "index sha ${remote_sha} matches image"
+          image_sha="$(docker exec "${NAME}" sha256sum /app/dist/web/index.html | awk '{print $1}')"
+          served_sha="$(sha256sum /tmp/arm64-index.html | awk '{print $1}')"
+          [ "${image_sha}" = "${served_sha}" ]
+          echo "index sha ${served_sha} matches the image"
 
           JAR=/tmp/arm64-cookies.txt
-          code="$(curl -sS -c "${JAR}" -o /tmp/arm64-login.json -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/auth/local/login")"
-          echo "login code=${code}"
+          code="$(curl -sS -c "${JAR}" -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/auth/local/login")"
+          echo "local login code=${code}"
           code="$(curl -sS -b "${JAR}" -o /tmp/arm64-me.json -w '%{http_code}' "http://127.0.0.1:${PORT}/api/auth/me")"
           [ "${code}" = "200" ]
-          python3 - <<'PY'
-import json
-d=json.load(open('/tmp/arm64-me.json'))
-assert d.get('localLogin') is True, 'localLogin not true'
-print('me localLogin=true')
-PY
+          jq -e '.localLogin == true' /tmp/arm64-me.json
           code="$(curl -sS -b "${JAR}" -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/api/llm/status")"
           [ "${code}" = "200" ]
           code="$(curl -sS -b "${JAR}" -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/api/auth/logout")"
           [ "${code}" = "200" ]
           code="$(curl -sS -b "${JAR}" -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/api/auth/me")"
           [ "${code}" = "401" ]
+          echo "login cycle: login -> me(localLogin) -> llm/status -> logout -> me 401 PASS"
 
           errors="$(docker logs "${NAME}" 2>&1 | grep -cE 'level=ERROR|panic|FATAL' || true)"
           echo "container log ERROR count=${errors}"
@@ -136,12 +126,12 @@ PY
 
           {
             echo "## arm64 image verification"
-            echo "- runner: $(uname -m) / $(. /etc/os-release && echo "$PRETTY_NAME")"
+            echo "- runner: $(uname -m)"
             echo "- image: ${IMAGE_REPO}:${IMAGE_TAG}"
             echo "- healthz: 200, 7/7 modules ok"
-            echo "- runtime version: $(python3 -c "import json;print(json.load(open('/tmp/arm64-version.json'))['version'])")"
-            echo "- index sha256: ${remote_sha}"
-            echo "- login cycle: login → me(localLogin) → llm/status → logout → me 401 PASS"
+            echo "- runtime version: $(jq -r '.version' /tmp/arm64-version.json)"
+            echo "- index sha256: ${served_sha}"
+            echo "- login cycle: PASS"
             echo "- container log ERROR count: 0"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -173,31 +163,25 @@ PY
           curl -fsSL -o autoai-runtime-linux-arm64 "${url}/autoai-runtime-linux-arm64"
           curl -fsSL -o autoai-runtime-linux-arm64.json "${url}/autoai-runtime-linux-arm64.json"
           chmod +x autoai-runtime-linux-arm64
-          python3 - <<'PY'
-import hashlib, json
-bin_path='autoai-runtime-linux-arm64'
-d=json.load(open(bin_path+'.json'))
-h=hashlib.sha256(open(bin_path,'rb').read()).hexdigest()
-print('manifest version=',d.get('version'),'sha256=',d.get('sha256'))
-print('binary sha256=',h)
-assert d.get('sha256')==h, 'runtime sha256 mismatch'
-assert d.get('version'), 'manifest version empty'
-PY
+          want_sha="$(jq -r '.sha256 // ""' autoai-runtime-linux-arm64.json)"
+          want_ver="$(jq -r '.version // ""' autoai-runtime-linux-arm64.json)"
+          got_sha="$(sha256sum autoai-runtime-linux-arm64 | awk '{print $1}')"
+          echo "manifest version=${want_ver} sha256=${want_sha}"
+          echo "binary sha256=${got_sha}"
+          [ -n "${want_ver}" ] && [ "${want_sha}" = "${got_sha}" ]
           ./autoai-runtime-linux-arm64 --help >/tmp/arm64-runtime-help.txt 2>&1
           grep -q -- '--config' /tmp/arm64-runtime-help.txt
           if [ "${RELEASE_TAG}" != "latest" ]; then
-            # v0.2.27 起 runtime 支持 --version；发布 tag 上做严格断言。
             ./autoai-runtime-linux-arm64 --version | tee /tmp/arm64-runtime-version.txt
             grep -q 'autoai-runtime' /tmp/arm64-runtime-version.txt
           else
-            # main 上 latest Release 可能还是旧版本（尚未带 --version）；记录并跳过严格断言。
             echo "latest release asset predates --version; --help smoke passed" | tee /tmp/arm64-runtime-version.txt
           fi
           {
             echo "## arm64 runtime asset verification"
             echo "- release: ${RELEASE_TAG}"
             echo "- binary: autoai-runtime-linux-arm64 ($(stat -c %s autoai-runtime-linux-arm64) bytes)"
-            echo "- manifest/binary sha256: $(python3 -c "import hashlib;print(hashlib.sha256(open('autoai-runtime-linux-arm64','rb').read()).hexdigest())")"
+            echo "- manifest/binary sha256: ${got_sha}"
             echo "- version smoke: $(cat /tmp/arm64-runtime-version.txt)"
             echo "- --help: contains --config"
           } >> "$GITHUB_STEP_SUMMARY"

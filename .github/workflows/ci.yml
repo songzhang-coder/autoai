@@ -78,7 +78,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-            - name: Check shell scripts
+      - name: Check shell scripts
         run: |
           bash -n scripts/quickstart.sh
           bash -n scripts/smoke.sh
