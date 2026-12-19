@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.16）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.17）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -95,6 +95,13 @@
 - ✅ Release 工作流 CI 构建 Linux x64 runtime：`release-assets.yml` 新增 `runtime` job（`needs: assets`，安装 Rust stable 与 `pkg-config`/`libasound2-dev`，`scripts/publish-runtime-artifact.sh` 构建，上传 `autoai-runtime-linux-x64` + `.json` 并合并进 `SHA256SUMS.txt`）；`scripts/upload-release-assets.sh` 新增 `--runtime-only` 模式。v0.2.16 tag push 实测：`release-assets` run `50422139208` **success**（`assets` 与 `runtime` 两个 job 均 success，CI 构建出 runtime sha `51738208…`/24,339,952 B）；CI runtime 与本地构建 sha `49467f9c…`/23,372,992 B 不一致（工具链/产物差异），且首版 `--runtime-only` 漏传参数导致 `SHA256SUMS` 未合并，已用 `c56768b` 等修复并在 v0.2.16 用本地脚本补齐与部署一致的制品；后续版本起 CI 自动合并 + digest 幂等。
 - ✅ 结构治理第十二批：Go `internal/runner/process.go` 983 → 753 行，进程格式/权限/提示词纯辅助迁到 `process_format.go`（244 行）+ 单测；Web `ChatTranscriptSnapshot.ts` 592 → 454 行，工具格式化辅助迁到 `ChatTranscriptToolFormat.ts`（154 行）+ 单测。
 - ✅ v0.2.16：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
+
+## P18 维护批次（2026-12-19）
+
+- ✅ 对齐 CI/本地 runtime 构建差异并定发布标准：差异源于 CI 与本地工具链版本不同（CI 未 pin：Go 解析 1.26.0 / Bun 1.3.11 / Rust stable + 系统 gcc；本地 Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0 + gcc-11 包装）；`release-assets.yml` 固定 Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0。**发布标准 = CI 构建产物**：部署直接使用 Release 下载的 server/runtime(+json)/web，部署后以 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）；同步写入 `docs/release-checklist.md` 与 `docs/self-hosting*.md`。
+- ✅ 依赖升级：合入 `apple-cf` 0.11.7 → 0.12.0（Dependabot 分支 `dependabot/cargo/apps/runtime/apple-cf-0.12.0`），`cargo test --features headless --locked` 与 runtime 构建通过。
+- ✅ 结构治理第十三批：Go `internal/bots/life.go` 869 → 663 行，wake/sleep/cron/告警纯辅助迁到 `life_helpers.go` + 单测；Web `HostBotTimeline.tsx` 554 → 466 行，`ImBubble` 与模型辅助迁到 `hostBotTimelineModel.tsx` + 单测。
+- ✅ v0.2.17：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh`、`scripts/verify-release-assets.sh` 验收（CI runtime 构建实测结果见 `/home/autoai/autobot-p18-report.md`）。
 
 ## 长期（持续）
 

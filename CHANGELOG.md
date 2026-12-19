@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-19
+
+Maintenance release: aligned CI/local runtime build differences with a CI-artifact release standard and hard release-to-deploy verification, plus the thirteenth structure refactor and apple-cf 0.12.0.
+
+### Added
+
+- `scripts/verify-release-assets.sh`: read-only hard check that the deployed `server`, `runtime`, `runtime.json` hashes and the deployed web `index.html` all match the GitHub Release assets and `SHA256SUMS.txt` (exit 1 with clear mismatch message).
+- Release workflow toolchains pinned for reproducibility: Go `1.26.12`, Bun `1.4.5`, Rust `1.96.0`.
+
+### Changed
+
+- Release standard (documented in `docs/release-checklist.md` / `docs/self-hosting*.md`): CI-built release artifacts are the canonical artifacts for both publishing and deployment; deploy the downloaded Release files and run `scripts/verify-release-assets.sh --tag vX.Y.Z` after rollout. Local rebuilds are a fallback and must be re-uploaded so Release and deployment hashes match.
+- Dependency: bumped `apple-cf` from 0.11.7 to 0.12.0 (Dependabot `dependabot/cargo/apps/runtime/apple-cf-0.12.0`), verified with `cargo test --features headless --locked`.
+- Structure (Go, behavior-preserving): `internal/bots/life.go` 869 → 663 lines; wake/sleep/cron/alarm pure helpers moved to `life_helpers.go`, with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-host/bot-timeline/HostBotTimeline.tsx` 554 → 466 lines; `ImBubble` and timeline model helpers moved to `hostBotTimelineModel.tsx`, with new tests.
+
+### Verified
+
+- Web unit tests 361 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean; `cargo test --features headless --locked` passes.
+- `scripts/smoke.sh` run against the deployed v0.2.17 gateway: all 7 checks PASS; `scripts/verify-release-assets.sh --tag v0.2.17` PASS; release assets downloaded and verified against `SHA256SUMS.txt`.
+
+
 ## [0.2.16] - 2026-12-19
 
 Maintenance release: Linux x64 runtime build in the release-assets workflow, plus the twelfth behavior-preserving structure refactor.
@@ -446,7 +469,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.16...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.17...HEAD
+[0.2.17]: https://github.com/songzhang-coder/autobot/compare/v0.2.16...v0.2.17
 [0.2.16]: https://github.com/songzhang-coder/autobot/compare/v0.2.15...v0.2.16
 [0.2.15]: https://github.com/songzhang-coder/autobot/compare/v0.2.14...v0.2.15
 [0.2.14]: https://github.com/songzhang-coder/autobot/compare/v0.2.13...v0.2.14
