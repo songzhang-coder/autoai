@@ -252,17 +252,21 @@ existing = {row['name']: row for row in rows}
 def upload_file(path):
     name = os.path.basename(path)
     size = os.path.getsize(path)
+    with open(path, 'rb') as fh:
+        data = fh.read()
+    digest = 'sha256:' + hashlib.sha256(data).hexdigest()
     row = existing.get(name)
     if row and row.get('size') == size:
-        print(f'SKIP {name} already uploaded size={size}')
-        return
+        remote_digest = row.get('digest') or ''
+        if not remote_digest or remote_digest == digest:
+            print(f'SKIP {name} already uploaded size={size}')
+            return
+        print(f'REPLACE {name} (same size, digest differs)')
     if row:
         request('DELETE', f"{api}/releases/assets/{row['id']}")
         print(f'DELETED {name} (id={row["id"]})')
         existing.pop(name, None)
     upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={urllib.parse.quote(name)}"
-    with open(path, 'rb') as fh:
-        data = fh.read()
     status, asset = request('POST', upload_url, data=data, extra={'Content-Type': 'application/octet-stream'})
     print(f"UPLOADED {asset.get('name')} id={asset.get('id')} size={asset.get('size')} state={asset.get('state')}")
 
