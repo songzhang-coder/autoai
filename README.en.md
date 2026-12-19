@@ -21,7 +21,7 @@
 - **Understandable failures**: model errors, empty output, over-long context and rate limiting surface as readable explanations in the conversation instead of a bare `model_error` reason code.
 - **Agents that can actually act**: Go AgentLoop with built-in tools, skills and remote MCP; attach a local or SSH workspace to run commands and drive pages remotely.
 - **Your data stays yours**: PostgreSQL + local files, no telemetry; sign in with Google, enterprise OIDC, or local dev login.
-- **One command to start**: `./scripts/quickstart.sh` checks deps, starts the database, builds and launches the gateway; you can also download prebuilt artifacts (server / web / runtime + `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) or use Docker Compose.
+- **One command to start**: `./scripts/quickstart.sh` checks deps, starts the database, builds and launches the gateway; you can also download prebuilt artifacts (server / web / runtime + `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases), use Docker Compose, or pull the prebuilt image with `docker pull ghcr.io/songzhang-coder/autobot:latest` (see [§4.6](docs/self-hosting.en.md#46-deploying-with-a-prebuilt-image-ghcr)).
 - **Open and hackable**: MIT licensed; server, web, runtime and Flutter client in one repo with CI for Go, web, Rust and Flutter.
 
 > New here? Start with the **[5-minute quickstart](docs/quickstart.en.md)**: start the service → configure a model → add your machine → create an assistant → send the first message.
@@ -104,7 +104,16 @@ The related files are in `images/kylin-desktop/`. If you do not build any cloud 
 
 ## Docker quick start
 
-Requires Docker and Docker Compose v2. The repository ships a multi-stage `Dockerfile` (web workbench + Go gateway) and `docker-compose.yml` (gateway + PostgreSQL):
+Requires Docker and Docker Compose v2. Pick either path:
+
+```bash
+# Path 1 (recommended): use the CI-published image, no build
+docker pull ghcr.io/songzhang-coder/autobot:latest
+# Path 2: build locally (multi-stage Dockerfile + docker-compose.yml)
+docker compose up --build
+```
+
+`docker-compose.yml` uses `build:` by default; to run the published image, replace the `autobot` service's `build:` with `image: ghcr.io/songzhang-coder/autobot:latest` (full `docker run` example, upgrade/rollback and the air-gapped archive are in [docs/self-hosting.en.md §4.6](docs/self-hosting.en.md#46-deploying-with-a-prebuilt-image-ghcr)).
 
 ```bash
 docker compose up --build
@@ -117,7 +126,7 @@ Build toolchain versions stay pinned to CI: the `oven/bun:<version>` tag in `Doc
 
 For local demos the compose file enables `WS_LOCAL_LOGIN=1` and auto-provisions the `local-dev` session; **do not use this for production** — disable `WS_LOCAL_LOGIN` and configure Google/OIDC login instead. Configure the default model from the Models settings after login, or pass `LLM_*` env vars. The container does not bundle the `autoai-runtime` execution agent; register a runtime from a host/target machine ("Add local machine") and point it at this gateway.
 
-For a long-running Compose deployment (ports, env vars, backup/upgrade/rollback, troubleshooting) see [docs/self-hosting.en.md §4.4](docs/self-hosting.en.md#44-one-command-docker-compose-deployment).
+For a long-running Compose deployment (ports, env vars, backup/upgrade/rollback, troubleshooting) see [docs/self-hosting.en.md §4.4](docs/self-hosting.en.md#44-one-command-docker-compose-deployment); for the prebuilt image (GHCR) and the offline archive see [§4.6](docs/self-hosting.en.md#46-deploying-with-a-prebuilt-image-ghcr).
 
 ## Health check
 
@@ -225,7 +234,7 @@ Most documentation under [docs/](docs/) is written in Chinese.
 
 ## Roadmap
 
-Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/self-hosting.en.md](docs/self-hosting.en.md) for long-term self-hosting — start with §1.1 "Choosing a deployment path" (Docker Compose §4.4, prebuilt release artifacts §4.5, source + systemd §3/§5.2; plus Nginx+HTTPS, backup/upgrade/rollback and §7 common deployment problems). Also see [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/release-checklist.md](docs/release-checklist.md) for the release/deploy/rollback checklist (`scripts/smoke.sh` is a read-only post-deploy smoke check), [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
+Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/self-hosting.en.md](docs/self-hosting.en.md) for long-term self-hosting — start with §1.1 "Choosing a deployment path" (Docker Compose §4.4, prebuilt release artifacts §4.5, prebuilt container image §4.6, source + systemd §3/§5.2; plus Nginx+HTTPS, backup/upgrade/rollback and §7 common deployment problems). Also see [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/release-checklist.md](docs/release-checklist.md) for the release/deploy/rollback checklist (`scripts/smoke.sh` is a read-only post-deploy smoke check), [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
 
 ## Contributing
 

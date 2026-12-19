@@ -21,7 +21,7 @@
 - **报错看得懂**：模型调用失败、输出为空、上下文超长、限流等中断会在对话里给出中文可读原因，而不是只显示 `model_error` 之类的原因码。
 - **Agent 真的能动手**：Go AgentLoop 内置工具、技能、远程 MCP；配「本机 / SSH 工作环境」后可远程执行与操作页面。
 - **数据自己掌握**：PostgreSQL + 本地文件，无遥测；登录支持 Google / 企业 OIDC / 本机开发登录。
-- **一条命令起步**：`./scripts/quickstart.sh` 检查依赖、起数据库、构建并后台启动网关；也可以从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载预编译产物（server / web / runtime + `SHA256SUMS.txt` 校验）直接启动，或使用 Docker Compose。
+- **一条命令起步**：`./scripts/quickstart.sh` 检查依赖、起数据库、构建并后台启动网关；也可以从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载预编译产物（server / web / runtime + `SHA256SUMS.txt` 校验）直接启动，使用 Docker Compose，或直接拉取预构建镜像 `docker pull ghcr.io/songzhang-coder/autobot:latest`（见 [§4.6](docs/self-hosting.md#46-用预构建镜像部署ghcr)）。
 - **开源可改**：MIT 许可，server / web / runtime / Flutter 客户端同仓，CI 覆盖 Go、Web、Rust 与 Flutter。
 
 > 第一次使用？直接看 **[5 分钟上手指南](docs/quickstart.md)**：起服务 → 配模型 → 添加本机 → 新建助手 → 发第一条消息。
@@ -93,7 +93,16 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 ## Docker 一键体验
 
-需要 Docker 与 Docker Compose v2。仓库自带多阶段 `Dockerfile`（构建 Web 工作台 + Go 网关）与 `docker-compose.yml`（网关 + PostgreSQL）：
+需要 Docker 与 Docker Compose v2。两种方式任选：
+
+```bash
+# 方式一（推荐）：直接用 CI 发布好的镜像，不构建
+docker pull ghcr.io/songzhang-coder/autobot:latest
+# 方式二：本机构建（仓库自带多阶段 Dockerfile + docker-compose.yml）
+docker compose up --build
+```
+
+`docker-compose.yml` 默认走 `build:`；想用镜像时把 `autobot` 服务的 `build:` 换成 `image: ghcr.io/songzhang-coder/autobot:latest` 即可（完整 `docker run` 示例、升级/回滚与离线 tar 见 [docs/self-hosting.md §4.6](docs/self-hosting.md#46-用预构建镜像部署ghcr)）。
 
 ```bash
 docker compose up --build
@@ -106,7 +115,7 @@ docker compose down        # 加 -v 同时删除数据卷
 
 `docker compose` 会为本地体验启用 `WS_LOCAL_LOGIN=1` 并自动创建 `local-dev` 登录态；**仅限本机体验，生产部署请关闭 `WS_LOCAL_LOGIN` 并配置 Google/OIDC 登录**。默认模型可在登录后打开「模型设置」配置，或通过 `.env`/compose 的 `LLM_*` 环境变量提供。容器内未内置 `autoai-runtime` 执行端；需要工作环境时，可在宿主机/目标机按 README 的「添加本机」方式运行 runtime 并指向该网关。
 
-长期跑 Compose 的端口、环境变量、备份/升级/回滚与常见问题见 [docs/self-hosting.md §4.4 Docker Compose 一键部署](docs/self-hosting.md#44-docker-compose-一键部署)。
+长期跑 Compose 的端口、环境变量、备份/升级/回滚与常见问题见 [docs/self-hosting.md §4.4 Docker Compose 一键部署](docs/self-hosting.md#44-docker-compose-一键部署)；预构建镜像（GHCR）与离线 tar 见 [§4.6](docs/self-hosting.md#46-用预构建镜像部署ghcr)。
 
 ---
 
@@ -336,7 +345,7 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 路线图
 
-5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；常见问题见 [docs/faq.md](docs/faq.md)；长期自助部署见 [docs/self-hosting.md](docs/self-hosting.md)（先看 §1.1「三条部署路径怎么选」：Docker Compose 一键部署 §4.4、Release 预编译产物手动部署 §4.5、源码 + systemd §3/§5.2；含 Nginx+HTTPS、备份升级回滚与 §7 常见部署问题）；部署/发布流程与回滚见 [docs/release-checklist.md](docs/release-checklist.md)（部署后可用 `scripts/smoke.sh` 做只读自检）；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
+5 分钟上手指南见 [docs/quickstart.md](docs/quickstart.md)；公开路线图与当前进展见 [docs/roadmap.md](docs/roadmap.md)；常见问题见 [docs/faq.md](docs/faq.md)；长期自助部署见 [docs/self-hosting.md](docs/self-hosting.md)（先看 §1.1「三条部署路径怎么选」：Docker Compose 一键部署 §4.4、Release 预编译产物手动部署 §4.5、预构建镜像（GHCR）§4.6、源码 + systemd §3/§5.2；含 Nginx+HTTPS、备份升级回滚与 §7 常见部署问题）；部署/发布流程与回滚见 [docs/release-checklist.md](docs/release-checklist.md)（部署后可用 `scripts/smoke.sh` 做只读自检）；对外发布介绍见 [docs/launch.md](docs/launch.md)；模型服务商密钥静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
 
 ---
 

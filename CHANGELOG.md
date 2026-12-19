@@ -7,9 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-19
+
+GitHub distribution release: container images are published to GitHub Container Registry for every tag, the release workflow builds the runtime for Linux x64, macOS x64/arm64 and Windows x64 from one matrix, and the self-hosting docs/README explain how to deploy the prebuilt image (including an offline archive).
+
+### Added
+
+- CI: new `.github/workflows/docker-image.yml` builds the repository `Dockerfile` on every `v*` tag and pushes `ghcr.io/songzhang-coder/autobot` (`:vX.Y.Z`, `:X.Y.Z`, `:latest`, `linux/amd64`) using the built-in `GITHUB_TOKEN` (`permissions: contents: read, packages: write`), prints the image digest to the job summary, and attaches `autobot-image-<version>.tar.gz` (+`.sha256`) to the same Release for air-gapped or private-registry use.
+- CI: the `release-assets` runtime job is now a matrix — `ubuntu-22.04` (linux-x64), `macos-15-intel` (darwin-x64), `macos-latest` (darwin-arm64) and `windows-latest` (windows-x64) — with per-platform artifacts merged into a single `SHA256SUMS.txt` by one upload job; `scripts/upload-release-assets.sh --runtime-file` is repeatable so one call uploads every platform (binary + `.json` manifest).
+- Docs: `docs/self-hosting.md` / `.en.md` §4.6 "Deploying with a prebuilt image (GHCR)" — pull + digest, `docker run` example, upgrade/rollback, offline archive verification, and GHCR package visibility; §1.1 deployment-path table gained the image row; `README.md` / `README.en.md` and the quickstarts point at it, including `docker pull ghcr.io/songzhang-coder/autobot:latest`.
+
+### Changed
+
+- Gateway: the missing-runtime-artifact error now lists the platforms already present in the artifact directory (for example `当前已就位：darwin-arm64, linux-x64, windows-x64`), so users can see what is available instead of guessing.
+- `scripts/check-docker-config.sh`: also enforces the image workflow permissions and the three pushed tags, and that both self-hosting guides contain a copy-pasteable `docker pull ghcr.io/songzhang-coder/autobot` command.
+
 ### Fixed
 
 - Docs: `docs/self-hosting.en.md` gained the §4.4 "One-command Docker Compose deployment" section that §1.1 already linked to (the Chinese guide shipped it in 0.2.24, the English guide did not).
+
+### Verified
+
+- Go `go test ./...` 36 packages ok; `gofmt -l .` clean; web `bun test` 430 pass / 9 skip / 0 fail; `tsc --noEmit` 0 errors; `build:web` OK; `scripts/check-docker-config.sh` 8/8 PASS (`fail=0`).
+- v0.2.25 release assets are CI-built for server, web and four runtime platforms (+`.json` manifests, SHA256SUMS) plus the container image archive; after deployment `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.25` 6/6 PASS.
+- Container image verified on the packaging host (`pkg100v`, Docker): `/healthz` 7 modules ok, `/` hash equals the release `index.html`, local login cycle works, container log has 0 `ERROR`.
 
 ## [0.2.24] - 2026-12-19
 

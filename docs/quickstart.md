@@ -129,4 +129,4 @@ Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
 - 运行时与远程执行：[runtime-host.md](runtime-host.md)、[remote-control-v2.md](remote-control-v2.md)
 - 路线图与参与方式：[roadmap.md](roadmap.md)、[CONTRIBUTING.md](../CONTRIBUTING.md)
 - 发布/部署自检：[release-checklist.md](release-checklist.md)、`scripts/smoke.sh`（只读检查网关与制品一致性）
-- 长期自助部署：[self-hosting.md](self-hosting.md)（先看 §1.1「三条部署路径怎么选」：Docker Compose 一键部署 §4.4、Release 产物手动部署 §4.5、源码 + systemd §3/§5.2；含环境变量、Nginx+HTTPS、备份与升级/回滚、§7 常见部署问题）
+- 长期自助部署：[self-hosting.md](self-hosting.md)（先看 §1.1「三条部署路径怎么选」：Docker Compose 一键部署 §4.4、Release 产物手动部署 §4.5、预构建镜像（GHCR）§4.6、源码 + systemd §3/§5.2；含环境变量、Nginx+HTTPS、备份与升级/回滚、§7 常见部署问题）

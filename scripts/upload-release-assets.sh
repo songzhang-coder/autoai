@@ -4,7 +4,8 @@
 # 用法：
 #   scripts/upload-release-assets.sh --version 0.2.14 [--release-id 123456 | --tag v0.2.14]
 #        [--server-file dist/server/agent-go]
-#        [--runtime-file .ws-agents/runtime-artifacts/autoai-runtime-linux-x64]
+#        [--runtime-file .ws-agents/runtime-artifacts/autoai-runtime-linux-x64]...   # 可重复；多平台时逐个给
+#        （每个 --runtime-file 的同名 .json 清单若存在会一起上传；--runtime-only 支持一次传多个平台）
 #        [--web-dir dist/web]
 #        [--out-dir dist/release-assets]
 #        [--repo songzhang-coder/autobot]
@@ -36,7 +37,7 @@ RELEASE_ID=""
 TAG=""
 REPO="songzhang-coder/autobot"
 SERVER_FILE="$ROOT_DIR/dist/server/agent-go"
-RUNTIME_FILE="$ROOT_DIR/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64"
+RUNTIME_FILES=()
 WEB_DIR="$ROOT_DIR/dist/web"
 OUT_DIR="$ROOT_DIR/dist/release-assets"
 TOKEN_FILE="${HOME}/.autoai/github-token"
@@ -53,7 +54,7 @@ while [ $# -gt 0 ]; do
     --tag) TAG="${2:-}"; shift 2 ;;
     --repo) REPO="${2:-}"; shift 2 ;;
     --server-file) SERVER_FILE="${2:-}"; shift 2 ;;
-    --runtime-file) RUNTIME_FILE="${2:-}"; shift 2 ;;
+    --runtime-file) RUNTIME_FILES+=("${2:-}"); shift 2 ;;
     --web-dir) WEB_DIR="${2:-}"; shift 2 ;;
     --out-dir) OUT_DIR="${2:-}"; shift 2 ;;
     --token-file) TOKEN_FILE="${2:-}"; shift 2 ;;
@@ -69,14 +70,22 @@ done
 
 [ -n "$VERSION" ] || { echo "--version is required" >&2; exit 2; }
 [ -n "$RELEASE_ID" ] || [ -n "$TAG" ] || { echo "--release-id or --tag is required" >&2; exit 2; }
+# 未显式给 --runtime-file 时沿用历史上的 Linux x64 制品路径。
+if [ "${#RUNTIME_FILES[@]}" -eq 0 ]; then
+  RUNTIME_FILES=("$ROOT_DIR/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64")
+fi
 if [ "$RUNTIME_ONLY" -eq 0 ]; then
   [ -f "$SERVER_FILE" ] || { echo "server file not found: $SERVER_FILE" >&2; exit 2; }
   [ -d "$WEB_DIR" ] || { echo "web dir not found: $WEB_DIR" >&2; exit 2; }
   if [ "$NO_RUNTIME" -eq 0 ]; then
-    [ -f "$RUNTIME_FILE" ] || { echo "runtime file not found: $RUNTIME_FILE" >&2; exit 2; }
+    for f in "${RUNTIME_FILES[@]}"; do
+      [ -f "$f" ] || { echo "runtime file not found: $f" >&2; exit 2; }
+    done
   fi
 else
-  [ -f "$RUNTIME_FILE" ] || { echo "runtime file not found: $RUNTIME_FILE" >&2; exit 2; }
+  for f in "${RUNTIME_FILES[@]}"; do
+    [ -f "$f" ] || { echo "runtime file not found: $f" >&2; exit 2; }
+  done
 fi
 if [ "$DRY_RUN" -eq 0 ]; then
   if [ -n "$TOKEN_ENV" ]; then
@@ -100,36 +109,44 @@ sha256_file() {
 
 mkdir -p "$OUT_DIR"
 SERVER_ASSET="$OUT_DIR/autobot-server-linux-x64"
-RUNTIME_ASSET="$OUT_DIR/autoai-runtime-linux-x64"
-RUNTIME_JSON_ASSET="$OUT_DIR/autoai-runtime-linux-x64.json"
 WEB_ASSET="$OUT_DIR/autobot-web-${VERSION}.tar.gz"
 SUMS_ASSET="$OUT_DIR/SHA256SUMS.txt"
 FILES=()
 PY_MODE_ARGS=()
 
+# 把每个 runtime 制品（及其同名 .json 清单）复制到 OUT_DIR，返回/累积上传列表；
+# 多平台（linux-x64 / darwin-x64 / darwin-arm64 / windows-x64[.exe]）共用同一套命名。
+copy_runtime_assets() {
+  local src base dst
+  for src in "${RUNTIME_FILES[@]}"; do
+    base="$(basename "$src")"
+    dst="$OUT_DIR/$base"
+    cp -f "$src" "$dst"
+    FILES+=("$dst")
+    if [ -f "${src}.json" ]; then
+      cp -f "${src}.json" "$OUT_DIR/${base}.json"
+      FILES+=("$OUT_DIR/${base}.json")
+    fi
+  done
+}
+
 if [ "$RUNTIME_ONLY" -eq 1 ]; then
-  rm -f "$RUNTIME_ASSET" "$RUNTIME_JSON_ASSET"
-  cp -f "$RUNTIME_FILE" "$RUNTIME_ASSET"
-  FILES+=("$RUNTIME_ASSET")
-  if [ -f "${RUNTIME_FILE}.json" ]; then
-    cp -f "${RUNTIME_FILE}.json" "$RUNTIME_JSON_ASSET"
-    FILES+=("$RUNTIME_JSON_ASSET")
-  fi
+  copy_runtime_assets
   PY_MODE_ARGS=(--runtime-only)
 else
   cp -f "$SERVER_FILE" "$SERVER_ASSET"
-  rm -f "$RUNTIME_ASSET" "$RUNTIME_JSON_ASSET" "$WEB_ASSET"
+  rm -f "$WEB_ASSET"
   FILES=("$SERVER_ASSET")
   SUMS_LINES=("$(sha256_file "$SERVER_ASSET")  autobot-server-linux-x64")
   if [ "$NO_RUNTIME" -eq 0 ]; then
-    cp -f "$RUNTIME_FILE" "$RUNTIME_ASSET"
-    FILES+=("$RUNTIME_ASSET")
-    SUMS_LINES+=("$(sha256_file "$RUNTIME_ASSET")  autoai-runtime-linux-x64")
-    if [ -f "${RUNTIME_FILE}.json" ]; then
-      cp -f "${RUNTIME_FILE}.json" "$RUNTIME_JSON_ASSET"
-      FILES+=("$RUNTIME_JSON_ASSET")
-      SUMS_LINES+=("$(sha256_file "$RUNTIME_JSON_ASSET")  autoai-runtime-linux-x64.json")
-    fi
+    copy_runtime_assets
+    for src in "${RUNTIME_FILES[@]}"; do
+      base="$(basename "$src")"
+      SUMS_LINES+=("$(sha256_file "$OUT_DIR/$base")  $base")
+      if [ -f "${src}.json" ]; then
+        SUMS_LINES+=("$(sha256_file "$OUT_DIR/${base}.json")  ${base}.json")
+      fi
+    done
   fi
   tar -czf "$WEB_ASSET" -C "$WEB_DIR" .
   FILES+=("$WEB_ASSET")

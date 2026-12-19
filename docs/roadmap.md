@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.24）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.25）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -155,6 +155,14 @@
 - ✅ 部署文档强化：`docs/self-hosting.md` 中英新增 §1.1 三条路径、§4.4 Docker Compose 一键部署（端口/环境变量/备份/升级/回滚）、§4.5 Release 产物手动部署（`VER=0.2.24`、`chmod` 坑、升级/回滚）、§7 常见部署问题 12 行；quickstart 与 README 入口对齐。
 - ✅ 运营口径说明：查清 `web_sessions=1` 与 `users=0` 差异原因（本地登录只写浏览器登录态、不写账号表，账号表仅 OAuth/OIDC 写入），写入 `autobot-ops-snapshot.py` 注释/输出标签与 `docs/faq.md` 中英。
 - ✅ v0.2.24：版本统一、CHANGELOG、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.24` 6/6 PASS。
+
+## P27 GitHub 分发补齐批次（2026-12-19）
+
+- ✅ GHCR 镜像发布：新增 `.github/workflows/docker-image.yml`，tag `v*` 时用仓库根 `Dockerfile` 构建 `linux/amd64` 镜像并推送 `ghcr.io/songzhang-coder/autobot`（`:vX.Y.Z` / `:X.Y.Z` / `:latest`，`permissions: contents: read, packages: write`，`docker/login-action` 用内置 `GITHUB_TOKEN`），摘要打印到 job summary，并把 `autobot-image-<version>.tar.gz` + `.sha256` 挂到同一个 Release 供离线/内网使用。
+- ✅ 镜像部署验收：在打包机（pkg100v）用 `docker load` 离线 tar（匿名拉取受限时）或 `docker pull` 起临时项目名 + 临时端口，验收 `/healthz` 七模块、首页哈希与发布 index 一致、本地登录周期、容器日志 0 ERROR，随后 `down -v` / `rmi` / 删目录与远端 sudo 密码文件。
+- ✅ 多平台 runtime：`release-assets` 的 runtime 作业改为 matrix（`ubuntu-22.04`→linux-x64、`macos-15-intel`→darwin-x64、`macos-latest`→darwin-arm64、`windows-latest`→windows-x64），各平台产物经 `upload-artifact`/`download-artifact` 汇总后一次性合并进 `SHA256SUMS.txt`；`scripts/upload-release-assets.sh` 支持可重复的 `--runtime-file`。
+- ✅ 文档与易用性：`docs/self-hosting` 中英新增 §4.6「用预构建镜像部署（GHCR）」（拉取/digest/`docker run`/升级回滚/离线 tar/包可见性），§1.1 部署路径表加一行；README 中英快速开始加 `docker pull` 选项；`scripts/check-docker-config.sh` 增加镜像工作流权限/tag 与文档拉取命令校验；网关「制品缺失」错误提示当前已就位平台。
+- ✅ v0.2.25：版本统一、CHANGELOG、tag 与 GitHub Release（含多平台 runtime 与镜像归档）；部署后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.25` 6/6 PASS。
 
 ## 长期（持续）
 

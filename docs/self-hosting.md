@@ -24,6 +24,7 @@
 |---|---|---|---|
 | Docker Compose 一键部署 | 本机/内网试用，或服务器已装 Docker（不污染宿主工具链） | [§4.4](#44-docker-compose-一键部署) | Docker 24+ / Compose v2，能拉 `postgres:17-alpine`、`oven/bun:1.4.5`、`golang:1.26`、`debian:bookworm-slim` |
 | GitHub Release 产物手动部署 | 服务器没有 Go/Bun/Rust 编译链，追求最小依赖 | [§4.5](#45-从-github-release-下载预编译产物可选) | `curl`、`tar`、`sha256sum`，glibc ≥ 2.35 |
+| 预构建容器镜像（GHCR） | 已装 Docker、想跳过构建与依赖安装；或离线环境用 Release 附带的镜像 tar | [§4.6](#46-用预构建镜像部署ghcr) | Docker 24+，能访问 `ghcr.io`（离线则用 `autobot-image-<version>.tar.gz`） |
 | 源码构建 + systemd | 需要改代码/定制，长期主服务 | [§3](#3-systemd-unit-示例) + [§5.2](#52-升级) | Bun ≥ 1.4.5、Go 1.26+、PostgreSQL 14+（构建 runtime 还要 Rust 1.96+ 与 ALSA 头） |
 
 `./scripts/quickstart.sh` 用一条命令完成「源码构建 + 本地 PostgreSQL + 后台网关」，只用于本机开发与体验：默认监听 `127.0.0.1:8765` 且开启 `WS_LOCAL_LOGIN=1`，**不要直接当生产部署**。换端口用 `WS_PORT=18765 ./scripts/quickstart.sh`（优先于 `.env` 里的 `WS_PORT`）。
@@ -177,7 +178,7 @@ server {
 ```bash
 git clone https://github.com/songzhang-coder/autobot.git
 cd autobot
-git checkout v0.2.24            # 建议锁定 tag；也可省略以用 main
+git checkout v0.2.25            # 建议锁定 tag；也可省略以用 main
 
 # 起服务：首次会拉基础镜像并构建，约 10 分钟；默认映射到 http://127.0.0.1:8765/
 AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
@@ -221,7 +222,7 @@ docker run --rm -v autobot_agents:/data -v "$PWD":/backup alpine \
   tar -czf /backup/agents-$(date +%F).tar.gz -C /data .
 
 # 升级：切到新 tag 后重建（数据卷保持）
-git fetch --tags && git checkout v0.2.24
+git fetch --tags && git checkout v0.2.25
 AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 curl -fsS http://127.0.0.1:8765/healthz >/dev/null && echo upgrade-ok
 
@@ -241,7 +242,7 @@ AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
 不想在本机编译时，可直接从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载对应版本：
 
 ```bash
-VER=0.2.24
+VER=0.2.25
 BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
 
 mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
@@ -264,6 +265,47 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 - 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、Linux runtime(+`.json`，runtime 在 ubuntu-22.04 上构建以保持 glibc 2.35 兼容) 与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
 - 启动后执行 `scripts/smoke.sh`（参数见 §5.2）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
 - **升级/回滚（制品方式）**：升级前先按 §5.1 备份数据库、`dist/` 与 `gateway.env`；把上面五件资产换成新版本号重新下载校验 → `systemctl stop` → 替换 `dist/server/agent-go`（同目录临时文件 + `mv` 原子替换）、解包 `dist/web`、替换 runtime 两件 → `systemctl start` → `scripts/smoke.sh`。回滚即重新下载旧版本号产物替换，并用备份恢复数据库（若 schema 已变更）。
+
+## 4.6 用预构建镜像部署（GHCR）
+
+发布 tag 时 CI 会构建并推送容器镜像（`linux/amd64`），**不需要本机 Docker 构建**：
+
+```bash
+# 公开镜像可直接拉取；如果提示 unauthorized，见本节末尾「包可见性」
+docker pull ghcr.io/songzhang-coder/autobot:0.2.25
+# 记录实际 digest（升级/回滚时可用 digest 精确锁定）
+docker image inspect ghcr.io/songzhang-coder/autobot:0.2.25 --format '{{index .RepoDigests 0}}'
+```
+
+`docker compose` 直接引用镜像（不 build）：
+
+```yaml
+services:
+  autobot:
+    image: ghcr.io/songzhang-coder/autobot:0.2.25
+```
+
+或一次性 `docker run`（含 PostgreSQL，够本机/小团队验证用）：
+
+```bash
+docker network create autobot-net 2>/dev/null || true
+docker run -d --name autobot-db --network autobot-net \
+  -e POSTGRES_USER=autoai -e POSTGRES_PASSWORD=autoai-dev -e POSTGRES_DB=autoai \
+  -v autobot_pgdata:/var/lib/postgresql/data postgres:17-alpine
+docker run -d --name autobot --network autobot-net -p 8765:8765 \
+  -e DATABASE_URL='postgres://autoai:autoai-dev@autobot-db:5432/autoai?sslmode=disable' \
+  -e WS_STATIC_DIR=/app/dist/web -e WS_AGENTS_ROOT=/app/.ws-agents \
+  -e WS_PORT=8765 -e WS_LISTEN=0.0.0.0 -e AUTH_PUBLIC_URL=http://localhost:8765 \
+  -v autobot_agents:/app/.ws-agents \
+  ghcr.io/songzhang-coder/autobot:0.2.25
+curl -fsS http://127.0.0.1:8765/healthz
+```
+
+- **首次登录**：镜像默认不带 Google/OIDC 凭据；本机体验可加 `-e WS_LOCAL_LOGIN=1` 后访问 `/api/auth/local/login`，**对外部署务必关闭**并配置 `GOOGLE_CLIENT_*` 或 `SSO_OIDC_*`。
+- **模型**：可加 `-e LLM_PROVIDER=openai -e LLM_MODEL=... -e LLM_BASE_URL=... -e LLM_API_KEY=...`，也可登录后在「模型设置」中配置（热生效）。
+- **升级/回滚**：把两处 `0.2.25` 换成新版本号 → `docker pull` → 重建容器（compose 用 `up -d`）；回滚换回旧 tag（或旧 digest）。
+- **离线/内网**：每个 Release 附带 `autobot-image-<version>.tar.gz`（`docker save` 产物）与 `.sha256`；`sha256sum -c autobot-image-<version>.tar.gz.sha256` 校验后 `docker load -i autobot-image-<version>.tar.gz`，镜像名同为 `ghcr.io/songzhang-coder/autobot:<version>`。
+- **包可见性**：GHCR 包**首次推送默认为私有**，匿名 `docker pull` 会返回 401。维护者在 GitHub「Packages → autobot → Package settings」把可见性改为 **Public** 后即可匿名拉取；在改之前请 `docker login ghcr.io -u <user> --password-stdin`（PAT 需 `read:packages`）或使用上面的离线 tar。发布与拉取都不依赖个人 PAT 的 `packages:write`：CI 用仓库内置 `GITHUB_TOKEN` 推送。
 
 ## 5. 备份、升级与回滚
 

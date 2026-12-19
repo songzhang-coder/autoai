@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -35,5 +37,52 @@ func TestRuntimeArtifactPathUnsupportedPlatformStaysReadable(t *testing.T) {
 	_, err := m.RuntimeArtifactPath("plan9", "x64")
 	if err == nil || !strings.Contains(err.Error(), "unsupported os") {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+// 制品缺失时提示当前已就位的平台，避免用户不知道目录里有哪些平台可用。
+func TestRuntimeArtifactPathMissingListsAvailablePlatforms(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"autoai-runtime-darwin-arm64", "autoai-runtime-linux-x64", "autoai-runtime-windows-x64.exe", "autoai-runtime-darwin-arm64.json"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(dir, "autoai-runtime-linux-arm64"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{artifactsDir: dir}
+	_, err := m.RuntimeArtifactPath("linux", "arm64")
+	if err == nil {
+		t.Fatal("expected error for missing runtime artifact")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "当前已就位：darwin-arm64, linux-x64, windows-x64") {
+		t.Fatalf("expected available platforms in message, got %q", msg)
+	}
+	if strings.Contains(msg, ".json") && !strings.Contains(msg, "同名 .json") {
+		t.Fatalf("manifest files must not be listed as platforms: %q", msg)
+	}
+}
+
+func TestAvailableRuntimePlatformsEmptyDir(t *testing.T) {
+	if got := availableRuntimePlatforms(t.TempDir()); len(got) != 0 {
+		t.Fatalf("expected no platforms, got %v", got)
+	}
+	if got := availableRuntimePlatforms(filepath.Join(t.TempDir(), "missing")); got != nil {
+		t.Fatalf("expected nil for missing dir, got %v", got)
+	}
+}
+
+func TestAvailableRuntimePlatformsDedupesExeAndPlain(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"autoai-runtime-windows-x64", "autoai-runtime-windows-x64.exe"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := availableRuntimePlatforms(dir)
+	if len(got) != 1 || got[0] != "windows-x64" {
+		t.Fatalf("unexpected platforms: %v", got)
 	}
 }

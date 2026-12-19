@@ -5,7 +5,9 @@
 #   2. Dockerfile webbuild 阶段 COPY scripts（build:web 需要 scripts/build-web.ts）
 #   3. Dockerfile 的 oven/bun 版本 == package.json packageManager == ci.yml/release-assets.yml 的 bun-version
 #   4. Dockerfile 用 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调 build:web（根 workspace 已安装依赖）
-#   5. 有 docker compose 时校验 compose 文件语法
+#   5. docker-image.yml 的权限、GITHUB_TOKEN 登录与三个 tag
+#   6. 自托管文档是否给出可直接复制的 GHCR 拉取命令（中英）
+#   7. 有 docker compose 时校验 compose 文件语法
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -56,7 +58,33 @@ else
   bad "Dockerfile 未以 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调用 build:web"
 fi
 
-# 5) compose 语法（docker 可用时）
+# 5) GHCR 镜像发布工作流（docker-image.yml）关键约束：权限、登录用内置 GITHUB_TOKEN、推送三个 tag
+IMAGE_WF=".github/workflows/docker-image.yml"
+if [ ! -f "$IMAGE_WF" ]; then
+  bad "缺少 $IMAGE_WF（GitHub Release 需发布容器镜像）"
+else
+  missing=0
+  grep -qE '^[[:space:]]+packages:[[:space:]]+write' "$IMAGE_WF" || { bad "$IMAGE_WF 未声明 packages: write"; missing=1; }
+  grep -qE '^[[:space:]]+contents:[[:space:]]+write' "$IMAGE_WF" || { bad "$IMAGE_WF 未声明 contents: write（上传镜像归档到 Release）"; missing=1; }
+  grep -qE 'password:[[:space:]]*\$\{\{[[:space:]]*secrets\.GITHUB_TOKEN[[:space:]]*\}\}' "$IMAGE_WF" || { bad "$IMAGE_WF 未用 secrets.GITHUB_TOKEN 登录 registry"; missing=1; }
+  grep -q 'ghcr.io/\${{ github.repository }}:\${{ steps.meta.outputs.tag }}' "$IMAGE_WF" || { bad "$IMAGE_WF 未推送 vX.Y.Z tag"; missing=1; }
+  grep -q 'ghcr.io/\${{ github.repository }}:\${{ steps.meta.outputs.version }}' "$IMAGE_WF" || { bad "$IMAGE_WF 未推送 X.Y.Z tag"; missing=1; }
+  grep -q 'ghcr.io/\${{ github.repository }}:latest' "$IMAGE_WF" || { bad "$IMAGE_WF 未推送 latest tag"; missing=1; }
+  [ "$missing" -eq 0 ] && pass "docker-image.yml 权限（packages/contents write）、GITHUB_TOKEN 登录与 vX.Y.Z/X.Y.Z/latest 三 tag 齐备"
+fi
+
+# 6) 自托管文档必须给出可直接复制的 GHCR 拉取命令（中英各一份）
+for doc in docs/self-hosting.md docs/self-hosting.en.md; do
+  if [ ! -f "$doc" ]; then
+    bad "缺少 $doc"
+  elif grep -q 'docker pull ghcr.io/songzhang-coder/autobot' "$doc"; then
+    pass "$doc 含 GHCR 拉取命令"
+  else
+    bad "$doc 未给出 docker pull ghcr.io/songzhang-coder/autobot（用户按文档可直接复制）"
+  fi
+done
+
+# 7) compose 语法（docker 可用时）
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   if docker compose -f docker-compose.yml config >/dev/null 2>&1; then
     pass "docker compose config 通过"
