@@ -166,18 +166,36 @@ func TestProviderCRUDAndSecretRedaction(t *testing.T) {
 		t.Fatalf("old default should be cleared: %+v ok=%v err=%v", first, ok, err)
 	}
 
-	// Default cannot be deleted; non-default deletion succeeds.
-	code, _ = doRequest(t, mux, http.MethodDelete, "/api/llm/providers/"+second.ID, token, nil)
+	// 还有其它服务商时，默认不能直接删（文案要可操作）；非默认可删。
+	code, body = doRequest(t, mux, http.MethodDelete, "/api/llm/providers/"+second.ID, token, nil)
 	if code != http.StatusBadRequest {
 		t.Fatalf("deleting default should be rejected, got %d", code)
+	}
+	if !strings.Contains(string(body), "设为默认") {
+		t.Fatalf("default delete error should be actionable, got %s", body)
 	}
 	code, _ = doRequest(t, mux, http.MethodDelete, "/api/llm/providers/"+created.ID, token, nil)
 	if code != http.StatusOK {
 		t.Fatalf("deleting non-default provider failed: %d", code)
 	}
-	code, _ = doRequest(t, mux, http.MethodDelete, "/api/llm/providers/"+second.ID, token, nil)
-	if code != http.StatusBadRequest {
-		t.Fatalf("default deletion still rejected: %d", code)
+	// 只剩唯一默认时允许删除，删完不再有默认模型。
+	code, body = doRequest(t, mux, http.MethodDelete, "/api/llm/providers/"+second.ID, token, nil)
+	if code != http.StatusOK {
+		t.Fatalf("deleting sole default should succeed, got %d body=%s", code, body)
+	}
+	if rows, err := st.ListLLMProviders(ctx); err != nil || len(rows) != 0 {
+		t.Fatalf("providers should be empty after sole default delete: rows=%d err=%v", len(rows), err)
+	}
+	code, body = doRequest(t, mux, http.MethodGet, "/api/llm/status", token, nil)
+	if code != http.StatusOK {
+		t.Fatalf("status after delete=%d body=%s", code, body)
+	}
+	var status statusView
+	if err := json.Unmarshal(decodeEnvelope(t, body).Data, &status); err != nil {
+		t.Fatalf("decode status: %v", err)
+	}
+	if status.Configured || status.Count != 0 || status.Source != "none" {
+		t.Fatalf("status should be unconfigured after deleting sole provider: %+v", status)
 	}
 }
 

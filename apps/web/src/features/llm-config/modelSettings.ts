@@ -128,6 +128,43 @@ export function providerMeta(p: LLMProvider): string {
   return `${p.protocol} · ${p.model}${base}`
 }
 
+export type ProviderDeleteView = { title: string; message: string; blocked: boolean }
+
+/**
+ * 删除服务商的文案：
+ * - 还有其它服务商时的默认项：不发请求，直接给「先设为默认」的可操作提示（服务端也会拒绝）。
+ * - 唯一服务商（无论是否默认）：允许删除，但先说明删完就没有默认模型。
+ */
+export function providerDeleteView(p: LLMProvider, total: number): ProviderDeleteView {
+  const name = p.name || p.model
+  if (p.isDefault && total > 1) {
+    return {
+      title: '默认服务商不能直接删除',
+      message: `「${name}」是当前默认模型。请先把其它服务商「设为默认」，再删除它。`,
+      blocked: true,
+    }
+  }
+  if (p.isDefault) {
+    return {
+      title: '删除唯一默认模型',
+      message: `删除「${name}」后将没有默认模型，需要重新添加服务商或配置 LLM_* 环境变量。确认删除？`,
+      blocked: false,
+    }
+  }
+  return {
+    title: '删除模型服务商',
+    message: `删除「${name}」？该操作不可撤销。`,
+    blocked: false,
+  }
+}
+
+/** 列表里默认项的操作提示：多个服务商时提示先切换默认，唯一时提示删完会没有默认模型。 */
+export function defaultProviderHint(p: LLMProvider, total: number): string {
+  if (!p.isDefault) return ''
+  if (total > 1) return '当前默认模型；如需删除，请先把其它服务商设为默认。'
+  return '当前默认模型（唯一）：删除后将没有默认模型。'
+}
+
 /** 深链 /settings/models：直接打开独立模型设置弹窗。 */
 export function isModelSettingsPath(pathname: string): boolean {
   const normalized = String(pathname || '').replace(/\/+$/, '')

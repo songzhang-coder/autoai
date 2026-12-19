@@ -268,8 +268,17 @@ func (m *Module) deleteProvider(w http.ResponseWriter, r *http.Request, id strin
 		return
 	}
 	if p.IsDefault {
-		httpx.Error(w, http.StatusBadRequest, errors.New("默认服务商不能直接删除，请先把其它服务商设为默认"))
-		return
+		// 唯一服务商允许删除：删完就没有默认模型，用户可重新添加或改用 LLM_* 环境变量。
+		// 还有其它服务商时必须先切换默认，避免静默丢配置。
+		rows, err := m.ctx.Store.ListLLMProviders(r.Context())
+		if err != nil {
+			httpx.Error(w, http.StatusInternalServerError, fmt.Errorf("读取模型服务商失败: %w", err))
+			return
+		}
+		if len(rows) > 1 {
+			httpx.Error(w, http.StatusBadRequest, errors.New("默认服务商不能直接删除：请先在列表中把其它服务商「设为默认」，再删除它"))
+			return
+		}
 	}
 	if err := m.ctx.Store.DeleteLLMProvider(r.Context(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

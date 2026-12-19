@@ -75,6 +75,11 @@
   font-size: 12px;
 }
 
+.llm-hint.is-warn {
+  color: #b45309;
+  font-weight: 600;
+}
+
 .llm-notice {
   margin: 0;
   padding: 6px 10px;
@@ -213,6 +218,7 @@
 
 .llm-provider-meta,
 .llm-provider-keys,
+.llm-provider-hint,
 .llm-test-result {
   margin: 4px 0 0;
   color: var(--pc-muted);

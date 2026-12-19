@@ -15,8 +15,10 @@ import {
 import {
   LLM_PROTOCOLS,
   applyProviderPreset,
+  defaultProviderHint,
   emptyProviderForm,
   encryptionStatusView,
+  providerDeleteView,
   providerKeyLabel,
   providerMeta,
   statusView,
@@ -164,10 +166,17 @@ function ModelSettingsBody() {
     }
   }
 
-  const remove = async (p: LLMProvider) => {
+    const remove = async (p: LLMProvider) => {
+    const view = providerDeleteView(p, providers.length)
+    // 还有其它服务商时的默认项：不发删除请求，直接给「先设为默认」的可操作提示。
+    if (view.blocked) {
+      setNotice('')
+      setError(view.message)
+      return
+    }
     const ok = await confirm({
-      title: '删除模型服务商',
-      message: `删除「${p.name}」？该操作不可撤销。`,
+      title: view.title,
+      message: view.message,
       confirmLabel: '删除',
       danger: true,
     })
@@ -176,7 +185,7 @@ function ModelSettingsBody() {
     setError('')
     try {
       await deleteLLMProvider(p.id)
-      setNotice(`已删除「${p.name}」`)
+      setNotice(p.isDefault ? `已删除「${p.name}」，当前没有默认模型` : `已删除「${p.name}」`)
       await reload()
     } catch (err) {
       setError(humanError(err))
@@ -339,7 +348,12 @@ function ModelSettingsBody() {
         </form>
       ) : null}
 
-      <section className="llm-provider-list" aria-label="模型服务商列表">
+            <section className="llm-provider-list" aria-label="模型服务商列表">
+        {!loading && providers.length > 0 && !providers.some((p) => p.isDefault) ? (
+          <p className="llm-hint is-warn">
+            当前没有默认模型：请把某个服务商「设为默认」，或添加服务商；否则新会话会提示未配置模型。
+          </p>
+        ) : null}
         {loading ? (
           <p className="pc-empty">加载中…</p>
         ) : providers.length === 0 ? (
@@ -352,11 +366,14 @@ function ModelSettingsBody() {
                 <div className="llm-provider-main">
                   <div className="llm-provider-title">
                     <strong>{p.name}</strong>
-                    {p.isDefault ? <span className="llm-badge is-default">默认</span> : null}
+                                        {p.isDefault ? <span className="llm-badge is-default">当前默认</span> : null}
                     <span className="llm-badge">{p.protocol}</span>
                   </div>
                   <p className="llm-provider-meta">{providerMeta(p)}</p>
                   <p className="llm-provider-keys">{providerKeyLabel(p)}</p>
+                  {defaultProviderHint(p, providers.length) ? (
+                    <p className="llm-provider-hint">{defaultProviderHint(p, providers.length)}</p>
+                  ) : null}
                   {result ? (
                     <p className={`llm-test-result ${result.ok ? 'is-ok' : 'is-fail'}`}>
                       测试：{result.ok ? '成功' : '失败'}
