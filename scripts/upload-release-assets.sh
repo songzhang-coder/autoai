@@ -8,19 +8,22 @@
 #        [--web-dir dist/web]
 #        [--out-dir dist/release-assets]
 #        [--repo songzhang-coder/autobot]
-#        [--token-file ~/.autoai/github-token]
-#        [--dry-run]
+#        [--token-file ~/.autoai/github-token | --token-env GITHUB_TOKEN]
+#        [--no-runtime] [--wait-release-seconds 0] [--dry-run]
 #
 # 产物命名（固定）：
 #   autobot-server-linux-x64
-#   autoai-runtime-linux-x64
+#   autoai-runtime-linux-x64（--no-runtime 时跳过）
+#   autoai-runtime-linux-x64.json（清单存在时）
 #   autobot-web-<version>.tar.gz
-#   SHA256SUMS.txt
+#   SHA256SUMS.txt（本次上传文件的 sha256）
 #
 # 行为：
-#   - 从本地构建产物生成 tar/SHA256SUMS（不打印 token；token 只由 python 读文件）；
+#   - 从本地构建产物生成 tar/SHA256SUMS（不打印 token；token 只由 python 读文件或环境变量）；
 #   - 通过 GitHub API 上传到指定 release；
 #   - 幂等：同名 asset 已存在且大小一致则 SKIP；大小不同则删除旧 asset 后重新上传；
+#   - --no-runtime 供 CI 使用（CI 不构建 runtime，由本地脚本补齐 runtime 并刷新 SHA256SUMS）；
+#   - --wait-release-seconds N：按 tag 查找 Release 时最多等待 N 秒（tag push 后 Release 尚未创建）；
 #   - --dry-run 只打包并打印将上传的文件与大小，不调用网络。
 #
 # 依赖：bash、tar、sha256sum（或 shasum）、python3（标准库 urllib）。
@@ -36,6 +39,9 @@ RUNTIME_FILE="$ROOT_DIR/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64"
 WEB_DIR="$ROOT_DIR/dist/web"
 OUT_DIR="$ROOT_DIR/dist/release-assets"
 TOKEN_FILE="${HOME}/.autoai/github-token"
+TOKEN_ENV=""
+NO_RUNTIME=0
+WAIT_RELEASE=0
 DRY_RUN=0
 
 while [ $# -gt 0 ]; do
@@ -49,8 +55,11 @@ while [ $# -gt 0 ]; do
     --web-dir) WEB_DIR="${2:-}"; shift 2 ;;
     --out-dir) OUT_DIR="${2:-}"; shift 2 ;;
     --token-file) TOKEN_FILE="${2:-}"; shift 2 ;;
+    --token-env) TOKEN_ENV="${2:-}"; shift 2 ;;
+    --no-runtime) NO_RUNTIME=1; shift ;;
+    --wait-release-seconds) WAIT_RELEASE="${2:-0}"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
-    -h|--help) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -58,11 +67,20 @@ done
 [ -n "$VERSION" ] || { echo "--version is required" >&2; exit 2; }
 [ -n "$RELEASE_ID" ] || [ -n "$TAG" ] || { echo "--release-id or --tag is required" >&2; exit 2; }
 [ -f "$SERVER_FILE" ] || { echo "server file not found: $SERVER_FILE" >&2; exit 2; }
-[ -f "$RUNTIME_FILE" ] || { echo "runtime file not found: $RUNTIME_FILE" >&2; exit 2; }
 [ -d "$WEB_DIR" ] || { echo "web dir not found: $WEB_DIR" >&2; exit 2; }
-if [ "$DRY_RUN" -eq 0 ] && [ ! -f "$TOKEN_FILE" ]; then
-  echo "token file not found: $TOKEN_FILE" >&2
-  exit 2
+if [ "$NO_RUNTIME" -eq 0 ]; then
+  [ -f "$RUNTIME_FILE" ] || { echo "runtime file not found: $RUNTIME_FILE" >&2; exit 2; }
+fi
+if [ "$DRY_RUN" -eq 0 ]; then
+  if [ -n "$TOKEN_ENV" ]; then
+    if [ -z "${!TOKEN_ENV:-}" ]; then
+      echo "token env $TOKEN_ENV is empty" >&2
+      exit 2
+    fi
+  elif [ ! -f "$TOKEN_FILE" ]; then
+    echo "token file not found: $TOKEN_FILE" >&2
+    exit 2
+  fi
 fi
 
 sha256_file() {
@@ -76,35 +94,32 @@ sha256_file() {
 mkdir -p "$OUT_DIR"
 SERVER_ASSET="$OUT_DIR/autobot-server-linux-x64"
 RUNTIME_ASSET="$OUT_DIR/autoai-runtime-linux-x64"
-RUNTIME_JSON="${RUNTIME_FILE}.json"
 RUNTIME_JSON_ASSET="$OUT_DIR/autoai-runtime-linux-x64.json"
 WEB_ASSET="$OUT_DIR/autobot-web-${VERSION}.tar.gz"
 SUMS_ASSET="$OUT_DIR/SHA256SUMS.txt"
 
 cp -f "$SERVER_FILE" "$SERVER_ASSET"
-cp -f "$RUNTIME_FILE" "$RUNTIME_ASSET"
-HAS_RUNTIME_JSON=0
-if [ -f "$RUNTIME_JSON" ]; then
-  cp -f "$RUNTIME_JSON" "$RUNTIME_JSON_ASSET"
-  HAS_RUNTIME_JSON=1
-fi
-rm -f "$WEB_ASSET"
-tar -czf "$WEB_ASSET" -C "$WEB_DIR" .
-{
-  echo "$(sha256_file "$SERVER_ASSET")  autobot-server-linux-x64"
-  echo "$(sha256_file "$RUNTIME_ASSET")  autoai-runtime-linux-x64"
-  if [ "$HAS_RUNTIME_JSON" -eq 1 ]; then
-    echo "$(sha256_file "$RUNTIME_JSON_ASSET")  autoai-runtime-linux-x64.json"
+rm -f "$RUNTIME_ASSET" "$RUNTIME_JSON_ASSET" "$WEB_ASSET"
+FILES=("$SERVER_ASSET")
+SUMS_LINES=("$(sha256_file "$SERVER_ASSET")  autobot-server-linux-x64")
+if [ "$NO_RUNTIME" -eq 0 ]; then
+  cp -f "$RUNTIME_FILE" "$RUNTIME_ASSET"
+  FILES+=("$RUNTIME_ASSET")
+  SUMS_LINES+=("$(sha256_file "$RUNTIME_ASSET")  autoai-runtime-linux-x64")
+  if [ -f "${RUNTIME_FILE}.json" ]; then
+    cp -f "${RUNTIME_FILE}.json" "$RUNTIME_JSON_ASSET"
+    FILES+=("$RUNTIME_JSON_ASSET")
+    SUMS_LINES+=("$(sha256_file "$RUNTIME_JSON_ASSET")  autoai-runtime-linux-x64.json")
   fi
-  echo "$(sha256_file "$WEB_ASSET")  autobot-web-${VERSION}.tar.gz"
-} > "$SUMS_ASSET"
+fi
+tar -czf "$WEB_ASSET" -C "$WEB_DIR" .
+FILES+=("$WEB_ASSET")
+SUMS_LINES+=("$(sha256_file "$WEB_ASSET")  autobot-web-${VERSION}.tar.gz")
+printf '%s\n' "${SUMS_LINES[@]}" > "$SUMS_ASSET"
+FILES+=("$SUMS_ASSET")
 
 echo "== release assets =="
-if [ "$HAS_RUNTIME_JSON" -eq 1 ]; then
-  ls -l "$SERVER_ASSET" "$RUNTIME_ASSET" "$RUNTIME_JSON_ASSET" "$WEB_ASSET" "$SUMS_ASSET"
-else
-  ls -l "$SERVER_ASSET" "$RUNTIME_ASSET" "$WEB_ASSET" "$SUMS_ASSET"
-fi
+ls -l "${FILES[@]}"
 cat "$SUMS_ASSET"
 
 if [ "$DRY_RUN" -eq 1 ]; then
@@ -112,23 +127,42 @@ if [ "$DRY_RUN" -eq 1 ]; then
   exit 0
 fi
 
-python3 - "$REPO" "$RELEASE_ID" "$TAG" "$TOKEN_FILE" \
-  "$SERVER_ASSET" "$RUNTIME_ASSET" "$WEB_ASSET" "$SUMS_ASSET" <<'PY'
+PY_TOKEN_ARGS=()
+if [ -n "$TOKEN_ENV" ]; then
+  PY_TOKEN_ARGS=(--token-env "$TOKEN_ENV")
+else
+  PY_TOKEN_ARGS=(--token-file "$TOKEN_FILE")
+fi
+
+python3 - "$REPO" "$RELEASE_ID" "$TAG" "$WAIT_RELEASE" "${PY_TOKEN_ARGS[@]}" -- "${FILES[@]}" <<'PY'
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-repo, release_id, tag, token_file = sys.argv[1:5]
-files = sys.argv[5:]
-runtime_json = os.path.join(os.path.dirname(files[0]), 'autoai-runtime-linux-x64.json')
-if os.path.isfile(runtime_json) and runtime_json not in files:
-    files.append(runtime_json)
-token = open(os.path.expanduser(token_file), encoding='utf-8').read().strip()
+args = sys.argv[1:]
+repo, release_id, tag, wait_seconds = args[0], args[1], args[2], int(args[3] or 0)
+idx = 4
+token_file = None
+token_env = None
+while idx < len(args) and args[idx] != '--':
+    if args[idx] == '--token-file':
+        token_file = args[idx + 1]
+    elif args[idx] == '--token-env':
+        token_env = args[idx + 1]
+    idx += 2
+files = args[idx + 1:]
+
+if token_env:
+    token = os.environ.get(token_env, '').strip()
+else:
+    token = open(os.path.expanduser(token_file or ''), encoding='utf-8').read().strip()
 if not token:
-    raise SystemExit('empty token file')
+    raise SystemExit('empty token')
+
 headers = {
     'Authorization': 'Bearer ' + token,
     'Accept': 'application/vnd.github+json',
@@ -137,22 +171,32 @@ headers = {
 api = f'https://api.github.com/repos/{repo}'
 
 
-def request(method, url, data=None, extra=None):
+def request(method, url, data=None, extra=None, allow_404=False):
     h = dict(headers)
     if extra:
         h.update(extra)
     req = urllib.request.Request(url, data=data, method=method, headers=h)
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=180) as resp:
             body = resp.read()
             return resp.status, json.loads(body.decode() or '{}') if body else {}
     except urllib.error.HTTPError as err:
+        if allow_404 and err.code == 404:
+            return 404, {}
         detail = err.read().decode(errors='replace')[:500]
         raise SystemExit(f'{method} {url} failed: HTTP {err.code} {detail}')
 
 
 if not release_id:
-    status, rel = request('GET', f'{api}/releases/tags/{urllib.parse.quote(tag)}')
+    deadline = time.time() + max(0, wait_seconds)
+    while True:
+        status, rel = request('GET', f'{api}/releases/tags/{urllib.parse.quote(tag)}', allow_404=True)
+        if status == 200:
+            break
+        if time.time() >= deadline:
+            raise SystemExit(f'release for tag {tag} not found after waiting {wait_seconds}s')
+        print(f'waiting for release tag {tag} ...')
+        time.sleep(10)
     release_id = str(rel['id'])
 release_id = str(release_id)
 status, rel = request('GET', f'{api}/releases/{release_id}')
@@ -162,16 +206,6 @@ status, listing = request('GET', f'{api}/releases/{release_id}/assets?per_page=1
 rows = listing if isinstance(listing, list) else listing.get('assets', [])
 existing = {row['name']: row for row in rows}
 
-
-def delete_asset(name):
-    row = existing.get(name)
-    if not row:
-        return
-    request('DELETE', f"{api}/releases/assets/{row['id']}")
-    print(f'DELETED {name} (id={row["id"]})')
-    existing.pop(name, None)
-
-
 for path in files:
     name = os.path.basename(path)
     size = os.path.getsize(path)
@@ -180,7 +214,9 @@ for path in files:
         print(f'SKIP {name} already uploaded size={size}')
         continue
     if row:
-        delete_asset(name)
+        request('DELETE', f"{api}/releases/assets/{row['id']}")
+        print(f'DELETED {name} (id={row["id"]})')
+        existing.pop(name, None)
     upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={urllib.parse.quote(name)}"
     with open(path, 'rb') as fh:
         data = fh.read()

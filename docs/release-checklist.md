@@ -22,7 +22,8 @@
 - [ ] annotated tag：`git tag -a vX.Y.Z -m 'vX.Y.Z'` → `git push origin refs/tags/vX.Y.Z`；核对 `git ls-remote origin main refs/tags/vX.Y.Z` 与 `vX.Y.Z^{}` 指向同一 commit
 - [ ] GitHub Release（latest，非 draft/prerelease）：标题 `vX.Y.Z`，正文包含「新增 / 重构 / 验证 / 升级提示」，长度适中；发布说明草稿可先落盘 `autoai-release-notes-vX.Y.Z.md`
 - [ ] 等待 CI 三个 workflow 全绿：`ci`、`flutter`、`cargo`（记录 run id；若失败先修复再重跑；外部限流可用 GitHub UI 重跑失败 jobs）
-- [ ] 上传预编译产物到 Release：`scripts/upload-release-assets.sh --version X.Y.Z --tag vX.Y.Z`（生成/上传 `autobot-server-linux-x64`、`autoai-runtime-linux-x64`(+`.json`)、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`；幂等：同名同大小 SKIP，大小不同先删后传）
+- [ ] 预编译产物：tag push 会自动触发 `release-assets` 工作流（`workflow_dispatch` 可指定 tag，内置 `GITHUB_TOKEN`），构建并幂等上传 `autobot-server-linux-x64`、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`；等待该 run 成功
+- [ ] 补齐 runtime：在本机 `bun run build:runtime` 后执行 `scripts/upload-release-assets.sh --version X.Y.Z --tag vX.Y.Z`，幂等上传 `autoai-runtime-linux-x64`(+`.json`) 并刷新 `SHA256SUMS.txt`（同名同大小 SKIP，大小不同先删后传）
 - [ ] 从 Release 实际下载至少一个 asset 并核对 size 与 `SHA256SUMS.txt`（见第 4 节验收）
 
 ## 3. 构建与部署
