@@ -24,7 +24,7 @@
 - [ ] 等待 CI 三个 workflow 全绿：`ci`、`flutter`、`cargo`（记录 run id；若失败先修复再重跑；外部限流可用 GitHub UI 重跑失败 jobs）
 - [ ] 预编译产物：tag push 会自动触发 `release-assets` 工作流（`workflow_dispatch` 可指定 tag，内置 `GITHUB_TOKEN`），两个 job 依次运行：
   - `assets`：构建并幂等上传 `autobot-server-linux-x64`、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`
-  - `runtime`：安装 Rust 1.96.0 + `pkg-config`/`libasound2-dev`，构建 Linux x64 runtime 并上传 `autoai-runtime-linux-x64`(+`.json`)，将其合并进 `SHA256SUMS.txt`
+  - `runtime`：在 **ubuntu-22.04** 上安装 Rust 1.96.0 + `pkg-config`/`libasound2-dev`，构建 Linux x64 runtime（glibc 2.35 兼容，避免 24.04 产物的 GLIBC_2.38/2.39 依赖）并上传 `autoai-runtime-linux-x64`(+`.json`)，将其合并进 `SHA256SUMS.txt`
   - 工具链已 pin 到 CI 发布基线（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）；等待 `release-assets` run 与其两个 job 均成功
 - [ ] **发布标准：以 CI 构建产物为发布与部署标准**——部署时下载 Release 的 5 个资产（`autobot-server-linux-x64`、`autoai-runtime-linux-x64`(+`.json`)、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`），先 `sha256sum -c SHA256SUMS.txt` 校验，再原样部署到 `dist/server/agent-go`、`.ws-agents/runtime-artifacts/`、`dist/web/`；若 CI 产物不可用于部署（如 glibc 兼容问题），须在报告说明原因并用 `scripts/upload-release-assets.sh --version X.Y.Z --tag vX.Y.Z` 以本地制品替换对应资产、刷新 `SHA256SUMS.txt`，保证 Release 与部署一致
 - [ ] 从 Release 实际下载至少一个 asset 并核对 size 与 `SHA256SUMS.txt`（见第 4 节验收）

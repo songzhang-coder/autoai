@@ -180,7 +180,7 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 
 - **Where they go**: `autobot-server-linux-x64` → `dist/server/agent-go` (rename + `chmod +x`); extract `autobot-web-<version>.tar.gz` into `dist/web/` (the archive root contains `index.html`/`assets/`); `autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`; keep the matching `.json` manifest next to the binary — **recommended** because `/api/runtime/version` and `scripts/smoke.sh` read it (regenerate with `bun run build:runtime` if missing).
 - The artifact directory can be relocated via `AUTOAI_RUNTIME_ARTIFACTS` as long as filenames stay the same.
-- Maintainer note: the CI `release-assets` workflow (tag push / manual dispatch) builds with pinned toolchains (Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0) and uploads server, web, the Linux runtime (+`.json`) and SHA256SUMS. CI-built artifacts are the release standard; after deployment run `scripts/verify-release-assets.sh --tag vX.Y.Z` to enforce that release asset hashes equal deployed files (mismatch fails).
+- Maintainer note: the CI `release-assets` workflow (tag push / manual dispatch) builds with pinned toolchains (Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0; the runtime is built on ubuntu-22.04 for glibc 2.35 compatibility) and uploads server, web, the Linux runtime (+`.json`) and SHA256SUMS. CI-built artifacts are the release standard; after deployment run `scripts/verify-release-assets.sh --tag vX.Y.Z` to enforce that release asset hashes equal deployed files (mismatch fails).
 - After starting the service, run `scripts/smoke.sh` (see the previous section) to verify `/healthz`, `/` hash, and runtime version; always verify downloads against `SHA256SUMS.txt` first.
 
 ## 5. Backup, upgrade, and rollback
