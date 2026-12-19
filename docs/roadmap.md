@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.11）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.12）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -62,6 +62,13 @@
 - ✅ 发布工程：新增只读自检脚本 `scripts/smoke.sh`（检查 `/healthz`、`/` 静态哈希、`/settings/models`、`/api/nope` 404、runtime 版本/哈希、未登录 401、pidfile 进程与日志错误计数，全部只读不写库不登录不重启），CI 增加 `bash -n scripts/smoke.sh`；新增 `docs/release-checklist.md`（发布前/发布/部署/部署后/回滚清单），README、README.en、CONTRIBUTING 与 quickstart 均已链接。
 - ✅ 结构治理第七批：web `HostBotSettingsModal.tsx` 1,104 → 972 行，纯函数抽到 `botSettingsModel.ts`（目录/搜索目录/设置目录/标题占位/提交禁用判定）并新增 9 组单测；Go `internal/channel/host_rpc.go` 927 → 824 行，表单路由、会话摘要/分页/时间与 `channel.reply` 判定辅助迁到 `host_rpc_format.go` 并补单测。
 - ✅ v0.2.11：版本统一、CHANGELOG（含 compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
+
+## P13 维护批次（2026-12-19）
+
+- ✅ 添加本机上线自动探测：`OnboardingCard` 生成安装命令后只读轮询 `GET /api/runtime/terminals`（每 3 秒、最长 5 分钟，卸载/关闭即清理定时器）；检测到任意在线终端后显示「已检测到设备上线」并把主按钮切换为「去新建助手」，支持手动「停止检测」/「重新检测」与离线时直接继续；纯逻辑抽到 `onboardingTerminalProbe.ts` 并用 mock API + fake timers 覆盖上线切换、超时、停止清理与瞬时错误重试。
+- ✅ 文档：quickstart（中英）与 FAQ（中英）补充「添加本机后一直离线 / 如何确认上线」的排查说明；新建助手弹窗已有的空环境「添加本机」提示经核对保持可用。
+- ✅ 结构治理第八批：Go `internal/common/store/bots.go` 903 → 748 行，wake 块解析/编码/到期/合并/时间等纯辅助迁到 `bot_wake.go`（162 行）并新增 5 组单测。
+- ✅ v0.2.12：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
 ## 长期（持续）
 

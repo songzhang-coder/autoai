@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-19
+
+Maintenance release: automatic read-only online detection after adding a local machine, onboarding troubleshooting docs, and the eighth behavior-preserving structure refactor.
+
+### Added
+
+- Onboarding card: after generating a local-machine install command, it polls `GET /api/runtime/terminals` every 3 seconds for up to 5 minutes (read-only, timers cleaned up on unmount/close). When any terminal reports `online:true` it shows a green "device detected online" notice and switches the primary button to "Create assistant"; manual "Stop checking" / "Check again" and proceeding while offline remain available. Pure polling logic lives in `onboardingTerminalProbe.ts` with mock-API + fake-timer tests (online transition, timeout, stop/unmount cleanup, transient fetch errors).
+
+### Changed
+
+- Docs: `docs/quickstart.md`, `docs/quickstart.en.md`, and `docs/faq.md` (Chinese + English) now explain how to confirm a local machine came online and how to troubleshoot a device that stays offline.
+- Structure (Go, behavior-preserving): `internal/common/store/bots.go` 903 → 748 lines; wake block parsing/encoding/due/merge/time helpers moved to `bot_wake.go` (162 lines), with new unit tests in `bot_wake_test.go`.
+- The new-assistant workspace empty state already guides users to "Add local machine" / refresh after online; verified unchanged.
+
+### Verified
+
+- Web unit tests 339 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures).
+- `scripts/smoke.sh` run against the deployed v0.2.12 gateway: all 7 checks PASS; login cycle, `/api/llm/status` encryption status, DB, env permissions, and post-marker logs verified.
+
+
 ## [0.2.11] - 2026-12-19
 
 Maintenance release: read-only release smoke check and checklist, seventh behavior-preserving structure refactor, and synchronized deployment verification.
@@ -339,7 +360,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.11...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.12...HEAD
+[0.2.12]: https://github.com/songzhang-coder/autobot/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/songzhang-coder/autobot/compare/v0.2.10...v0.2.11
 [0.2.9]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.9
 [0.2.8]: https://github.com/songzhang-coder/autobot/releases/tag/v0.2.8
