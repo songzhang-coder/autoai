@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-19
+
+Maintenance release: verify the ubuntu-22.04 CI runtime as the sole release standard, plus the fourteenth behavior-preserving structure refactor.
+
+### Changed
+
+- Release standard hardened: CI-built artifacts are the **only** publish/deploy standard. The `runtime` job must build on `ubuntu-22.04` (glibc 2.35); ubuntu-24.04 binaries require GLIBC_2.38/2.39 and cannot run on 22.04 hosts. Release/deploy docs now state this explicitly, and `scripts/verify-release-assets.sh --tag vX.Y.Z` must pass after rollout.
+- Host requirement corrected to **glibc >= 2.35** for prebuilt runtimes (README / README.en / quickstart / self-hosting).
+- Structure (Go, behavior-preserving): `internal/common/store/session_history.go` 760 → 552 lines; title/summary/replay-paging pure helpers moved to `session_history_format.go`, with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-host/hostContentTabs.ts` 645 → 408 lines; shelf/layout operations moved to `hostContentTabsLayout.ts` (re-exported from the original module), with new tests.
+
+### Verified
+
+- Web unit tests 366 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- v0.2.18 release assets are all CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 PASS and `scripts/verify-release-assets.sh --tag v0.2.18` PASS with the deployed CI runtime.
+
+
 ## [0.2.17] - 2026-12-19
 
 Maintenance release: aligned CI/local runtime build differences with a CI-artifact release standard and hard release-to-deploy verification, plus the thirteenth structure refactor and apple-cf 0.12.0.
@@ -469,7 +487,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.17...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.18...HEAD
+[0.2.18]: https://github.com/songzhang-coder/autobot/compare/v0.2.17...v0.2.18
 [0.2.17]: https://github.com/songzhang-coder/autobot/compare/v0.2.16...v0.2.17
 [0.2.16]: https://github.com/songzhang-coder/autobot/compare/v0.2.15...v0.2.16
 [0.2.15]: https://github.com/songzhang-coder/autobot/compare/v0.2.14...v0.2.15

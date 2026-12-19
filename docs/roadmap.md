@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.17）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.18）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -102,6 +102,13 @@
 - ✅ 依赖升级：合入 `apple-cf` 0.11.7 → 0.12.0（Dependabot 分支 `dependabot/cargo/apps/runtime/apple-cf-0.12.0`），`cargo test --features headless --locked` 与 runtime 构建通过。
 - ✅ 结构治理第十三批：Go `internal/bots/life.go` 869 → 663 行，wake/sleep/cron/告警纯辅助迁到 `life_helpers.go` + 单测；Web `HostBotTimeline.tsx` 554 → 466 行，`ImBubble` 与模型辅助迁到 `hostBotTimelineModel.tsx` + 单测。
 - ✅ v0.2.17：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，CI 四绿（release-assets run `50424507999` 两 job success）；实测 CI runtime（ubuntu-latest/24.04）在本机 22.04 报 `GLIBC_2.38/2.39 not found`，已将 runtime runner 改为 ubuntu-22.04（`74e5660`，PAT 无 Actions dispatch 权限，待下个 tag 验证）；v0.2.17 部署采用 CI 的 server/web + 本地构建 runtime(+json)（`--runtime-only` 合并 SHA256SUMS），`scripts/smoke.sh` 7/7 与 `scripts/verify-release-assets.sh` 6/6 均 PASS。
+
+## P19 维护批次（2026-12-19）
+
+- ✅ ubuntu-22.04 CI runtime 验证与唯一发布标准：`release-assets.yml` 的 `runtime` job 固定 `ubuntu-22.04`（glibc 2.35），v0.2.18 tag push 实测；Release 5 个资产全部由 CI 构建（server/web/runtime/runtime.json/SHA256SUMS），部署直接使用 CI runtime，`scripts/verify-release-assets.sh --tag v0.2.18` 硬校验 Release 与部署一致。
+- ✅ 宿主兼容要求固化：README / README.en / quickstart / self-hosting 明确预编译 runtime 需 glibc ≥ 2.35（Ubuntu 22.04+），24.04 产物 GLIBC_2.38/2.39 不可用于 22.04；release-checklist 写明「CI 构建为唯一标准」与不兼容时的 patch tag 处理流程。
+- ✅ 结构治理第十四批：Go `internal/common/store/session_history.go` 760 → 552 行，标题/摘要/回放分页纯辅助迁到 `session_history_format.go` + 单测；Web `hostContentTabs.ts` 645 → 408 行，架子/布局操作迁到 `hostContentTabsLayout.ts` + 单测。
+- ✅ v0.2.18：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量部署验收（CI runtime 构建结果见 `/home/autoai/autobot-p19-report.md`）。
 
 ## 长期（持续）
 
