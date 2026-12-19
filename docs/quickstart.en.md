@@ -115,7 +115,7 @@ The agent needs a machine it can execute on (local or SSH):
 | No "Local login" on the login page | Set `WS_LOCAL_LOGIN=1` and restart; use Google/OIDC in production. |
 | Workspace stays offline after "Add local machine" | The onboarding card auto-polls terminals every 3s for up to 5 minutes; if it never turns online, check the runtime process and outbound network on the target machine, confirm the full install command ran there, and regenerate the command if the ticket expired. |
 | Port 8765 already in use | Set `AUTOBOT_PORT` (Docker) or the listen/port env, or free the port. |
-| Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`, and glibc ≥ 2.34. |
+| Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`; prebuilt runtimes need glibc ≥ 2.35 (Ubuntu 22.04+). |
 
 ## Next steps
 

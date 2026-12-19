@@ -39,7 +39,7 @@ autobot is an agent runtime built around a **Go WebSocket gateway** (`agent-go`)
 - Go 1.26+ (see `apps/server/go.mod`)
 - Rust 1.96+ (only needed to build `autoai-runtime`; dependencies locked in `Cargo.lock` require 1.96)
 - On Linux, building the runtime also needs a C compiler, a C++ compiler (`g++`; `openh264-sys2` requires a C++ toolchain), `pkg-config`, and the ALSA development headers (Debian/Ubuntu: `build-essential pkg-config libasound2-dev`), plus `libstdc++-11-dev` (or the matching libstdc++ development package) and `linux-libc-dev`; the binary needs `libasound.so.2` at runtime. A missing dependency causes `cargo build` to exit 101 or fail at link time
-- Running `autoai-runtime` on Linux requires **glibc >= 2.34** (for example Ubuntu 22.04+, Debian 12+, or RHEL 9+); systems such as CentOS 7 (glibc 2.17) are currently not supported. The install script pre-checks glibc before downloading and exits with a clear error below 2.34 instead of downloading the binary
+- Running `autoai-runtime` on Linux requires **glibc >= 2.35** (for example Ubuntu 22.04+, Debian 12+, or RHEL 9+); prebuilt Release runtimes are built on Ubuntu 22.04 — 24.04-built binaries require GLIBC_2.38/2.39 and cannot run on 22.04 hosts. Systems such as CentOS 7 (glibc 2.17) are currently not supported. The install script pre-checks glibc before downloading and exits with a clear error instead of downloading the binary
 - PostgreSQL 14+ (migrations run automatically on first start)
 
 ## Clone, build, and run

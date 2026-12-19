@@ -171,7 +171,7 @@ autobot 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 - Go 1.26+（与 `apps/server/go.mod` 一致）
 - Rust 1.96+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH。`Cargo.lock` 锁定的依赖要求 1.96，低于此版本会报依赖不支持当前 rustc）
 - Linux 上编 runtime 还需要 C 编译器、C++ 编译器（`g++`，依赖 `openh264-sys2` 需要 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`；运行时需要 `libasound.so.2`。缺任一依赖会出现 `cargo build` exit 101 或链接失败
-- Linux 运行 `autoai-runtime` 需要 **glibc ≥ 2.34**（例如 Ubuntu 22.04+ / Debian 12+ / RHEL 9+）；CentOS 7 等 glibc 2.17 的系统当前不支持。安装脚本在下载前会预检 glibc，低于 2.34 时会给出明确错误并退出，不会继续下载
+- Linux 运行 `autoai-runtime` 需要 **glibc ≥ 2.35**（例如 Ubuntu 22.04+ / Debian 12+ / RHEL 9+）；Release 预编译 runtime 在 Ubuntu 22.04 构建，24.04 产物需要 GLIBC_2.38/2.39，不能用于 22.04 宿主。CentOS 7 等 glibc 2.17 的系统当前不支持。安装脚本在下载前会预检 glibc，低于要求时会给出明确错误并退出，不会继续下载
 - PostgreSQL 14+（Go 服务持久化层；首次启动自动迁移）
 
 ### PostgreSQL 配置

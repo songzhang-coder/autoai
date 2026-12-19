@@ -16,6 +16,7 @@
 | PostgreSQL | Dedicated service listening on loopback only | `127.0.0.1:5432` or `15432` |
 
 > Principle: **keep the gateway and database on the same host and bind PostgreSQL to `127.0.0.1`**; expose only Nginx on 443.
+> Linux hosts should be **Ubuntu 22.04 / glibc >= 2.35** or newer: official CI prebuilt runtimes are built on ubuntu-22.04; binaries built on 24.04 require GLIBC_2.38/2.39 and cannot run on 22.04.
 
 ## 2. Environment variable reference
 

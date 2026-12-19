@@ -115,7 +115,7 @@ Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
 | 登录页没有「本地登录」 | `.env` 里 `WS_LOCAL_LOGIN=1` 后重启网关；生产环境请改用 Google/OIDC。 |
 | 「添加本机」后环境一直离线 | 引导卡片会自动轮询终端上线（每 3 秒、最长 5 分钟）；一直未出现「已检测到设备上线」时，在目标机检查 runtime 进程与网络出站，确认安装命令在该机器完整执行、未被防火墙拦截，票据过期则重新生成。 |
 | 端口 8765 被占用 | 设 `AUTOBOT_PORT`（Docker）或 `WS_LISTEN`/端口相关 env；或先释放端口。 |
-| 构建 runtime 失败 | 检查 Rust ≥ 1.96、`build-essential`、`pkg-config`、`libasound2-dev`，glibc ≥ 2.34。 |
+| 构建 runtime 失败 | 检查 Rust ≥ 1.96、`build-essential`、`pkg-config`、`libasound2-dev`；运行预编译 runtime 需 glibc ≥ 2.35（Ubuntu 22.04+）。 |
 
 ## 下一步
 
