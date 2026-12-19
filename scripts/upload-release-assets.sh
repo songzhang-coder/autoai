@@ -156,7 +156,7 @@ else
   PY_TOKEN_ARGS=(--token-file "$TOKEN_FILE")
 fi
 
-python3 - "$REPO" "$RELEASE_ID" "$TAG" "$WAIT_RELEASE" "${PY_TOKEN_ARGS[@]}" -- "${FILES[@]}" <<'PY'
+python3 - "$REPO" "$RELEASE_ID" "$TAG" "$WAIT_RELEASE" "${PY_TOKEN_ARGS[@]}" "${PY_MODE_ARGS[@]}" -- "${FILES[@]}" <<'PY'
 import hashlib
 import json
 import os
