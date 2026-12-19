@@ -108,7 +108,7 @@
 - ✅ ubuntu-22.04 CI runtime 验证与唯一发布标准：`release-assets.yml` 的 `runtime` job 固定 `ubuntu-22.04`（glibc 2.35），v0.2.18 tag push 实测；Release 5 个资产全部由 CI 构建（server/web/runtime/runtime.json/SHA256SUMS），部署直接使用 CI runtime，`scripts/verify-release-assets.sh --tag v0.2.18` 硬校验 Release 与部署一致。
 - ✅ 宿主兼容要求固化：README / README.en / quickstart / self-hosting 明确预编译 runtime 需 glibc ≥ 2.35（Ubuntu 22.04+），24.04 产物 GLIBC_2.38/2.39 不可用于 22.04；release-checklist 写明「CI 构建为唯一标准」与不兼容时的 patch tag 处理流程。
 - ✅ 结构治理第十四批：Go `internal/common/store/session_history.go` 760 → 552 行，标题/摘要/回放分页纯辅助迁到 `session_history_format.go` + 单测；Web `hostContentTabs.ts` 645 → 408 行，架子/布局操作迁到 `hostContentTabsLayout.ts` + 单测。
-- ✅ v0.2.18：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量部署验收（CI runtime 构建结果见 `/home/autoai/autobot-p19-report.md`）。
+- ✅ v0.2.18：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；`release-assets` run `50426832269` success（assets + **ubuntu-22.04 runtime** 两 job success），CI runtime `b0ca76f8…`/23,285,096 B 在宿主 22.04（glibc 2.35）`--help` 与隔离连接重试均正常；Release 5 个资产全部为 CI 产物，部署 CI runtime 后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.18` 6/6 PASS。CI `flutter` attempt1 `Build debug APK` 失败（外部构建瞬时问题），UI 重跑 attempt2 success；`cargo` 外部 workflow 本批无依赖变更未触发（apple-cf 0.12 的 cargo run 50424655672 success 已在 P17/P18 记录）。
 
 ## 长期（持续）
 
