@@ -225,9 +225,10 @@ jobs:
           else
             url="${base}/download/${RELEASE_TAG}"
           fi
-          # Release 资产可能还在上传（或 latest 刚到），重试等待。
+          # Release 资产可能还在上传（或 latest 刚到），重试等待（最长约 20 分钟：
+          # release-assets 五平台构建 + 上传实测约 10 分钟，留足余量避免竞态失败）。
           got=0
-          for i in $(seq 1 60); do
+          for i in $(seq 1 120); do
             if curl -fsSL -o autoai-runtime-linux-arm64 "${url}/autoai-runtime-linux-arm64" \
               && curl -fsSL -o autoai-runtime-linux-arm64.json "${url}/autoai-runtime-linux-arm64.json"; then
               got=1; break
