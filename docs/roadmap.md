@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.12）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.13）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -69,6 +69,12 @@
 - ✅ 文档：quickstart（中英）与 FAQ（中英）补充「添加本机后一直离线 / 如何确认上线」的排查说明；新建助手弹窗已有的空环境「添加本机」提示经核对保持可用。
 - ✅ 结构治理第八批：Go `internal/common/store/bots.go` 903 → 748 行，wake 块解析/编码/到期/合并/时间等纯辅助迁到 `bot_wake.go`（162 行）并新增 5 组单测。
 - ✅ v0.2.12：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
+
+## P14 维护批次（2026-12-19）
+
+- ✅ 自助部署与运维文档：新增中英文 `docs/self-hosting.md` / `docs/self-hosting.en.md`（环境变量参考表、systemd 最小权限 unit、Nginx 反代 + WebSocket + HTTPS、备份/升级/回滚、安全提示与故障排查），README、README.en 与 quickstart 中英已链接。
+- ✅ 结构治理第九批：Go `internal/common/store/session_events.go` 872 → 476 行，会话回放/折叠/上下文纯辅助迁到 `session_replay.go`（406 行）并新增 3 个单测；Web `HostBotList.tsx` 987 → 831 行，选项加载与纯解析辅助迁到 `hostBotListOptions.ts` 并新增 3 组单测。
+- ✅ v0.2.13：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
 ## 长期（持续）
 

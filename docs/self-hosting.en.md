@@ -1,0 +1,228 @@
+# Self-hosting and long-term operations
+
+> For users who want to run autobot on their own server long-term. After reading this you can: configure environment variables → run under systemd → reverse proxy with Nginx HTTPS (including WebSocket) → back up / upgrade / roll back → run the post-deploy smoke check.
+> Related: [5-minute quickstart](quickstart.en.md), [release checklist](release-checklist.md), [FAQ](faq.md), [model configuration](llm-config.md), [secret encryption design](llm-providers-secrets.md).
+
+## 1. Components and suggested layout
+
+| Component | Description | Suggested path |
+|---|---|---|
+| Go gateway `agent-go` | HTTP API + static frontend + `/ws` realtime channel | `/opt/autobot/dist/server/agent-go` |
+| Static web assets | Output of `bun run build:web` | `/opt/autobot/dist/web` |
+| Data directory | Agent workspaces, plugins, session work dirs | `/var/lib/autobot/agents` |
+| Download directory | Upload/download scratch files | `/var/lib/autobot/download` |
+| Env file | Readable only by root / service user | `/etc/autobot/gateway.env` (`chmod 600`, `chown autobot:autobot`) |
+| Logs | Collected via systemd/journald or redirection | `journalctl -u autobot-gateway` |
+| PostgreSQL | Dedicated service listening on loopback only | `127.0.0.1:5432` or `15432` |
+
+> Principle: **keep the gateway and database on the same host and bind PostgreSQL to `127.0.0.1`**; expose only Nginx on 443.
+
+## 2. Environment variable reference
+
+> Only names, purposes, and placeholder examples are listed. **Never commit real secrets, paste them into issues, or share logs containing them.** Replace every `<...>` placeholder. The gateway source is authoritative; check `apps/server` for additional optional variables. Keep the env file `chmod 600`.
+
+### Network and paths
+
+| Variable | Purpose | Default / placeholder |
+|---|---|---|
+| `WS_LISTEN` | Gateway listen address | `127.0.0.1` (behind Nginx) |
+| `WS_PORT` | Gateway listen port | `18080` |
+| `WS_STATIC_DIR` | Static web directory | `/opt/autobot/dist/web` |
+| `WS_AGENTS_ROOT` | Assistant workspace root | `/var/lib/autobot/agents` |
+| `WS_DOWNLOAD_DIR` | Download/temp directory | `/var/lib/autobot/download` |
+| `AUTOAI_RUNTIME_ARTIFACTS` | Runtime artifact directory (overrides default) | `/opt/autobot/runtime-artifacts` |
+| `AUTH_PUBLIC_URL` | Public URL (login redirects, absolute links) | `https://autobot.example.com` |
+| `AUTOAI_HTTP_ORIGIN` | Allowed web origin (CORS/Origin) | `https://autobot.example.com` |
+| `WS_TLS` / `WS_TLS_CERT` / `WS_TLS_KEY` | Gateway-native TLS (usually terminated at Nginx; set `0`) | `0` / `<cert-path>` / `<key-path>` |
+| `LOG_LEVEL` | Log verbosity | `info` |
+| `DATABASE_URL` | PostgreSQL DSN | `postgres://<user>:<password>@127.0.0.1:15432/<db>?sslmode=disable` |
+
+### Security and login
+
+| Variable | Purpose | Default / placeholder |
+|---|---|---|
+| `WS_LOCAL_LOGIN` | Enables zero-config local login (`/api/auth/local/login`); **local demos only, disable in production** | `0` (omit or `0` in production) |
+| `AUTOBOT_SECRET_KEY` | Master key for AES-256-GCM at-rest encryption of provider keys; **back up separately from the database** | `<32-byte random master key>` (e.g. `openssl rand -base64 32`) |
+| `AUTOBOT_SECRET_KEY_VERSION` | Master key version for rotation | `1` |
+| `AUTOBOT_SECRET_KEYS` | Previous master keys used during rotation | `<old-version=old-key,...>` (see implementation format) |
+| `GOOGLE_*` / `OIDC_*` | Google / OIDC login settings (see `docs/google-login.md`, `docs/sso-oidc.md`) | `<client-id>` / `<client-secret>` etc. |
+
+### Model defaults (`LLM_*`, optional; DB default provider takes precedence)
+
+| Variable | Purpose | Default / placeholder |
+|---|---|---|
+| `LLM_PROVIDER` | Protocol family | `openai` |
+| `LLM_BASE_URL` | Model API base URL | `https://llm.example.com/v1` |
+| `LLM_MODEL` | Default model name | `<model-name>` |
+| `LLM_API_KEY` | Model API key | `<api-key>` |
+| `LLM_AUTH_TOKEN` | Bearer token alternative to `LLM_API_KEY` | `<auth-token>` |
+
+> You can also configure providers in the UI at `/settings/models` (stored encrypted in the database). The DB default provider wins over `LLM_*` and hot-reloads without restarting the gateway. Keep env secrets only in the env file — never in command-line arguments or logs.
+
+## 3. systemd unit example
+
+Save as `/etc/systemd/system/autobot-gateway.service` (adjust paths/user as needed):
+
+```ini
+[Unit]
+Description=autobot gateway
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=autobot
+Group=autobot
+WorkingDirectory=/opt/autobot
+EnvironmentFile=/etc/autobot/gateway.env
+ExecStart=/opt/autobot/dist/server/agent-go
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+# Least-privilege hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/autobot
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and inspect logs:
+
+```bash
+sudo useradd --system --home /var/lib/autobot --shell /usr/sbin/nologin autobot
+sudo install -d -o autobot -g autobot -m 750 /opt/autobot /var/lib/autobot
+sudo install -m 600 -o root -g root /dev/null /etc/autobot/gateway.env   # fill env vars, keep 600
+sudo chown autobot:autobot /etc/autobot/gateway.env
+sudo systemctl daemon-reload
+sudo systemctl enable --now autobot-gateway
+journalctl -u autobot-gateway -f
+```
+
+If the gateway writes a log file or the runtime needs other paths, add them to `ReadWritePaths`; avoid disabling `ProtectSystem` wholesale.
+
+## 4. Nginx reverse proxy + WebSocket + HTTPS example
+
+```nginx
+# /etc/nginx/conf.d/autobot.conf
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name autobot.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name autobot.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/autobot.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/autobot.example.com/privkey.pem;
+
+    client_max_body_size 64m;
+
+    location / {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # WebSocket (/ws and runtime device channel)
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+}
+```
+
+Reload: `sudo nginx -t && sudo systemctl reload nginx`. If you use a CDN, ensure WebSocket timeouts are long enough and `AUTOAI_HTTP_ORIGIN` matches the public origin so cookies stay same-origin.
+
+## 5. Backup, upgrade, and rollback
+
+### 5.1 Backup (schedule daily)
+
+```bash
+# 1) Database (replace <...> with your DSN)
+pg_dump --format=custom --file="/var/backups/autobot/autobot-$(date +%F).dump" \
+  "postgres://<user>:<password>@127.0.0.1:15432/<db>?sslmode=disable"
+
+# 2) Workspace/data directory
+tar -czf "/var/backups/autobot/data-$(date +%F).tar.gz" -C /var/lib/autobot agents
+
+# 3) Deployed artifacts and config
+tar -czf "/var/backups/autobot/dist-$(date +%F).tar.gz" -C /opt/autobot dist
+# Store gateway.env separately and encrypted; do not keep it on the same host as DB backups
+```
+
+Critical: **keep `AUTOBOT_SECRET_KEY` (and old keys) separately from database backups**. Losing the master key makes stored provider keys unrecoverable.
+
+### 5.2 Upgrade
+
+1. Read [release-checklist.md](release-checklist.md) and record the current version and hashes (`scripts/smoke.sh` verifies them).
+2. Back up first (see 5.1), especially the database and `gateway.env`.
+3. Fetch/download and build (or use GitHub Releases artifacts):
+   ```bash
+   git fetch --tags && git checkout vX.Y.Z
+   bun install --frozen-lockfile
+   bun run build:web && bun run build:server
+   # rebuild runtime if needed: bun run build:runtime
+   ```
+4. Switch in order: backup → stop service → replace `dist/web`, `dist/server/agent-go`, runtime artifacts (prefer temp file + atomic `mv`) → start:
+   ```bash
+   sudo systemctl stop autobot-gateway
+   # replace /opt/autobot/dist/... and runtime artifacts atomically
+   sudo systemctl start autobot-gateway
+   ```
+5. Read-only post-deploy smoke check (no DB writes, no login, no restart):
+   ```bash
+   scripts/smoke.sh --base-url https://autobot.example.com \
+     --static-dir /opt/autobot/dist/web \
+     --server-file /opt/autobot/dist/server/agent-go \
+     --runtime-file /opt/autobot/runtime-artifacts/autoai-runtime-linux-x64 \
+     --log /var/log/autobot/gateway.log --pidfile /run/autobot/gateway.pid
+   ```
+   With systemd/journald you may omit `--log`/`--pidfile` (those checks report SKIP); the rest still run.
+6. Check `/settings/models` deep link, login/logout cycle, and model status in a browser.
+
+### 5.3 Rollback
+
+1. `sudo systemctl stop autobot-gateway`.
+2. Restore database (`pg_restore`), `dist/`, runtime artifacts, and `gateway.env` (if changed) from the pre-upgrade backup.
+3. `sudo systemctl start autobot-gateway`, then run `scripts/smoke.sh` to confirm `/healthz`, `/` hash, and runtime version match the old release.
+4. To revert source, check out the previous tag or `git revert` and re-release per [release-checklist.md](release-checklist.md).
+
+## 6. Security notes
+
+- **`WS_LOCAL_LOGIN=1` is for local demos only**: anyone who can reach the port can enter as the local user. Disable it in production and use Google/OIDC or proxy authentication.
+- **Secrets only in the env file**: `chmod 600`; never commit them, pass them in argv, or print them in logs/issues. Back up `AUTOBOT_SECRET_KEY(_VERSION)` separately from the database.
+- **No secrets in logs**: API responses only expose booleans such as `hasApiKey`; never `cat` or share `gateway.env` while troubleshooting.
+- **Device tickets are sensitive**: install commands generated by "Add local machine" contain a device token; regenerate if leaked. Keep `--no-restart` when installing on a host that already runs an AutoAI runtime.
+- **Minimize exposure**: bind PostgreSQL to `127.0.0.1`, bind the gateway to `127.0.0.1` behind Nginx TLS, and open only 80/443.
+- **Regular checks**: run `scripts/smoke.sh`, inspect ERROR lines in `journalctl -u autobot-gateway`, and verify backups are restorable.
+
+## 7. Troubleshooting
+
+- `/healthz` not 200: check `journalctl -u autobot-gateway` startup logs (database DSN, port conflicts, static dir).
+- 401 in the browser: confirm Nginx forwards cookies and `AUTH_PUBLIC_URL`/`AUTOAI_HTTP_ORIGIN` match the public origin.
+- WebSocket disconnects: verify `Upgrade`/`Connection` headers and `proxy_read_timeout`.
+- No model configured: inspect `source` via `/api/llm/status`, or add a provider in `/settings/models`.
+- More: [docs/faq.md](faq.md).

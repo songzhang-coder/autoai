@@ -100,4 +100,5 @@ The agent needs a machine it can execute on (local or SSH):
 - Architecture and protocols: [architecture.md](architecture.md), [ws-v4-protocol.md](ws-v4-protocol.md)
 - Runtime and remote execution: [runtime-host.md](runtime-host.md), [remote-control-v2.md](remote-control-v2.md)
 - Release/deploy checklist: [release-checklist.md](release-checklist.md); read-only post-deploy check: `scripts/smoke.sh`
+- Long-term self-hosting: [self-hosting.en.md](self-hosting.en.md) (env vars, systemd, Nginx+HTTPS, backup/upgrade/rollback)
 - Roadmap and contributing: [roadmap.md](roadmap.md), [CONTRIBUTING.md](../CONTRIBUTING.md)
