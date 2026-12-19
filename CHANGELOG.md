@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-19
+
+Maintenance release: downloadable prebuilt release artifacts and the tenth behavior-preserving structure refactor.
+
+### Added
+
+- `scripts/upload-release-assets.sh`: builds the release bundle (`autobot-server-linux-x64`, `autoai-runtime-linux-x64` plus `.json` manifest, `autobot-web-<version>.tar.gz`, `SHA256SUMS.txt`) and uploads it to a GitHub Release by id or tag. Idempotent (same name + size → skip; size differs → delete and re-upload), reads the token from a file without printing it.
+- v0.2.13 release assets were retroactively uploaded, so users can download prebuilt server/runtime/web artifacts instead of building locally.
+- Docs: `docs/self-hosting.md` / `docs/self-hosting.en.md` gained a "download prebuilt artifacts" section; quickstart (zh/en), `docs/release-checklist.md`, and README (zh/en) link and describe the download/verify flow.
+
+### Changed
+
+- Structure (Go, behavior-preserving): `internal/channel/acp_usage.go` 998 → 844 lines; token/usage estimation pure helpers moved to `acp_usage_tokens.go` (168 lines), with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-host/hostContentTabs.ts` 792 → 647 lines; layout persistence/parsing helpers moved to `hostContentTabsStorage.ts`, with new tests.
+
+### Verified
+
+- Web unit tests 346 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- `scripts/smoke.sh` run against the deployed v0.2.14 gateway: all 7 checks PASS; release assets downloaded from GitHub and verified against `SHA256SUMS.txt`.
+
+
 ## [0.2.13] - 2026-12-19
 
 Maintenance release: self-hosting and operations guide, plus the ninth behavior-preserving structure refactor.
@@ -380,7 +402,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.13...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.14...HEAD
+[0.2.14]: https://github.com/songzhang-coder/autobot/compare/v0.2.13...v0.2.14
 [0.2.13]: https://github.com/songzhang-coder/autobot/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/songzhang-coder/autobot/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/songzhang-coder/autobot/compare/v0.2.10...v0.2.11
