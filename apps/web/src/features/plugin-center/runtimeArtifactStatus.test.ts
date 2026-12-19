@@ -53,12 +53,17 @@ describe('runtimeArtifactStatus', () => {
     expect(thrown.detail).toBe('network down')
   })
 
-    it('describes how to provide a missing artifact without leaking tokens', () => {
+  it('describes how to provide a missing artifact without leaking tokens', () => {
     const text = runtimeArtifactGuidance({ os: 'linux', arch: 'x64' })
     expect(text).toContain('autoai-runtime-linux-x64')
     expect(text).toContain('bun run build:runtime')
+    expect(text).toContain('https://github.com/songzhang-coder/autobot/releases/latest/download/autoai-runtime-linux-x64')
     expect(text).toContain('.ws-agents/runtime-artifacts/')
     expect(text).not.toContain('token=')
+
+    const win = runtimeArtifactGuidance({ os: 'windows', arch: 'x64' })
+    expect(win).toContain('autoai-runtime-windows-x64.exe')
+    expect(win).toContain('autoai-runtime-windows-x64.exe.json')
   })
 
   it('turns artifact status into checking/ready/missing copy', () => {

@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.27）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.28）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -181,6 +181,14 @@
 - ✅ 易用性：`autoai-runtime --version` 打印版本；部署文档中英与 release checklist 写明 `--deploy-dir` 用法。
 - ✅ 结构治理：`internal/agentloop/llm/openai.go` 拆为 `openai.go`（流式/分发）与 `openai_encode.go`（请求编码），新增 `openai_encode_test.go`。
 - ✅ v0.2.27：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.27` 6/6。
+
+## P30 macOS/Windows runtime 实机验证与镜像 provenance 清理批次（2026-12-19）
+
+- ✅ 镜像 provenance：`docker-image.yml` 的 `build-push-action` 设 `provenance: false`，新版本 GHCR manifest list 只含 `linux/amd64` + `linux/arm64`；`scripts/check-ghcr-image.sh` 新增「无 unknown 平台」断言，`check-docker-config.sh` 增加对应门禁，自托管文档中英写明。
+- ✅ macOS/Windows runtime 实机验证：`release-assets.yml` 的 runtime job 在 `macos-26-intel` / `macos-latest` / `windows-latest` 真实 runner 上执行刚构建的制品 `--version` 并断言等于发布版本（结果写入 job summary）。
+- ✅ 易用性：runtime 缺制品指引给出可直接下载的 GitHub Release 链接，Windows 使用 `.exe`（含 `.json`），单测覆盖。
+- ✅ 结构治理：`apps/server/internal/channel/manager.go` 拆出 `manager_prompt.go`（提示词入队/执行与控制消息），新增 `manager_prompt_test.go`。
+- ✅ v0.2.28：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.28` 6/6。
 
 ## 长期（持续）
 

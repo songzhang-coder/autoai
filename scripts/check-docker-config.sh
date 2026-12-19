@@ -8,9 +8,9 @@
 #   5. docker-image.yml 的权限、GITHUB_TOKEN 登录与三个 tag
 #   6. 自托管文档是否给出可直接复制的 GHCR 拉取命令（中英）
 #   7. Dockerfile 是否内置 runtime（RUNTIME_VERSION / runtime-artifacts / arm64 映射 / docker/runtime 上下文 / libasound2 依赖 / 入口补 machine-id）
-#   8. docker-image.yml 是否多架构（linux/amd64,linux/arm64 + arm runner + runtime 制品下载）
-#   9. GHCR 校验脚本可执行且语法正确（manifest 必须带 OCI Accept 头）
-#  10. 自托管文档中英是否写明 OCI Accept 头
+#   8. docker-image.yml 是否多架构（linux/amd64,linux/arm64 + arm runner + runtime 制品下载），且关闭 buildx provenance（index 不含 unknown/unknown）
+#   9. GHCR 校验脚本可执行且语法正确（manifest 必须带 OCI Accept 头，并断言无 unknown 平台）
+#  10. 自托管文档中英是否写明 OCI Accept 头与「index 只应含 amd64/arm64」
 #  11. 有 docker compose 时校验 compose 文件语法
 set -euo pipefail
 
@@ -106,7 +106,8 @@ grep -q 'platforms: linux/amd64,linux/arm64' "$IMAGE_WF" || { bad "$IMAGE_WF 未
 grep -q 'runs-on: ubuntu-22.04-arm' "$IMAGE_WF" || { bad "$IMAGE_WF 未使用 ubuntu-22.04-arm 原生构建 arm64 runtime"; missing=1; }
 grep -q 'name: runtime-\${{ matrix.platform }}' "$IMAGE_WF" || { bad "$IMAGE_WF 未上传各平台 runtime 制品"; missing=1; }
 grep -q 'download-artifact@v4' "$IMAGE_WF" || { bad "$IMAGE_WF 未下载 runtime 制品到 docker/runtime"; missing=1; }
-[ "$missing" -eq 0 ] && pass "docker-image.yml 多架构（amd64/arm64 + arm64 原生 runtime + 制品注入）"
+grep -qE '^[[:space:]]+provenance:[[:space:]]+false' "$IMAGE_WF" || { bad "$IMAGE_WF 未设置 provenance: false（index 会含 unknown/unknown 附属 manifest）"; missing=1; }
+[ "$missing" -eq 0 ] && pass "docker-image.yml 多架构（amd64/arm64 + arm64 原生 runtime + 制品注入 + provenance: false）"
 
 # 9) GHCR 校验脚本（manifest 必须带 OCI Accept 头）
 missing=0
@@ -123,7 +124,8 @@ for script in scripts/check-ghcr-image.sh scripts/fetch-runtime-for-docker.sh; d
   fi
 done
 grep -q 'application/vnd.oci.image.index.v1+json' scripts/check-ghcr-image.sh || { bad "scripts/check-ghcr-image.sh 未带 OCI image index Accept 头"; missing=1; }
-[ "$missing" -eq 0 ] && pass "GHCR 校验脚本可执行且带 OCI Accept 头（check-ghcr-image.sh / fetch-runtime-for-docker.sh）"
+grep -q "unknown/unknown\|无 unknown 平台" scripts/check-ghcr-image.sh || { bad "scripts/check-ghcr-image.sh 未断言无 unknown 平台"; missing=1; }
+[ "$missing" -eq 0 ] && pass "GHCR 校验脚本可执行且带 OCI Accept 头、断言无 unknown 平台（check-ghcr-image.sh / fetch-runtime-for-docker.sh）"
 
 # 10) 文档写明 OCI Accept 头（只带 docker v2 会 404）
 for doc in docs/self-hosting.md docs/self-hosting.en.md; do

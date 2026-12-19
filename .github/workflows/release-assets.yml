@@ -57,7 +57,7 @@ jobs:
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       # Uploads server + web + SHA256SUMS (idempotent; same name+size is skipped).
-            # The runtime job below builds the Linux x64/arm64 runtime and merges it into SHASUMS.
+      # The runtime job below builds the multi-platform runtime and merges it into SHA256SUMS.
       - name: Upload release assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -121,6 +121,44 @@ jobs:
       - name: Show artifact
         shell: bash
         run: ls -l dist/runtime-artifacts
+
+      # 真实 macOS / Windows runner 上直接运行刚构建的 runtime，确认发布资产版本号正确。
+      - name: Determine expected version
+        if: runner.os != 'Linux'
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "tag is required" >&2
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify runtime artifact --version
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="$(ls dist/runtime-artifacts/autoai-runtime-* | grep -v '\.json$' | head -1)"
+          echo "artifact: $BIN"
+          OUT="$("$BIN" --version)"
+          echo "version output: $OUT"
+          case "$OUT" in
+            *"${{ steps.meta.outputs.version }}"*) echo "version ok: $OUT" ;;
+            *) echo "runtime version mismatch: got '$OUT', want '${{ steps.meta.outputs.version }}'" >&2; exit 1 ;;
+          esac
+          {
+            echo "### Runtime --version (${{ matrix.platform }} / ${{ runner.os }})"
+            echo ""
+            echo '```'
+            echo "$OUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:

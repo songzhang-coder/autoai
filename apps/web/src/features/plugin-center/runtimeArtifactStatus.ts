@@ -57,8 +57,10 @@ export async function fetchRuntimeArtifactStatus(
 
 /** 制品缺失时的可执行指引（不包含任何设备令牌）。 */
 export function runtimeArtifactGuidance(target: RuntimePlatform): string {
-  const name = `autoai-runtime-${target.os}-${target.arch}`
-  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或从 GitHub Release 下载 ${name}（及同名 .json）放入 \`.ws-agents/runtime-artifacts/\`，然后重试「添加本机」。`
+  const base = `autoai-runtime-${target.os}-${target.arch}`
+  const name = target.os === 'windows' ? `${base}.exe` : base
+  const url = `https://github.com/songzhang-coder/autobot/releases/latest/download/${name}`
+  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或从 GitHub Release 下载：${url}（及 ${name}.json）放入 \`.ws-agents/runtime-artifacts/\`，然后重试「添加本机」。`
 }
 
 export type RuntimeArtifactReadiness = {

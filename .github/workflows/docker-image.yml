@@ -134,6 +134,8 @@ jobs:
           file: ./Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
+          # 不附加 buildx provenance 附属 manifest：index 平台集合应只有 linux/amd64 + linux/arm64。
+          provenance: false
           build-args: |
             RUNTIME_VERSION=${{ steps.meta.outputs.version }}
             RUNTIME_REQUIRED=1

@@ -9,6 +9,7 @@
 #   scripts/check-ghcr-image.sh [--repository ghcr.io/songzhang-coder/autobot]
 #        [--tag latest] [--expect-digest sha256:...] [--expect-platforms linux/amd64,linux/arm64]
 #
+# 除双平台外，还断言 manifest list 不含 unknown/*（buildx provenance 附属 manifest）。
 # 退出码：0 全部通过；1 任一检查失败。
 set -euo pipefail
 
@@ -23,7 +24,7 @@ while [ $# -gt 0 ]; do
     --tag) TAG="${2:-}"; shift 2 ;;
     --expect-digest) EXPECT_DIGEST="${2:-}"; shift 2 ;;
     --expect-platforms) EXPECT_PLATFORMS="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -87,6 +88,14 @@ if [ -n "$PLATFORMS" ]; then
   echo "INFO  platforms=${PLATFORMS}"
 else
   echo "INFO  platforms=<single manifest or no platform list>"
+fi
+
+# 无条件断言：index 不应包含 buildx provenance 附属 manifest（unknown/unknown）。
+UNKNOWN_PLATFORMS="$(printf '%s\n' "$PLATFORMS" | tr ',' '\n' | grep -E '^unknown/' || true)"
+if [ -n "$UNKNOWN_PLATFORMS" ]; then
+  fail "manifest 含 unknown 平台（应为 provenance 附属 manifest）：$(printf '%s' "$UNKNOWN_PLATFORMS" | tr '\n' ',')"
+else
+  pass "无 unknown 平台（无 provenance 附属 manifest）"
 fi
 
 if [ -n "$EXPECT_DIGEST" ]; then

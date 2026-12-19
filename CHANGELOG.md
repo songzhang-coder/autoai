@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-19
+
+Distribution integrity and cross-platform runtime release: GHCR manifest lists no longer carry buildx provenance helper manifests, the macOS/Windows runtime artifacts are executed on real runners before upload, and the missing-artifact guidance links straight to the downloadable Release asset.
+
+### Added
+
+- CI: the `release-assets` runtime job now runs the freshly built artifact's `--version` on the real macOS (`macos-26-intel`, `macos-latest`) and Windows (`windows-latest`) runners and fails if the printed version does not match the release tag; the output is written to the job summary.
+- Scripts: `scripts/check-ghcr-image.sh` asserts the manifest list contains no `unknown/*` platform (buildx provenance helper manifests) in addition to the `linux/amd64` + `linux/arm64` expectation.
+- Web: the missing-runtime-artifact guidance in the plugin center now includes the direct GitHub Release download URL (`.../releases/latest/download/<artifact>`) and uses `autoai-runtime-windows-x64.exe` (plus `.json`) on Windows.
+
+### Changed
+
+- CI: `docker-image.yml` sets `provenance: false` on `docker/build-push-action` so the published image index platform set is exactly `linux/amd64` + `linux/arm64`.
+- Gates: `scripts/check-docker-config.sh` additionally requires `provenance: false` in the image workflow and the no-unknown assertion in the GHCR check script (13 checks total).
+- Docs: `docs/self-hosting.md` / `.en.md` state that the image index must contain only the two platforms and that the check script fails on provenance helper manifests.
+
+### Fixed
+
+- Structure: `apps/server/internal/channel/manager.go` split into `manager.go` (session lifecycle / message routing) and `manager_prompt.go` (prompt enqueue/execution and control messages), with new `manager_prompt_test.go` covering queued-progress phase gating.
+
+### Verified
+
+- Go `go test ./...` 36 packages ok; `gofmt -l .` clean; `bun test` 0 fail; `tsc --noEmit` 0 errors; `build:web` OK; `scripts/check-docker-config.sh` 13/13 PASS; `scripts/check-smoke-defaults.sh` PASS; `bash -n scripts/*.sh` clean.
+- Release: GHCR `v0.2.28` manifest list contains only `linux/amd64` + `linux/arm64`; macOS x64/arm64 and Windows x64 runtime `--version` printed `autoai-runtime 0.2.28` on real runners.
+
 ## [0.2.27] - 2026-12-19
 
 Distribution verification and operations release: an arm64 CI workflow runs the published image and Release runtime on a real GitHub arm64 runner, `scripts/smoke.sh` discovers deployment directories instead of reading stale repo defaults, and the runtime gains `--version`.
