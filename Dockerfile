@@ -41,8 +41,9 @@ ARG RUNTIME_VERSION
 ARG RUNTIME_BASE_URL
 # 1 = 必须内置 runtime（CI 用，缺制品直接失败）；0 = 离线本地构建时允许降级为「不含 runtime」并打印提示。
 ARG RUNTIME_REQUIRED=0
+# libasound2：内置 runtime 二进制的动态依赖（ALSA），缺失时 runtime 无法启动。
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl coreutils \
+  && apt-get install -y --no-install-recommends ca-certificates curl coreutils libasound2 \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=serverbuild /out/agent-go /app/dist/server/agent-go

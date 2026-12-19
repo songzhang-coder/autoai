@@ -54,8 +54,10 @@ describe('Docker 构建配置一致性', () => {
     // 构建期用清单里的 sha256 校验二进制，并比对清单版本。
     expect(dockerfile).toContain('sha256sum -c -')
     expect(dockerfile).toContain('MANIFEST_VERSION')
-    // 最终镜像设置制品目录 env，供网关 /api/runtime/version 与新建会话使用。
+        // 最终镜像设置制品目录 env，供网关 /api/runtime/version 与新建会话使用。
     expect(dockerfile).toMatch(/AUTOAI_RUNTIME_ARTIFACTS=\/app\/\.ws-agents\/runtime-artifacts/)
+    // runtime 二进制依赖 libasound.so.2；最终镜像必须装上，否则内置 runtime 启动即失败。
+    expect(dockerfile).toMatch(/apt-get\s+install[^\n]*\blibasound2\b/)
   })
 
   test('docker-image 工作流构建并推送 amd64 + arm64 manifest list', () => {
