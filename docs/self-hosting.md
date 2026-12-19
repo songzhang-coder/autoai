@@ -159,6 +159,32 @@ server {
 检查并重载：`sudo nginx -t && sudo systemctl reload nginx`。
 若使用 Cloudflare 等 CDN，请确认其 WebSocket 超时设置足够长；登录 Cookie 需保持 `Secure`/同源，不要把 `AUTOAI_HTTP_ORIGIN` 配成与对外域名不一致的值。
 
+## 4.5 从 GitHub Release 下载预编译产物（可选）
+
+不想在本机编译时，可直接从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载对应版本：
+
+```bash
+VER=0.2.14
+BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
+
+mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
+curl -fL -o /opt/autobot/dist/server/agent-go              "${BASE}/autobot-server-linux-x64"
+curl -fL -o /opt/autobot/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64 "${BASE}/autoai-runtime-linux-x64"
+curl -fL -o /opt/autobot/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json "${BASE}/autoai-runtime-linux-x64.json"
+curl -fL -o /tmp/autobot-web.tar.gz                        "${BASE}/autobot-web-${VER}.tar.gz"
+curl -fL -o /tmp/SHA256SUMS.txt                            "${BASE}/SHA256SUMS.txt"
+
+# 校验（在下载目录执行）
+sha256sum -c /tmp/SHA256SUMS.txt
+
+chmod +x /opt/autobot/dist/server/agent-go
+tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
+```
+
+- **放哪里**：`autobot-server-linux-x64` → `dist/server/agent-go`（重命名并 `chmod +x`）；`autobot-web-<version>.tar.gz` 解包到 `dist/web/`（tar 根目录即 `index.html`/`assets/`）；`autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`；同名 `.json` 是版本/哈希清单，放在二进制旁边，**建议保留**（`/api/runtime/version`、`scripts/smoke.sh` 依赖它；缺失时可用 `bun run build:runtime` 重新生成）。
+- 运行时制品目录也可由 `AUTOAI_RUNTIME_ARTIFACTS` 指向其它路径，保持文件名不变即可。
+- 启动后执行 `scripts/smoke.sh`（参数见上一节）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
+
 ## 5. 备份、升级与回滚
 
 ### 5.1 备份（建议每日定时）

@@ -94,6 +94,10 @@ The agent needs a machine it can execute on (local or SSH):
 | Port 8765 already in use | Set `AUTOBOT_PORT` (Docker) or the listen/port env, or free the port. |
 | Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`, and glibc ≥ 2.34. |
 
+## Downloading prebuilt artifacts from GitHub Releases (optional)
+
+If you do not want to build web/server/runtime locally, download `autobot-server-linux-x64`, `autoai-runtime-linux-x64` (+ `.json`), `autobot-web-<version>.tar.gz`, and `SHA256SUMS.txt` from Releases: put the server at `dist/server/agent-go`, extract web into `dist/web/`, put the runtime at `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`, and verify with `sha256sum -c SHA256SUMS.txt`; full commands are in [self-hosting.en.md](self-hosting.en.md#45-downloading-prebuilt-artifacts-from-github-releases-optional).
+
 ## Next steps
 
 - Models and secrets: [llm-config.md](llm-config.md), [llm-providers-secrets.md](llm-providers-secrets.md)

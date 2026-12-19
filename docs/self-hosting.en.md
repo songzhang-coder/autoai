@@ -156,6 +156,32 @@ server {
 
 Reload: `sudo nginx -t && sudo systemctl reload nginx`. If you use a CDN, ensure WebSocket timeouts are long enough and `AUTOAI_HTTP_ORIGIN` matches the public origin so cookies stay same-origin.
 
+## 4.5 Downloading prebuilt artifacts from GitHub Releases (optional)
+
+If you prefer not to build locally, download the release artifacts from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases):
+
+```bash
+VER=0.2.14
+BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
+
+mkdir -p /opt/autobot/dist/server /opt/autobot/dist/web /opt/autobot/.ws-agents/runtime-artifacts
+curl -fL -o /opt/autobot/dist/server/agent-go              "${BASE}/autobot-server-linux-x64"
+curl -fL -o /opt/autobot/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64 "${BASE}/autoai-runtime-linux-x64"
+curl -fL -o /opt/autobot/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json "${BASE}/autoai-runtime-linux-x64.json"
+curl -fL -o /tmp/autobot-web.tar.gz                        "${BASE}/autobot-web-${VER}.tar.gz"
+curl -fL -o /tmp/SHA256SUMS.txt                            "${BASE}/SHA256SUMS.txt"
+
+# Verify from the directory containing the downloaded files
+sha256sum -c /tmp/SHA256SUMS.txt
+
+chmod +x /opt/autobot/dist/server/agent-go
+tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
+```
+
+- **Where they go**: `autobot-server-linux-x64` → `dist/server/agent-go` (rename + `chmod +x`); extract `autobot-web-<version>.tar.gz` into `dist/web/` (the archive root contains `index.html`/`assets/`); `autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`; keep the matching `.json` manifest next to the binary — **recommended** because `/api/runtime/version` and `scripts/smoke.sh` read it (regenerate with `bun run build:runtime` if missing).
+- The artifact directory can be relocated via `AUTOAI_RUNTIME_ARTIFACTS` as long as filenames stay the same.
+- After starting the service, run `scripts/smoke.sh` (see the previous section) to verify `/healthz`, `/` hash, and runtime version; always verify downloads against `SHA256SUMS.txt` first.
+
 ## 5. Backup, upgrade, and rollback
 
 ### 5.1 Backup (schedule daily)

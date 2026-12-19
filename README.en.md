@@ -218,7 +218,7 @@ Most documentation under [docs/](docs/) is written in Chinese.
 
 ## Roadmap
 
-Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/self-hosting.en.md](docs/self-hosting.en.md) for long-term self-hosting (systemd / Nginx / backup & upgrade), [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/release-checklist.md](docs/release-checklist.md) for the release/deploy/rollback checklist (`scripts/smoke.sh` is a read-only post-deploy smoke check), [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
+Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md). See [docs/self-hosting.en.md](docs/self-hosting.en.md) for long-term self-hosting (systemd / Nginx / backup & upgrade / prebuilt release artifacts), [docs/faq.md](docs/faq.md) for frequently asked questions, [docs/release-checklist.md](docs/release-checklist.md) for the release/deploy/rollback checklist (`scripts/smoke.sh` is a read-only post-deploy smoke check), [docs/roadmap.md](docs/roadmap.md) for the public roadmap and current status, [docs/launch.md](docs/launch.md) for the public launch overview, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the provider secret encryption design.
 
 ## Contributing
 

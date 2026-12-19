@@ -94,6 +94,10 @@ Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
 | 端口 8765 被占用 | 设 `AUTOBOT_PORT`（Docker）或 `WS_LISTEN`/端口相关 env；或先释放端口。 |
 | 构建 runtime 失败 | 检查 Rust ≥ 1.96、`build-essential`、`pkg-config`、`libasound2-dev`，glibc ≥ 2.34。 |
 
+## 从 GitHub Release 下载预编译产物（可选）
+
+不想本地编译 web/server/runtime 时，可从 Releases 下载 `autobot-server-linux-x64`、`autoai-runtime-linux-x64`（+ `.json`）、`autobot-web-<version>.tar.gz` 与 `SHA256SUMS.txt`：server 放到 `dist/server/agent-go`，web 解包到 `dist/web/`，runtime 放到 `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`，先 `sha256sum -c SHA256SUMS.txt` 校验；详细命令见 [self-hosting.md](self-hosting.md#45-从-github-release-下载预编译产物可选)。
+
 ## 下一步
 
 - 模型与密钥：[llm-config.md](llm-config.md)、[llm-providers-secrets.md](llm-providers-secrets.md)

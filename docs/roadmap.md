@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.13）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.14）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -75,6 +75,13 @@
 - ✅ 自助部署与运维文档：新增中英文 `docs/self-hosting.md` / `docs/self-hosting.en.md`（环境变量参考表、systemd 最小权限 unit、Nginx 反代 + WebSocket + HTTPS、备份/升级/回滚、安全提示与故障排查），README、README.en 与 quickstart 中英已链接。
 - ✅ 结构治理第九批：Go `internal/common/store/session_events.go` 872 → 476 行，会话回放/折叠/上下文纯辅助迁到 `session_replay.go`（406 行）并新增 3 个单测；Web `HostBotList.tsx` 987 → 831 行，选项加载与纯解析辅助迁到 `hostBotListOptions.ts` 并新增 3 组单测。
 - ✅ v0.2.13：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
+
+## P15 维护批次（2026-12-19）
+
+- ✅ 发布可下载产物：新增 `scripts/upload-release-assets.sh`（打包 server/runtime/web、生成 SHA256SUMS，按 release id/tag 幂等上传；token 只从文件读取、不打印），为 v0.2.13 Release 补传 `autobot-server-linux-x64`、`autoai-runtime-linux-x64`(+`.json`)、`autobot-web-0.2.13.tar.gz`、`SHA256SUMS.txt`；v0.2.14 起按同一流程发布并验证可下载。
+- ✅ 下载安装文档：`docs/self-hosting.md`/`.en.md` 新增「从 GitHub Release 下载预编译产物」，quickstart 中英补充入口，发布清单增加上传与下载校验步骤，README 中英补充说明。
+- ✅ 结构治理第十批：Go `internal/channel/acp_usage.go` 998 → 844 行，usage/token 估算纯辅助迁到 `acp_usage_tokens.go`（168 行）并新增单测；Web `hostContentTabs.ts` 792 → 647 行，布局持久化解析抽到 `hostContentTabsStorage.ts` 并新增 4 组单测。
+- ✅ v0.2.14：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
 ## 长期（持续）
 

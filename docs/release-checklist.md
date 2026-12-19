@@ -22,6 +22,8 @@
 - [ ] annotated tag：`git tag -a vX.Y.Z -m 'vX.Y.Z'` → `git push origin refs/tags/vX.Y.Z`；核对 `git ls-remote origin main refs/tags/vX.Y.Z` 与 `vX.Y.Z^{}` 指向同一 commit
 - [ ] GitHub Release（latest，非 draft/prerelease）：标题 `vX.Y.Z`，正文包含「新增 / 重构 / 验证 / 升级提示」，长度适中；发布说明草稿可先落盘 `autoai-release-notes-vX.Y.Z.md`
 - [ ] 等待 CI 三个 workflow 全绿：`ci`、`flutter`、`cargo`（记录 run id；若失败先修复再重跑；外部限流可用 GitHub UI 重跑失败 jobs）
+- [ ] 上传预编译产物到 Release：`scripts/upload-release-assets.sh --version X.Y.Z --tag vX.Y.Z`（生成/上传 `autobot-server-linux-x64`、`autoai-runtime-linux-x64`(+`.json`)、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`；幂等：同名同大小 SKIP，大小不同先删后传）
+- [ ] 从 Release 实际下载至少一个 asset 并核对 size 与 `SHA256SUMS.txt`（见第 4 节验收）
 
 ## 3. 构建与部署
 
@@ -53,6 +55,7 @@
 - [ ] `/api/llm/status`：未登录 401；登录后 200、`source` 符合预期、加密状态启用、响应无密钥泄漏；`/api/llm/providers` 无脏数据
 - [ ] DB 只读核对：`agent.llm_providers` 0 行（或预期值）、`agent.web_sessions` 本机会话行存在
 - [ ] 日志自 marker 起 `level=ERROR|panic|FATAL` 为 0；旧 PID 已退出、新 PID/PG/宿主 runtime 存活
+- [ ] Release assets 可下载：`curl -fL` 或 `python urllib` 下载 `SHA256SUMS.txt` 与至少一个制品，size 与 GitHub API 一致，sha256 与 `SHA256SUMS.txt` 一致
 - [ ] 文档克隆（如 `autoai-docs`）`git pull --ff-only` 到新 HEAD 且干净
 - [ ] 补全报告（提交/tag/Release/CI/PID/marker/哈希/备份名/验收表/遗留项/主会话独立核对命令），做一次密钥扫描（确保报告无明文 key/token）
 
