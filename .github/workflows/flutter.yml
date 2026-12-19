@@ -20,13 +20,34 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+          key: ${{ runner.os }}-flutter-${{ hashFiles('apps/mobile/pubspec.lock', 'apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-flutter-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          for i in 1 2 3; do
+            flutter pub get && exit 0
+            echo "flutter pub get failed (attempt $i), retrying..."
+            sleep $((i * 5))
+          done
+          exit 1
       - name: Test
         run: flutter test
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --debug && exit 0
+            echo "flutter build apk failed (attempt $i), retrying..."
+            sleep $((i * 10))
+          done
+          exit 1

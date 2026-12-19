@@ -1,10 +1,11 @@
 allprojects {
-    repositories {
+        repositories {
+        // 官方仓库优先；阿里云镜像仅作回退（此前置顶导致 CI 遇 502 直接失败）。
+        google()
+        mavenCentral()
         maven(url = "https://maven.aliyun.com/repository/google")
         maven(url = "https://maven.aliyun.com/repository/central")
         maven(url = "https://maven.aliyun.com/repository/public")
-        google()
-        mavenCentral()
     }
 }
 
