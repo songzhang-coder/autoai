@@ -22,8 +22,11 @@
 - [ ] annotated tag：`git tag -a vX.Y.Z -m 'vX.Y.Z'` → `git push origin refs/tags/vX.Y.Z`；核对 `git ls-remote origin main refs/tags/vX.Y.Z` 与 `vX.Y.Z^{}` 指向同一 commit
 - [ ] GitHub Release（latest，非 draft/prerelease）：标题 `vX.Y.Z`，正文包含「新增 / 重构 / 验证 / 升级提示」，长度适中；发布说明草稿可先落盘 `autoai-release-notes-vX.Y.Z.md`
 - [ ] 等待 CI 三个 workflow 全绿：`ci`、`flutter`、`cargo`（记录 run id；若失败先修复再重跑；外部限流可用 GitHub UI 重跑失败 jobs）
-- [ ] 预编译产物：tag push 会自动触发 `release-assets` 工作流（`workflow_dispatch` 可指定 tag，内置 `GITHUB_TOKEN`），构建并幂等上传 `autobot-server-linux-x64`、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`；等待该 run 成功
-- [ ] 补齐 runtime：在本机 `bun run build:runtime` 后执行 `scripts/upload-release-assets.sh --version X.Y.Z --tag vX.Y.Z`，幂等上传 `autoai-runtime-linux-x64`(+`.json`) 并刷新 `SHA256SUMS.txt`（同名同大小 SKIP，大小不同先删后传）
+- [ ] 预编译产物：tag push 会自动触发 `release-assets` 工作流（`workflow_dispatch` 可指定 tag，内置 `GITHUB_TOKEN`），两个 job 依次运行：
+  - `assets`：构建并幂等上传 `autobot-server-linux-x64`、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`
+  - `runtime`：安装 Rust 1.96.0 + `pkg-config`/`libasound2-dev`，构建 Linux x64 runtime 并上传 `autoai-runtime-linux-x64`(+`.json`)，将其合并进 `SHA256SUMS.txt`
+  - 工具链已 pin 到 CI 发布基线（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）；等待 `release-assets` run 与其两个 job 均成功
+- [ ] **发布标准：以 CI 构建产物为发布与部署标准**——部署时下载 Release 的 5 个资产（`autobot-server-linux-x64`、`autoai-runtime-linux-x64`(+`.json`)、`autobot-web-X.Y.Z.tar.gz`、`SHA256SUMS.txt`），先 `sha256sum -c SHA256SUMS.txt` 校验，再原样部署到 `dist/server/agent-go`、`.ws-agents/runtime-artifacts/`、`dist/web/`；若 CI 产物不可用于部署（如 glibc 兼容问题），须在报告说明原因并用 `scripts/upload-release-assets.sh --version X.Y.Z --tag vX.Y.Z` 以本地制品替换对应资产、刷新 `SHA256SUMS.txt`，保证 Release 与部署一致
 - [ ] 从 Release 实际下载至少一个 asset 并核对 size 与 `SHA256SUMS.txt`（见第 4 节验收）
 
 ## 3. 构建与部署
@@ -57,6 +60,7 @@
 - [ ] DB 只读核对：`agent.llm_providers` 0 行（或预期值）、`agent.web_sessions` 本机会话行存在
 - [ ] 日志自 marker 起 `level=ERROR|panic|FATAL` 为 0；旧 PID 已退出、新 PID/PG/宿主 runtime 存活
 - [ ] Release assets 可下载：`curl -fL` 或 `python urllib` 下载 `SHA256SUMS.txt` 与至少一个制品，size 与 GitHub API 一致，sha256 与 `SHA256SUMS.txt` 一致
+- [ ] **硬校验 Release == 部署**：`scripts/verify-release-assets.sh --tag vX.Y.Z` 必须 PASS（server/runtime/runtime.json sha 与 `SHA256SUMS.txt` 一致，web index 与 Release web 包一致）；不一致即失败、不得发布
 - [ ] 文档克隆（如 `autoai-docs`）`git pull --ff-only` 到新 HEAD 且干净
 - [ ] 补全报告（提交/tag/Release/CI/PID/marker/哈希/备份名/验收表/遗留项/主会话独立核对命令），做一次密钥扫描（确保报告无明文 key/token）
 

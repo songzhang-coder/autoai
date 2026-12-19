@@ -83,6 +83,7 @@ jobs:
           bash -n scripts/quickstart.sh
           bash -n scripts/smoke.sh
           bash -n scripts/upload-release-assets.sh
+          bash -n scripts/verify-release-assets.sh
       - name: Validate docker compose config
         run: docker compose -f docker-compose.yml config >/dev/null
       - uses: oven-sh/setup-bun@v2

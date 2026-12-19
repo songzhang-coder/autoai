@@ -183,7 +183,7 @@ tar -xzf /tmp/autobot-web.tar.gz -C /opt/autobot/dist/web
 
 - **放哪里**：`autobot-server-linux-x64` → `dist/server/agent-go`（重命名并 `chmod +x`）；`autobot-web-<version>.tar.gz` 解包到 `dist/web/`（tar 根目录即 `index.html`/`assets/`）；`autoai-runtime-linux-x64` → `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`；同名 `.json` 是版本/哈希清单，放在二进制旁边，**建议保留**（`/api/runtime/version`、`scripts/smoke.sh` 依赖它；缺失时可用 `bun run build:runtime` 重新生成）。
 - 运行时制品目录也可由 `AUTOAI_RUNTIME_ARTIFACTS` 指向其它路径，保持文件名不变即可。
-- 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会自动上传 server、web 与 SHA256SUMS；Linux runtime 与 `.json` 由维护者用 `scripts/upload-release-assets.sh --version <ver> --tag <tag>` 从本机构建后补传，并刷新 SHA256SUMS 纳入 runtime 校验。
+- 维护者发布说明：tag push/手动触发的 CI `release-assets` 工作流会以固定工具链（Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0）构建并上传 server、web、Linux runtime(+`.json`) 与 SHA256SUMS；发布标准即 CI 构建产物，部署后执行 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）。
 - 启动后执行 `scripts/smoke.sh`（参数见上一节）确认 `/healthz`、`/` 哈希与 runtime 版本；`SHA256SUMS.txt` 由 Release 正文/资产提供，下载后务必先校验。
 
 ## 5. 备份、升级与回滚
