@@ -17,7 +17,8 @@
 **autobot in 30 seconds**
 
 - **Browser as the workbench**: multi-session chat, plugin tabs, model settings and remote control in one Web UI — no local IDE required.
-- **Bring your own models**: OpenAI / Anthropic / Cursor / Realtime protocols; configure with env vars or the UI, and default-model changes apply without a restart.
+- **Bring your own models**: OpenAI / Anthropic / Cursor / Realtime protocols; configure with env vars or the UI, and default-model changes apply without a restart. API keys saved in the UI are encrypted at rest with AES-256-GCM and never echoed back as plaintext; you can switch or delete the default provider, and deleting the wrong one gives an actionable hint instead of a raw error.
+- **Understandable failures**: model errors, empty output, over-long context and rate limiting surface as readable explanations in the conversation instead of a bare `model_error` reason code.
 - **Agents that can actually act**: Go AgentLoop with built-in tools, skills and remote MCP; attach a local or SSH workspace to run commands and drive pages remotely.
 - **Your data stays yours**: PostgreSQL + local files, no telemetry; sign in with Google, enterprise OIDC, or local dev login.
 - **One command to start**: `./scripts/quickstart.sh` checks deps, starts the database, builds and launches the gateway; you can also download prebuilt artifacts (server / web / runtime + `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) or use Docker Compose.
@@ -153,7 +154,9 @@ LLM_API_KEY=                 # API key for that service
 
 These variables are the gateway's default model, used when a session has not selected a model provider of its own. Providers can also come from the llm plugin (LLM Switch) in the plugin store and be picked under "主 bot 模型" (main bot model) in the assistant settings. Without `GITLAB_*` there is no plugin store, so use the environment variables above.
 
-A database-backed default model can also be managed from the **Models** tab in any assistant's settings (or the `/settings/models` deep link; API: `/api/llm/providers`, `/api/llm/status`); the DB default takes precedence over `LLM_*` and applies without restarting the gateway. See [docs/llm-config.md](docs/llm-config.md) for the UI/API contract and security boundaries.
+A database-backed default model can also be managed from the **Models** tab in any assistant's settings (or the `/settings/models` deep link; API: `/api/llm/providers`, `/api/llm/status`); the DB default takes precedence over `LLM_*` and applies without restarting the gateway. Keys are written only on save and never returned in plaintext by the list/status APIs; the default provider card carries a "当前默认" (current default) badge, and deleting it requires another provider as default first (deleting the only default clears the selection with a warning). See [docs/llm-config.md](docs/llm-config.md) for the UI/API contract and security boundaries, and [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md) for the encryption design.
+
+When a model call fails, the conversation appends a readable Chinese explanation (no model configured, upstream connection failure, empty output, over-long context, rate limited) while keeping the original reason code for debugging; the same error is not inserted twice.
 
 - **Model providers:** set the default model with the gateway environment variables `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_API_KEY` (optional `LLM_AUTH_TOKEN`); see **Model** above. When the plugin store is configured, the llm plugin (LLM Switch) can also add providers, which are then picked under "主 bot 模型" (main bot model) in the assistant settings.
 
@@ -185,7 +188,7 @@ CI workflows live in `.github/workflows/`:
 
 ## Screenshots
 
-Screenshots below are from a real local isolated deployment (`WS_LOCAL_LOGIN=1`, empty state with no assistant/work environment; no AI conversation is shown):
+Screenshots below are from a real local isolated deployment (`WS_LOCAL_LOGIN=1`, empty state with no assistant/work environment; no AI conversation is shown; re-captured on 2026-12-19 against the v0.2.20 deployment):
 
 | Login | Empty workbench | New assistant dialog |
 |---|---|---|
@@ -222,8 +225,8 @@ Start with the 5-minute guide in [docs/quickstart.en.md](docs/quickstart.en.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE); open Pull Requests using [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md). Report security issues privately via [SECURITY.md](SECURITY.md) (GitHub Security Advisory). Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party components: [NOTICE](NOTICE), [docs/licenses](docs/licenses/README.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE); open Pull Requests using [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md). Report security issues privately via [SECURITY.md](SECURITY.md) (GitHub Security Advisory). Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party components: [NOTICE](NOTICE), [docs/licenses](docs/licenses/README.md), [docs/third-party-licenses.md](docs/third-party-licenses.md).
 
 ## License
 
-See [LICENSE](LICENSE) (MIT). Third-party components and the summarized license inventory: [NOTICE](NOTICE), [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md). H.264/AVC and WebRTC patent/export compliance notices: [NOTICE](NOTICE) and [docs/licenses/README.md](docs/licenses/README.md).
+See [LICENSE](LICENSE) (MIT). Third-party components and the summarized license inventory: [NOTICE](NOTICE), [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md); for a quick license-type overview read [docs/third-party-licenses.md](docs/third-party-licenses.md). H.264/AVC and WebRTC patent/export compliance notices: [NOTICE](NOTICE) and [docs/licenses/README.md](docs/licenses/README.md).

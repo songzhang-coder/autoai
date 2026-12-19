@@ -44,6 +44,8 @@ curl -sS -b /tmp/autoai-cookies.txt http://127.0.0.1:8765/api/auth/me
 
 没有 Docker daemon（或缺少 `autoai/user-desktop:latest` 镜像）时，弹窗的「工作环境」区域会显示「还没有可用的工作环境…添加本机并在目标机执行安装命令，或新建云桌面（需要 Docker）；上线后点『刷新』再选择」，并提供「添加本机」「新建 Ubuntu 云桌面」「刷新」按钮。
 
+点「添加本机」时会先做一次只读预检（`GET /api/runtime/version?os=<os>&arch=<arch>`）：如果网关缺少当前平台的 runtime 制品，界面会直接给出指引（`bun run build:runtime`，或把 Release 的 `autoai-runtime-<os>-<arch>` 与同名 `.json` 放到 `.ws-agents/runtime-artifacts/`），不会先发设备票据、让你复制一条注定下载 404 的安装命令。
+
 1. 先在网关机器构建 runtime 制品：
 
    ```bash
@@ -100,17 +102,21 @@ WebSocket 入口为 `/ws?channel=web&userId=<用户>&sessionId=<会话>`。发�
 
 `turn.progress`（`loading_context` → 连接工作环境 → 就绪工作环境 → `calling_model`）→ 用户消息与助手回复（配置有效模型 Key 时）→ `turn.terminal`。
 
-**已知限制（如实说明）**：本仓库当前未配置真实模型 Key；未配置 `LLM_API_KEY` / `LLM_AUTH_TOKEN` 时，默认模型校验会在网关启动时直接报 `default model config invalid` 并退出；若填入占位 Key，则消息链路会走到上游并收到 `llm http 401`，随后 `turn.terminal` 为 `status:"failed","reason":"model_error"`。要在本地看到真实 AI 回复，请在网关环境变量中配置有效的 `LLM_PROVIDER` / `LLM_MODEL` / `LLM_BASE_URL` / `LLM_API_KEY`（或 `LLM_AUTH_TOKEN`）后重启网关。本文没有伪造或声称已验证 AI 回复内容。
+**已知限制（如实说明）**：本仓库当前未配置真实模型 Key；未配置 `LLM_API_KEY` / `LLM_AUTH_TOKEN` 时，默认模型校验会在网关启动时直接报 `default model config invalid` 并退出；若填入占位 Key，则消息链路会走到上游并收到 `llm http 401`，随后 `turn.terminal` 为 `status:"failed","reason":"model_error"`。工作台会把这类中断显示成可读的中文说明（未配置模型 / 上游连接失败 / 输出为空 / 上下文超长 / 限流），并保留 `reason` 便于排查；同一条错误不会重复插入。要在本地看到真实 AI 回复，请在网关环境变量中配置有效的 `LLM_PROVIDER` / `LLM_MODEL` / `LLM_BASE_URL` / `LLM_API_KEY`（或 `LLM_AUTH_TOKEN`）后重启网关。本文没有伪造或声称已验证 AI 回复内容。
 
 ## 6. 截图
 
-以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，端口 `18080`，没有助手与可用工作环境时的空状态；**未展示 AI 对话**）：
+以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，端口 `18080`，没有助手与可用工作环境时的空状态；**未展示 AI 对话**；2026-12-19 在 v0.2.20 部署上重拍）：
 
 | 登录页 | 工作台空状态 | 新建助手弹窗 |
 |---|---|---|
 | ![登录页](images/login.png) | ![工作台空状态](images/workbench-empty.png) | ![新建助手](images/new-assistant.png) |
 
-截图均为 1440×900 PNG，已检查不包含 token/密钥/内网信息。
+| 三步首次引导 | 模型设置 | 添加服务商 |
+|---|---|---|
+| ![三步首次引导](images/onboarding.png) | ![模型设置](images/model-settings.png) | ![添加服务商](images/model-provider-form.png) |
+
+整页截图（登录/工作台/新建助手）为 1440×900，弹窗截图（三步引导/模型设置/添加服务商）为 1042×661 PNG；已检查不包含 token/密钥/内网信息。
 
 ## English summary
 

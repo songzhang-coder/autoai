@@ -3,6 +3,7 @@
 > **非法律意见声明**：本目录中的清单与分类是工程侧的依赖许可信息汇总，**不构成法律意见**。已完成工程合规自查结论，见 [third-party-inventory.md](third-party-inventory.md) 的「合规自查结论与分发义务」与仓库根 [NOTICE](../../NOTICE)；涉及 H.264/OpenH264 专利、二进制再分发、出口/加密声明与署名义务时，如对具体分发场景或司法辖区有疑问，请咨询专业律师。
 
 - 汇总清单（人工阅读）：[third-party-inventory.md](third-party-inventory.md)
+- 许可类型摘要（快速阅读）：[../third-party-licenses.md](../third-party-licenses.md)
 - 仓库根声明：[NOTICE](../../NOTICE)
 
 运行时依赖的许可证以各清单为准：

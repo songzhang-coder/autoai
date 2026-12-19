@@ -1,4 +1,4 @@
-# autobot v0.2.1 发布介绍（公开版）
+# autobot v0.2.20 发布介绍（公开版）
 
 > 面向社区与外部渠道的公开介绍稿。所有链接指向公开仓库 <https://github.com/songzhang-coder/autobot>。
 
@@ -6,15 +6,15 @@
 
 **autobot 是把 Agent 工作环境搬回你自己手里的开源自托管方案。** 以 Go WebSocket 网关（`agent-go`）为核心，配套 React Web 工作台与 Rust 无头执行端 `autoai-runtime`，支持 OpenAI/Anthropic 兼容 AgentLoop、Cursor ACP、远程 MCP/插件与本机/SSH/云桌面执行环境；出站遥测已移除或桩化，模型 Key 由你自己掌握。
 
-### v0.2.1 亮点
+### v0.2.20 亮点
 
-- **本地登录零配置**：`WS_LOCAL_LOGIN=1` 启动时自动创建/刷新本地开发会话并提示仅限本机，不再手工 `psql`。
-- **模型设置 UI + provider API（热生效）**：独立「模型设置」与助手设置「模型」页签支持服务商增删改、默认切换、连通性测试；数据库默认优先于 `LLM_*`，切换无需重启网关；密钥永不回显。
-- **`/settings/models` 深链**：直接访问或刷新可打开模型设置弹窗；gateway 新增安全 SPA fallback（API/缺失资源/路径穿越仍 404）。
-- **首登 Onboarding**：空工作台三步引导（配置模型 → 添加本机工作环境/新建助手 → 发第一条消息），「添加本机」可直接拿到带安全提示的安装命令。
-- **Docker Compose 一键体验**：`docker compose up --build` 启动网关 + PostgreSQL（仅本机体验 `WS_LOCAL_LOGIN=1`，生产请关闭）。
-- **`scripts/quickstart.sh`**：一条命令完成依赖检查、本地开发 PostgreSQL、按需构建、启动与登录/模型提示。
-- **UI 截图与文档**：首次引导、模型设置、添加服务商截图（`docs/images/`）；架构、路线图、模型配置与密钥加密设计文档。
+- **建模更顺手**：「模型设置」支持服务商增删改、默认切换与连通性测试；数据库默认优先于 `LLM_*`，切换无需重启网关；密钥用 AES-256-GCM 加密落库、列表与状态接口不回显明文。
+- **删默认服务商不再卡住**：多服务商时删除默认项会提示「先把另一个设为默认」，唯一的默认项可删除并清空默认（前端拦下无效请求，后端允许并返回 `configured:false`）。
+- **报错看得懂**：`turn.terminal` 的 `model_error` / `empty_output` / `prompt_too_long` / `rate_limited` 在对话里给出可读中文原因并保留原因码，重复错误不重复插入。
+- **添加本机先自检**：点「添加本机」前只读检查对应平台 runtime 制品（`GET /api/runtime/version?os=…&arch=…`），缺失时直接给可操作指引（`bun run build:runtime` 或放好 Release 制品），不再让人复制一条注定 404 的命令。
+- **CI 更稳**：runtime 制品由 GitHub Actions 在 ubuntu-22.04 构建（glibc 2.35），Release 5 个资产全部来自 CI；Flutter CI 加缓存与重试，降低镜像 502 导致的失败。
+- **首登 Onboarding / Docker Compose / quickstart**：三步引导、`docker compose up --build`、`scripts/quickstart.sh` 一条命令起步保持可用。
+- **公开合规材料**：MIT 许可、NOTICE、完整行为准则（Contributor Covenant 2.1）、按许可类型的第三方摘要（`docs/third-party-licenses.md`）与逐包清单（`docs/licenses/third-party-inventory.md`），以及 PR/Issue 模板与安全披露流程；UI 截图见 `docs/images/`。
 
 ### 快速开始
 
@@ -30,14 +30,15 @@ cd autobot
 
 **autobot is an MIT-licensed, self-hosted agent workspace** built around a Go WebSocket gateway, a React workbench, and a Rust headless runtime. It supports OpenAI/Anthropic-compatible AgentLoop and Cursor ACP backends, remote MCP/plugins, and local/SSH/cloud-desktop execution environments, with telemetry removed or stubbed and your own model keys kept under your control.
 
-### v0.2.1 highlights
+### v0.2.20 highlights
 
-- **Zero-config local login**: `WS_LOCAL_LOGIN=1` auto-provisions the local development session with a clear warning; no manual `psql` needed.
-- **Model settings UI + provider API with hot switching**: create/edit/delete providers, set a default, and test connectivity; a database default overrides `LLM_*` without restarting the gateway, and secrets are never returned by the API or written to logs.
-- **`/settings/models` deep link**: opens the standalone model settings dialog directly; the gateway now serves a safe SPA fallback for frontend routes while keeping `/api/*`, missing assets, and traversal attempts at 404.
-- **First-run onboarding**: a three-step card on the empty workbench (configure model → add a local work environment / create an assistant → send your first message), including direct install-command generation with `--no-restart` safety guidance.
-- **Docker Compose quick start**: `docker compose up --build` runs gateway + PostgreSQL for a local demo (disable `WS_LOCAL_LOGIN` for production).
-- **`scripts/quickstart.sh`** for one-command local setup, plus UI screenshots and docs (architecture, roadmap, model configuration, provider secret-encryption design).
+- **Smoother model setup**: the Models settings manage providers end to end (create/edit/delete, switch the default, test connectivity); a database default overrides `LLM_*` without a restart, and keys are encrypted at rest with AES-256-GCM and never returned by the list/status APIs.
+- **Deleting the default provider no longer traps you**: with multiple providers the UI tells you to set another one as default first, while the sole default can be deleted and simply clears the selection (`configured:false`).
+- **Readable failures**: `turn.terminal` errors such as `model_error` / `empty_output` / `prompt_too_long` / `rate_limited` are explained in the conversation (with the reason code kept) and are not inserted twice.
+- **Local-machine preflight**: "Add local machine" first performs a read-only check for the current platform runtime artifact (`GET /api/runtime/version?os=…&arch=…`) and shows actionable guidance (`bun run build:runtime`, or drop the Release artifact in place) instead of a command that is bound to fail.
+- **More reliable CI**: release runtime artifacts are built by GitHub Actions on ubuntu-22.04 (glibc 2.35) and all five Release assets come from CI; Flutter CI adds caching and retries to ride out transient mirror 502s.
+- **Onboarding, Docker Compose and quickstart** stay available: three-step first-run card, `docker compose up --build`, and `scripts/quickstart.sh`.
+- **Public compliance material**: MIT license, NOTICE, the full Contributor Covenant 2.1 code of conduct, a license-type summary (`docs/third-party-licenses.md`) plus the per-package inventory (`docs/licenses/third-party-inventory.md`), PR/Issue templates and a security disclosure path; UI screenshots live in `docs/images/`.
 
 ### Quick start
 

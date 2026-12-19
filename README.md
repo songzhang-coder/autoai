@@ -17,7 +17,8 @@
 **30 秒了解 autobot**
 
 - **浏览器即工作台**：多会话、插件页签、模型设置、远程操作都在一个 Web UI 里，无需本地 IDE。
-- **多模型、可自带 Key**：OpenAI / Anthropic / Cursor / Realtime 等协议；环境变量或 UI 配置均可，改默认模型热生效。
+- **多模型、可自带 Key**：OpenAI / Anthropic / Cursor / Realtime 等协议；环境变量或 UI 配置均可，改默认模型热生效。UI 里保存的 API Key 用 AES-256-GCM 加密落库、不再回显明文，可随时切换或删除默认服务商（删错时会提示先把另一个设为默认）。
+- **报错看得懂**：模型调用失败、输出为空、上下文超长、限流等中断会在对话里给出中文可读原因，而不是只显示 `model_error` 之类的原因码。
 - **Agent 真的能动手**：Go AgentLoop 内置工具、技能、远程 MCP；配「本机 / SSH 工作环境」后可远程执行与操作页面。
 - **数据自己掌握**：PostgreSQL + 本地文件，无遥测；登录支持 Google / 企业 OIDC / 本机开发登录。
 - **一条命令起步**：`./scripts/quickstart.sh` 检查依赖、起数据库、构建并后台启动网关；也可以从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 下载预编译产物（server / web / runtime + `SHA256SUMS.txt` 校验）直接启动，或使用 Docker Compose。
@@ -86,7 +87,7 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 **安装脚本验证状态：** Linux 安装脚本有 14 个安装脚本单元测试（含 `--dry-run`、备份、精准停止、非交互 linger、启动存活校验与 glibc 预检断言）、静态审计与隔离验证；Windows / macOS 安装脚本目前仅有静态/文本断言单测，**真机安装与真实重启路径尚未验证**（暂记为未验证）。在共享机器上执行前请先阅读脚本头部说明，并先使用 `--dry-run` / `--no-restart` 确认行为。
 
-变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)。
+变量全集见 [env.example](env.example)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。第三方组件见 [NOTICE](NOTICE)、[docs/licenses](docs/licenses/README.md)，按许可类型的速查摘要见 [docs/third-party-licenses.md](docs/third-party-licenses.md)。
 
 ---
 
@@ -107,7 +108,7 @@ docker compose down        # 加 -v 同时删除数据卷
 
 ## 截图
 
-以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，无助手与可用工作环境时的空状态；未展示 AI 对话）：
+以下截图来自本机隔离部署的真实界面（`WS_LOCAL_LOGIN=1`，无助手与可用工作环境时的空状态；未展示 AI 对话；2026-12-19 在 v0.2.20 部署上重拍）：
 
 | 登录页 | 工作台空状态 | 新建助手弹窗 |
 |---|---|---|
@@ -155,7 +156,9 @@ autobot 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 
 用网关环境变量 `LLM_PROVIDER`、`LLM_MODEL`、`LLM_BASE_URL`、`LLM_API_KEY`（可选 `LLM_AUTH_TOKEN`）配置默认模型，见[快速开始](#快速开始)。配置了插件商店时，也可以用 llm 插件（LLM Switch）添加服务商，再在助手设置的「主 bot 模型」中选择；选中后由网关写入会话的 `LLM_*`。
 
-也可以由设置页/后端 API 管理数据库默认模型（`/api/llm/providers`、`/api/llm/status`）；数据库默认模型优先于网关环境变量 `LLM_*`，切换后无需重启网关即热生效。「添加服务商」表单顶部提供 OpenAI 兼容 / DeepSeek / Anthropic / 自定义 快捷预设（只填协议、Base URL 与建议模型名，不填 Key、不自动保存）。登录后打开任意助手的「助手设置」→「模型」页即可配置（也可直接访问 `/settings/models` 深链）；API 约定与安全边界见 [docs/llm-config.md](docs/llm-config.md)。
+也可以由设置页/后端 API 管理数据库默认模型（`/api/llm/providers`、`/api/llm/status`）；数据库默认模型优先于网关环境变量 `LLM_*`，切换后无需重启网关即热生效。「添加服务商」表单顶部提供 OpenAI 兼容 / DeepSeek / Anthropic / 自定义 快捷预设（只填协议、Base URL 与建议模型名，不填 Key、不自动保存）。登录后打开任意助手的「助手设置」→「模型」页即可配置（也可直接访问 `/settings/models` 深链）。密钥只在保存时写入，列表与状态接口不回显明文；默认服务商卡片带「当前默认」标记，要删除时需要先把另一个设为默认（唯一的默认服务商删除会清空默认并提示）。API 约定与安全边界见 [docs/llm-config.md](docs/llm-config.md)，静态加密设计见 [docs/llm-providers-secrets.md](docs/llm-providers-secrets.md)。
+
+模型调用失败时，对话里会追加一条可读的中文说明（例如未配置模型、上游连接失败、输出为空、上下文超长、限流），保留原始原因码便于排查；同一错误不会重复插入。
 
 ### Cursor ACP 基座
 
@@ -341,4 +344,4 @@ scripts/                   # 构建脚本（build:web / build:server / build:run
 
 ## 许可证
 
-见 [LICENSE](LICENSE)（MIT）。第三方组件与许可证汇总清单见 [NOTICE](NOTICE) 与 [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md)；H.264/AVC、WebRTC 专利与出口/加密合规声明见 [NOTICE](NOTICE) 与 [docs/licenses/README.md](docs/licenses/README.md)。
+见 [LICENSE](LICENSE)（MIT）。第三方组件与许可证汇总清单见 [NOTICE](NOTICE) 与 [docs/licenses/third-party-inventory.md](docs/licenses/third-party-inventory.md)，只想快速看许可类型时读 [docs/third-party-licenses.md](docs/third-party-licenses.md)；H.264/AVC、WebRTC 专利与出口/加密合规声明见 [NOTICE](NOTICE) 与 [docs/licenses/README.md](docs/licenses/README.md)。

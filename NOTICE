@@ -13,7 +13,8 @@ packages declared in:
 
 How to regenerate license inventories: see `docs/licenses/README.md`.
 The summarized third-party license inventory is in
-`docs/licenses/third-party-inventory.md`.
+`docs/licenses/third-party-inventory.md`; a compact summary of license types is
+in `docs/third-party-licenses.md`.
 
 Attribution notices for bundled third-party assets:
 

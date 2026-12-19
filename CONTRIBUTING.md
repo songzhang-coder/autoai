@@ -20,7 +20,7 @@ set -a && source .env && set +a
 ./dist/server/agent-go
 ```
 
-更完整的变量说明见 [env.example](env.example)。第三方组件见 [NOTICE](NOTICE)。
+更完整的变量说明见 [env.example](env.example)。第三方组件见 [NOTICE](NOTICE)；按许可类型的速查摘要见 [docs/third-party-licenses.md](docs/third-party-licenses.md)。
 
 ## 分支与提交
 
