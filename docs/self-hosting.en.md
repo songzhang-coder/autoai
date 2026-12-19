@@ -167,6 +167,72 @@ server {
 
 Reload: `sudo nginx -t && sudo systemctl reload nginx`. If you use a CDN, ensure WebSocket timeouts are long enough and `AUTOAI_HTTP_ORIGIN` matches the public origin so cookies stay same-origin.
 
+## 4.4 One-command Docker Compose deployment
+
+The repository ships `docker-compose.yml` (gateway + PostgreSQL 17) and a single multi-stage `Dockerfile` (builds the web app and the Go gateway, runs on `debian:bookworm-slim`). Requires Docker 24+ / Compose v2.
+
+```bash
+git clone https://github.com/songzhang-coder/autobot.git
+cd autobot
+git checkout v0.2.24            # pin the tag; omit to follow main
+
+# Start: first run pulls base images and builds (~10 min); maps to http://127.0.0.1:8765/
+AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
+
+# Wait for readiness
+docker compose -p autobot ps                    # autobot shows Up (healthy), db healthy
+curl -fsS http://127.0.0.1:8765/healthz | head -c 200
+
+# First login: compose enables WS_LOCAL_LOGIN=1 (demos only)
+#   open http://127.0.0.1:8765/ and click "local login"
+```
+
+Everyday commands:
+
+```bash
+docker compose -p autobot logs -f autobot         # tail gateway logs
+docker compose -p autobot down                    # stop (keeps the pgdata volume)
+docker compose -p autobot down -v                 # stop and delete volumes (data is lost)
+docker compose -p autobot ps --format '{{.Name}} {{.Status}}'
+```
+
+**Ports and environment variables**
+
+| Item | Where | Notes |
+|---|---|---|
+| Host port | `AUTOBOT_PORT` in compose | Only changes the host port; the container always listens on `8765`. If taken, pick another free port such as `18765` |
+| Database | `db` service in compose | User/db `autoai`, volume `pgdata`; change `POSTGRES_PASSWORD` for production and keep it on the internal network |
+| Static/data dirs | `WS_STATIC_DIR=/app/dist/web`, `WS_AGENTS_ROOT=/app/.ws-agents` | Assistant workspaces live inside the container; mount a volume at `/app/.ws-agents` for long-term use |
+| Local login | `WS_LOCAL_LOGIN: "1"` | **Set to `0` in production** and use Google/OIDC (see [§2](#2-environment-variable-reference)) |
+| Public URL | `AUTH_PUBLIC_URL` | Set your real domain, otherwise login redirects fall back to `localhost` |
+| Models | `LLM_*` block or the "Model settings" page | Page settings are stored encrypted in the DB, hot-reload, no restart needed |
+| Secrets | `AUTOBOT_SECRET_KEY` etc. | Inject via `.env` (compose reads it automatically) or `environment:`; **never put them on the command line** |
+
+**Backup / upgrade / rollback**
+
+```bash
+# Backup the database (pg_dump inside the container, written to the host cwd)
+docker compose -p autobot exec -T db pg_dump -U autoai -Fc autoai > autobot-$(date +%F).dump
+# Optional: backup the workspace volume
+docker run --rm -v autobot_agents:/data -v "$PWD":/backup alpine \
+  tar -czf /backup/agents-$(date +%F).tar.gz -C /data .
+
+# Upgrade: checkout the new tag and rebuild (volumes are kept)
+git fetch --tags && git checkout v0.2.24
+AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
+curl -fsS http://127.0.0.1:8765/healthz >/dev/null && echo upgrade-ok
+
+# Rollback: checkout the previous tag and rebuild; if the schema changed, restore the dump above
+git checkout v0.2.23
+AUTOBOT_PORT=8765 docker compose -p autobot up --build -d
+# docker compose -p autobot exec -T db pg_restore -U autoai -d autoai --clean < autobot-2026-12-19.dump
+```
+
+> Measured (P23/P24, 2026-12-19): on the packaging host (CentOS 7 + Docker), cloning tag v0.2.22 and running one `up --build -d` built successfully; `/healthz` reported all seven modules ok, the `/` sha256 matched the release, the login cycle passed, and container logs had 0 ERROR lines. Cleanup was `down -v` + `rmi`. Reports (outside the repo): `/home/autoai/autobot-p23-docker-report.md`, `/home/autoai/autobot-p24-docker-report.md`.
+> If the network can't pull base images: pre-pull `postgres:17-alpine oven/bun:1.4.5 golang:1.26 debian:bookworm-slim`; if the mirror's DNS fails, switch to a reachable registry prefix and rebuild.
+
+**Publishing a container image (not enabled yet)**: releases currently publish only server / web / runtime plus `SHA256SUMS.txt`, no image. To support `docker pull ghcr.io/songzhang-coder/autobot:<ver>`, CI needs an additional workflow that pushes the image and is granted `packages: write` (declare `permissions: packages: write` for the built-in `GITHUB_TOKEN`, or use a PAT with that scope). The maintainer's deployment token only has repository content permissions; **it will not be widened for images without explicit authorization**.
+
 ## 4.5 Downloading prebuilt artifacts from GitHub Releases (optional)
 
 If you prefer not to build locally, download the release artifacts from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases):
