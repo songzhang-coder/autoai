@@ -102,6 +102,8 @@ docker compose up --build
 docker compose down        # 加 -v 同时删除数据卷
 ```
 
+构建工具链与 CI 保持一致：`Dockerfile` 的 `oven/bun:<版本>` 与 `package.json` 的 `packageManager`、`.github/workflows` 里的 `bun-version` 相同（当前 1.4.5，`scripts/check-docker-config.sh` 与单测会校验）；容器内已在 workspace 根完成 `bun install`，`build:web` 通过 `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1` 跳过内层安装。
+
 `docker compose` 会为本地体验启用 `WS_LOCAL_LOGIN=1` 并自动创建 `local-dev` 登录态；**仅限本机体验，生产部署请关闭 `WS_LOCAL_LOGIN` 并配置 Google/OIDC 登录**。默认模型可在登录后打开「模型设置」配置，或通过 `.env`/compose 的 `LLM_*` 环境变量提供。容器内未内置 `autoai-runtime` 执行端；需要工作环境时，可在宿主机/目标机按 README 的「添加本机」方式运行 runtime 并指向该网关。
 
 ---
@@ -170,7 +172,7 @@ autobot 是以 **Go WebSocket 网关**（`agent-go`）为核心的 Agent 运行�
 
 **维护者（源码构建）**
 
-- [Bun](https://bun.sh) >= 1.3.11（构建脚本与前端）
+- [Bun](https://bun.sh) >= 1.4.5（构建脚本与前端）
 - Go 1.26+（与 `apps/server/go.mod` 一致）
 - Rust 1.96+（仅编 `autoai-runtime` 时需要；`cargo` 在 PATH。`Cargo.lock` 锁定的依赖要求 1.96，低于此版本会报依赖不支持当前 rustc）
 - Linux 上编 runtime 还需要 C 编译器、C++ 编译器（`g++`，依赖 `openh264-sys2` 需要 C++ 工具链）、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`），以及 `libstdc++-11-dev`（或对应的 libstdc++ 开发包）、`linux-libc-dev`；运行时需要 `libasound.so.2`。缺任一依赖会出现 `cargo build` exit 101 或链接失败

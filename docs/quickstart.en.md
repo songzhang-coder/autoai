@@ -2,7 +2,7 @@
 
 Goal: go from zero to **sending your first message to an assistant in the browser and getting a reply** in about **5 minutes**.
 
-> Requires Bun ≥ 1.3.11, Go 1.26+, PostgreSQL 14+ (`scripts/quickstart.sh` checks Bun/Go and the database). Building the local runtime also needs Rust 1.96+ and ALSA headers (see [README](../README.en.md#requirements)).
+> Requires Bun ≥ 1.4.5, Go 1.26+, PostgreSQL 14+ (`scripts/quickstart.sh` checks Bun/Go and the database). Building the local runtime also needs Rust 1.96+ and ALSA headers (see [README](../README.en.md#requirements)).
 
 ## 0. Get the code
 
@@ -34,6 +34,8 @@ docker compose up --build
 ```
 
 Open `http://127.0.0.1:8765/`. `WS_LOCAL_LOGIN=1` in the compose file is for local evaluation only — **never** expose it to the public internet or use it in production.
+
+Build toolchain versions are pinned to match CI: `oven/bun:<version>` in `Dockerfile`, `packageManager` in `package.json`, and `bun-version` in the workflows must agree (currently 1.4.5); run `bash scripts/check-docker-config.sh` to verify. The container installs workspace dependencies at the root and `build:web` skips its inner install via `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1`.
 
 ### Option C: manual
 

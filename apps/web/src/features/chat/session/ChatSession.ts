@@ -18,7 +18,6 @@ import type {
 } from '../timelineTypes'
 import {
   resolveTurnStageToolName,
-  shouldAcceptQueuedPhase,
   shouldRecordTurnPhase,
   type ChatTurnStage,
   parseTurnStageStartedAt,
@@ -50,9 +49,16 @@ import {
   patchUnitsFromFullMessages,
 } from '../ws/timelineUnits'
 import { parseContextUsage, type ContextUsage } from '../contextUsage'
-import { humanizeSessionError } from './sessionErrorText'
+import {
+  parseBashProgressMessage,
+  parseToolProgressPayload,
+  resolveProgressAction,
+  resolveSessionErrorOutcome,
+  resolveTerminalOutcome,
+  type TurnStatus,
+} from './chatSessionEvents'
 
-export type TurnStatus = 'idle' | 'running' | 'aborting'
+export type { TurnStatus } from './chatSessionEvents'
 
 /** 会话对外快照：React 只读这一份。 */
 export type ChatSessionSnapshot = {
@@ -90,10 +96,6 @@ function rec(value: unknown): Record<string, unknown> {
 function isNearBottom(el: HTMLElement | null): boolean {
   if (!el) return true
   return el.scrollHeight - (el.scrollTop + el.clientHeight) <= 24
-}
-
-function isAbortTurnReason(reason: string): boolean {
-  return reason === 'aborted_streaming' || reason === 'aborted_tools' || reason === 'interrupted'
 }
 
 export const EMPTY_TIMELINE: ChatTimelineSnapshot = {
@@ -702,120 +704,67 @@ export class ChatSession {
 
   /** conversation 里的 bash / powershell 进度消息：点亮对应工具行。 */
   private applyBashProgress(msg: Record<string, unknown>): void {
-    if (msg.type !== 'progress') return
-    const data = rec(msg.data)
-    if (data.type !== 'bash_progress' && data.type !== 'powershell_progress') return
-    const toolUseId = str(msg.parentToolUseID) || str(msg.toolUseID)
-    if (!toolUseId) return
-    const elapsed = Number(data.elapsedTimeSeconds)
-    this.toolProgress.set(toolUseId, {
-      toolName: data.type === 'powershell_progress' ? 'PowerShell' : 'Bash',
-      elapsedTimeSeconds: Number.isFinite(elapsed) ? elapsed : 0,
-      totalLines: Number.isFinite(Number(data.totalLines)) ? Number(data.totalLines) : 0,
-      outputTail:
-        typeof data.output === 'string'
-          ? data.output
-          : typeof data.fullOutput === 'string'
-            ? data.fullOutput
-            : '',
-    })
+    const parsed = parseBashProgressMessage(msg)
+    if (!parsed) return
+    this.toolProgress.set(parsed.toolUseId, parsed.entry)
     // 兜底：任意非 idle 阶段都把状态行抬到执行工具（ACP 漏推 turn.progress 时仍准确）。
     if (this.turn === 'running') {
-      this.setStage(
-        'executing_tools',
-        data.type === 'powershell_progress' ? 'PowerShell' : 'Bash',
-      )
+      this.setStage('executing_tools', parsed.toolName)
     }
   }
 
   private applyProgress(payload: Record<string, unknown>): void {
-    const phase = str(payload.phase)
-    if (!phase) return
-    if (phase === 'idle') {
-      this.settle()
-      return
+    const action = resolveProgressAction(this.turn, this.stage?.phase || '', payload)
+    switch (action.kind) {
+      case 'settle':
+        this.settle()
+        return
+      case 'aborting':
+        this.turn = 'aborting'
+        this.setStage('aborting', '')
+        return
+      case 'run':
+        this.enterRunning(action.phase, action.toolName, action.startedAt)
+        return
+      default:
+        return
     }
-    if (phase === 'aborting') {
-      if (this.turn === 'idle') return
-      this.turn = 'aborting'
-      this.setStage('aborting', '')
-      return
-    }
-    if (this.turn === 'aborting') return
-    if (
-      phase === 'queued' &&
-      this.turn === 'running' &&
-      !shouldAcceptQueuedPhase(this.stage?.phase || '')
-    ) {
-      return
-    }
-    this.enterRunning(
-      phase,
-      str(payload.toolName),
-      parseTurnStageStartedAt(payload.startedAt),
-    )
   }
 
   private applyToolProgress(payload: Record<string, unknown>): boolean {
     if (this.turn !== 'running') return false
-    const toolUseId = str(payload.toolUseId) || str(payload.tool_use_id)
-    if (!toolUseId) return false
-    const elapsed = Number(payload.elapsedTimeSeconds)
-    const toolName = str(payload.toolName)
-    this.toolProgress.set(toolUseId, {
-      toolName: toolName || 'Bash',
-      elapsedTimeSeconds: Number.isFinite(elapsed) ? elapsed : 0,
-      totalLines: Number.isFinite(Number(payload.totalLines)) ? Number(payload.totalLines) : 0,
-      outputTail:
-        typeof payload.outputTail === 'string'
-          ? payload.outputTail
-          : typeof payload.output === 'string'
-            ? payload.output
-            : '',
-    })
+    const parsed = parseToolProgressPayload(payload)
+    if (!parsed) return false
+    this.toolProgress.set(parsed.toolUseId, parsed.entry)
     // 状态行权威本应是 turn.progress；tool.progress 作兜底，避免卡在思考中/调用模型。
-    this.setStage('executing_tools', toolName)
+    this.setStage('executing_tools', parsed.toolName)
     return true
   }
 
   private applyTerminal(payload: Record<string, unknown>, runId: string): void {
     const store = this.transcript
     store.deleteStream(runId)
-    const rawStatus = str(payload.status)
-    const status =
-      rawStatus === 'resolved'
-        ? 'resolved'
-        : rawStatus === 'cancelled' || rawStatus === 'canceled'
-          ? 'cancelled'
-          : 'failed'
-        const reason = str(payload.reason)
-    const resultText = str(payload.resultText)
+    const outcome = resolveTerminalOutcome(payload)
     if (runId !== 'main') return
     this.settle()
-    if (status !== 'failed') {
+    if (outcome.status !== 'failed') {
       this.notice = ''
       return
     }
-    // resultText 是服务端给出的可读明细；没有时退回原因码映射，不能把 model_error 直接抛给用户。
-    const line = resultText
-      ? humanizeSessionError(resultText)
-      : reason
-        ? humanizeSessionError(reason, true)
-        : ''
-    if (isAbortTurnReason(reason)) {
-      this.notice = line ? '任务已中断：' + line : '任务已中断'
+    if (outcome.aborted) {
+      this.notice = outcome.notice
       return
     }
-    if (line) {
+    if (outcome.message) {
       this.transcript.appendSourceAgentMessage({
         source: 'system',
         runId: 'main',
         correlationId: '',
         status: 'failed',
-        text: line,
+        text: outcome.message,
       })
     }
-    this.notice = line ? '任务失败：' + line : '任务失败'
+    this.notice = outcome.notice
   }
 
   private applySessionError(
@@ -823,24 +772,20 @@ export class ChatSession {
     runId: string,
     eventId: string,
   ): void {
-    const message = str(payload.message)
-    const text = humanizeSessionError(message)
-    const benign =
-      runId === 'main' && (text === '会话连接已断开' || text === '会话 runner 已退出')
-    if (text && !benign) {
+    const outcome = resolveSessionErrorOutcome(runId, payload)
+    if (outcome.text && !outcome.benign) {
       this.transcript.appendSourceAgentMessage({
         source: 'system',
         runId,
         correlationId: '',
         status: 'failed',
-        text,
+        text: outcome.text,
         key: eventId,
       })
     }
     if (runId !== 'main') return
     this.settle()
-    const line = humanizeSessionError(message, true)
-    this.notice = line ? '任务已中断：' + line : '任务已中断'
+    this.notice = outcome.notice
   }
 
   private applyLifecycle(payload: Record<string, unknown>): void {

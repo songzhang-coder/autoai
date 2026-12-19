@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# 静态校验 Docker 构建配置与 CI 工具链版本一致（无需 docker daemon）。
+# 校验项：
+#   1. Dockerfile 不声明 `# syntax=` 前端指令（受限镜像站会因前端镜像元数据校验失败而卡住）
+#   2. Dockerfile webbuild 阶段 COPY scripts（build:web 需要 scripts/build-web.ts）
+#   3. Dockerfile 的 oven/bun 版本 == package.json packageManager == ci.yml/release-assets.yml 的 bun-version
+#   4. Dockerfile 用 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调 build:web（根 workspace 已安装依赖）
+#   5. 有 docker compose 时校验 compose 文件语法
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+fail=0
+pass() { echo "PASS  $*"; }
+bad() { echo "FAIL  $*" >&2; fail=1; }
+
+# 1) 无 # syntax=
+if grep -qE '^[[:space:]]*#[[:space:]]*syntax=' Dockerfile; then
+  bad "Dockerfile 仍声明 # syntax= 前端指令"
+else
+  pass "Dockerfile 无 # syntax= 前端指令"
+fi
+
+# 2) COPY scripts scripts
+if grep -qE '^COPY[[:space:]]+scripts[[:space:]]+scripts[[:space:]]*$' Dockerfile; then
+  pass "Dockerfile 含 COPY scripts scripts"
+else
+  bad "Dockerfile 缺少 COPY scripts scripts"
+fi
+
+# 3) bun 版本一致
+docker_bun="$(sed -nE 's/^FROM[[:space:]]+oven\/bun:([0-9][0-9A-Za-z._-]*)[[:space:]]+AS[[:space:]]+webbuild.*/\1/p' Dockerfile | head -1)"
+pkg_bun="$(sed -nE 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@([^"]+)".*/\1/p' package.json | head -1)"
+ci_buns="$(grep -hE '^[[:space:]]*bun-version:' .github/workflows/ci.yml .github/workflows/release-assets.yml | sed -E 's/.*bun-version:[[:space:]]*//' | tr -d '\r' | sort -u)"
+if [ -z "$docker_bun" ]; then
+  bad "Dockerfile 未找到 FROM oven/bun:<ver> AS webbuild"
+elif [ "$docker_bun" != "$pkg_bun" ]; then
+  bad "Dockerfile bun=$docker_bun 与 package.json packageManager=$pkg_bun 不一致"
+else
+  mismatch=0
+  while IFS= read -r v; do
+    [ -z "$v" ] && continue
+    if [ "$v" != "$docker_bun" ]; then
+      bad "workflow bun-version=$v 与 Dockerfile=$docker_bun 不一致"
+      mismatch=1
+    fi
+  done <<< "$ci_buns"
+  [ "$mismatch" -eq 0 ] && pass "bun 版本一致：Dockerfile=$docker_bun packageManager=$pkg_bun CI=$(echo "$ci_buns" | tr '\n' ' ' | sed 's/ $//')"
+fi
+
+# 4) Dockerfile 跳过内层 install
+if grep -qE 'AUTOBOT_BUILD_WEB_SKIP_INSTALL=1[[:space:]]+bun[[:space:]]+run[[:space:]]+build:web' Dockerfile; then
+  pass "Dockerfile 以 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调用 build:web"
+else
+  bad "Dockerfile 未以 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调用 build:web"
+fi
+
+# 5) compose 语法（docker 可用时）
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  if docker compose -f docker-compose.yml config >/dev/null 2>&1; then
+    pass "docker compose config 通过"
+  else
+    bad "docker compose config 失败"
+  fi
+else
+  echo "SKIP  docker compose 不可用（跳过 compose 语法校验）"
+fi
+
+echo "== check-docker-config: fail=$fail =="
+exit "$fail"

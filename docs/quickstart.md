@@ -2,7 +2,7 @@
 
 目标：从零到「在浏览器里给助手发一条消息并收到回复」，**大约 5 分钟**。
 
-> 需要 Bun ≥ 1.3.11、Go 1.26+、PostgreSQL 14+（`scripts/quickstart.sh` 会检查前两者与数据库）。构建本机 runtime 还需要 Rust 1.96+ 与 ALSA 开发头（见 [README](../README.md#requirements)）。
+> 需要 Bun ≥ 1.4.5、Go 1.26+、PostgreSQL 14+（`scripts/quickstart.sh` 会检查前两者与数据库）。构建本机 runtime 还需要 Rust 1.96+ 与 ALSA 开发头（见 [README](../README.md#requirements)）。
 
 ## 0. 准备
 
@@ -34,6 +34,8 @@ docker compose up --build
 ```
 
 打开 `http://127.0.0.1:8765/`。Compose 里的 `WS_LOCAL_LOGIN=1` 仅用于本机体验，**不要**把该配置暴露到公网或用于生产。
+
+构建工具链与 CI 对齐：`Dockerfile` 的 `oven/bun:<版本>` 与 `package.json` 的 `packageManager`、workflow 的 `bun-version` 必须一致（当前 1.4.5），可用 `bash scripts/check-docker-config.sh` 自检；容器内已做 workspace 级 `bun install`，`build:web` 通过 `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1` 跳过内层安装。
 
 ### 方式 C：手动
 

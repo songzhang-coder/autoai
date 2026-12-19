@@ -92,7 +92,7 @@ need_cmd() {
 }
 
 step "1/7 检查依赖"
-need_cmd bun "请安装 Bun >= 1.3.11：https://bun.sh （curl -fsSL https://bun.sh/install | bash）"
+need_cmd bun "请安装 Bun >= 1.4.5：https://bun.sh （curl -fsSL https://bun.sh/install | bash）"
 need_cmd go "请安装 Go 1.26+：https://go.dev/dl/"
 need_cmd psql "请安装 PostgreSQL 客户端（Debian/Ubuntu: sudo apt-get install postgresql-client；macOS: brew install postgresql@14）"
 need_cmd createdb "请安装 PostgreSQL 客户端（Debian/Ubuntu: sudo apt-get install postgresql-client；macOS: brew install postgresql@14）"

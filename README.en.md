@@ -36,7 +36,7 @@ autobot is an agent runtime built around a **Go WebSocket gateway** (`agent-go`)
 
 ## Requirements
 
-- [Bun](https://bun.sh) >= 1.3.11 (build scripts and web frontend)
+- [Bun](https://bun.sh) >= 1.4.5 (build scripts and web frontend)
 - Go 1.26+ (see `apps/server/go.mod`)
 - Rust 1.96+ (only needed to build `autoai-runtime`; dependencies locked in `Cargo.lock` require 1.96)
 - On Linux, building the runtime also needs a C compiler, a C++ compiler (`g++`; `openh264-sys2` requires a C++ toolchain), `pkg-config`, and the ALSA development headers (Debian/Ubuntu: `build-essential pkg-config libasound2-dev`), plus `libstdc++-11-dev` (or the matching libstdc++ development package) and `linux-libc-dev`; the binary needs `libasound.so.2` at runtime. A missing dependency causes `cargo build` to exit 101 or fail at link time
@@ -112,6 +112,8 @@ docker compose up --build
 # local demo login: http://127.0.0.1:8765/api/auth/local/login
 docker compose down        # add -v to remove the data volume
 ```
+
+Build toolchain versions stay pinned to CI: the `oven/bun:<version>` tag in `Dockerfile`, `packageManager` in `package.json`, and `bun-version` in the workflows all match (currently 1.4.5; enforced by `scripts/check-docker-config.sh` and a unit test). The container installs workspace dependencies once at the root, and `build:web` skips its inner install via `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1`.
 
 For local demos the compose file enables `WS_LOCAL_LOGIN=1` and auto-provisions the `local-dev` session; **do not use this for production** — disable `WS_LOCAL_LOGIN` and configure Google/OIDC login instead. Configure the default model from the Models settings after login, or pass `LLM_*` env vars. The container does not bundle the `autoai-runtime` execution agent; register a runtime from a host/target machine ("Add local machine") and point it at this gateway.
 

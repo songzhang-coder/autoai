@@ -170,7 +170,7 @@ flowchart LR
 
 - 构建脚本：`package.json` 的 `build:web` / `build:server` / `build:runtime`（`scripts/build-*.ts`、`scripts/publish-runtime-artifact.sh`），另有 `scripts/deploy.ts`、`scripts/deploy-test.sh` 供部署环境使用；云桌面/麒麟镜像脚本在 `images/`、`scripts/build-*-desktop.sh`。
 - CI：`.github/workflows/ci.yml`（gitleaks、Go、Web、Rust runtime）与 `.github/workflows/flutter.yml`（`apps/mobile/**` 变更时跑 Flutter 测试与 debug APK）。
-- 运行时依赖：Go 1.26+、Bun ≥ 1.3.11、Rust 1.96+（编 runtime）、PostgreSQL 14+；Linux 编 runtime 还需 C/C++ 工具链、`pkg-config`、ALSA 头文件与 `libstdc++-11-dev`（详见 [README](../README.md#环境要求)）。
+- 运行时依赖：Go 1.26+、Bun ≥ 1.4.5、Rust 1.96+（编 runtime）、PostgreSQL 14+；Linux 编 runtime 还需 C/C++ 工具链、`pkg-config`、ALSA 头文件与 `libstdc++-11-dev`（详见 [README](../README.md#环境要求)）。
 
 ## 7. 目录速查
 

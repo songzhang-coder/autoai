@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-- [Bun](https://bun.sh) >= 1.3.11
+- [Bun](https://bun.sh) >= 1.4.5
 - Go 1.26+（与 `apps/server/go.mod` 一致）
 - Rust 1.96+（编 `apps/runtime` / `bun run build:runtime` 时；`Cargo.lock` 锁定的依赖要求 1.96）
 - Linux 上编 runtime 还需要 C 编译器、`pkg-config` 和 ALSA 开发头文件（Debian/Ubuntu：`build-essential pkg-config libasound2-dev`）
