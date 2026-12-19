@@ -24,7 +24,7 @@ Usability and maintenance batch: the missing-runtime guidance now also tells you
 
 ### Verified
 
-- `go test ./...` 36 packages ok + 10 no-test files (46 total); `gofmt -l` clean; `bun test` 439 pass / 9 skip / 0 fail (448 tests across 68 files); `tsc --noEmit` 0; `build:web` OK; `check-docker-config.sh` 13 PASS; `check-smoke-defaults.sh` 10 PASS; `bash -n` scripts and five workflow YAML files valid.
+- `go test ./...` 36 packages ok + 10 no-test files (46 total); `gofmt -l` clean; `bun test` 440 pass / 9 skip / 0 fail (449 tests across 68 files); `tsc --noEmit` 0; `build:web` OK; `check-docker-config.sh` 13 PASS; `check-smoke-defaults.sh` 10 PASS; `bash -n` scripts and five workflow YAML files valid.
 - Dependency audit: no open issues/PRs (Dependabot alerts API disabled for the repo); `go list -m -u all` remaining candidates are indirect tooling/test modules (`golang.org/x/mod`, `golang.org/x/text`, `golang.org/x/tools`, `github.com/kr/pretty`, `github.com/stretchr/objx`, `go.yaml.in/yaml/v3`) and were intentionally left for a future batch; `bun outdated` clean after the bump; no Cargo toolchain in this environment (Cargo.lock version only).
 - Ops snapshot: stars 0 / forks 0 / open issues+PRs 0; 33 Releases with 311 cumulative downloads; latest `v0.2.29` (15 assets); gateway PID alive; DB `web_sessions=0`, accounts/models/bots/sessions 0; 142 backup files.
 
