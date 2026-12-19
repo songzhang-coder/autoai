@@ -19,7 +19,7 @@ Usability and maintenance batch: the missing-runtime guidance now also tells you
 ### Changed
 
 - Dependencies: TypeScript `7.0.2` → `7.1.2` and `@types/bun` `1.4.5` → `1.5.0`; Go `github.com/stretchr/testify` `1.11.1` → `1.12.1` and `github.com/jackc/puddle/v2` `2.2.3` → `2.2.4` (patch/minor only, full gates re-run).
-- Structure: `apps/server/internal/agentloop/tools/browser_desktop.go` (906 → 728 lines) moved its observe/screenshot payload shaping (`browserObs`, `observe`, `axValue`, `browserShot`, `screenshot`, `browserShrink`) into `browser_desktop_view.go`; behavior unchanged.
+- Structure: `apps/server/internal/agentloop/tools/browser_desktop.go` (906 → 721 lines) moved its observe/screenshot payload shaping (`browserObs`, `observe`, `axValue`, `browserShot`, `screenshot`, `browserShrink`) into `browser_desktop_view.go`; behavior unchanged.
 - Docs: version pins and self-hosting examples move to `v0.2.30`.
 
 ### Verified
