@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-19
+
+Maintenance release: default-model provider UX polish, readable `model_error` reporting in the chat timeline, more reliable Flutter CI, and the sixteenth behavior-preserving structure refactor.
+
+### Fixed
+
+- Model settings: deleting the default provider while other providers exist is blocked with an actionable message (set another provider as default first, or delete the only default to clear the selection); the default provider shows a 当前默认 badge and per-card default hint, and deleting the only default clears the selection with a warning instead of a bare 400. Backend allows deleting the sole default and reports `configured:false, source:"none"` afterwards.
+- Chat timeline: `turn.terminal` failures with `reason=model_error` now show readable Chinese copy (server `failedReasonText` and web `humanizeSessionError` share the exact wording for `model_error` / `empty_output` / `prompt_too_long` / `rate_limited`), prefer `resultText` when present, and append a system bubble without duplicating an identical error already delivered by the server as a system message.
+
+### Changed
+
+- Flutter CI: cache Gradle/pub directories via `actions/cache`, retry `flutter pub get` and `flutter build apk --debug` up to 3 times, and prefer official Google/Maven Central repositories with Aliyun mirrors kept as fallback, reducing failures from transient mirror 502s.
+- Structure (Go, behavior-preserving): `internal/bots/module.go` 762 → 626 lines; session-env/access/wake helpers moved to `module_helpers.go`, with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-host/bot-timeline/projectBotEntries.ts` 502 → 420 lines; rail text/flatten helpers moved to `projectBotEntriesFormat.ts` (re-exported from the original module), with new tests.
+
+### Verified
+
+- Web unit tests 392 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- v0.2.20 release assets are CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.20` PASS.
+
 ## [0.2.19] - 2026-12-19
 
 Maintenance release: local-machine install preflight for missing runtime artifacts, plus the fifteenth behavior-preserving structure refactor.
@@ -509,6 +530,7 @@ First public open-source release.
   removed or stubbed; the default deployment does not report usage data.
 
 [Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...HEAD
+[0.2.20]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...v0.2.20
 [0.2.19]: https://github.com/songzhang-coder/autobot/compare/v0.2.18...v0.2.19
 [0.2.18]: https://github.com/songzhang-coder/autobot/compare/v0.2.17...v0.2.18
 [0.2.17]: https://github.com/songzhang-coder/autobot/compare/v0.2.16...v0.2.17

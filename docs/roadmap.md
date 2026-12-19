@@ -117,6 +117,15 @@
 - ✅ 结构治理第十五批：Go `internal/agentloop/session.go` 842 → 770 行，env/usage/MCP/LLM 辅助迁到 `session_helpers.go` + 单测；Web `webHostRuntime.ts` 568 → 539 行，user/websocket/reconnect 辅助迁到 `webHostRuntimeModel.ts` + 单测。
 - ✅ v0.2.19：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；`release-assets` run `50429292313` success（assets job 155598445047 + runtime job 155598775685，ubuntu-22.04），5 个资产全部 CI 产物（server `47500d3a…`/17,641,737 B、web `b9de560e…`/1,023,911 B、runtime `68dd7316…`/23,285,216 B、json `8c509a60…`/235 B、SHA 370 B）；部署后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.19` 6/6 PASS。CI `flutter` attempt1 `Build debug APK` 因阿里云 Maven 镜像 502 失败（外部瞬时），UI 重跑 attempt2 success；`cargo` 外部 workflow 本批无依赖变更未触发。
 
+
+## P21 维护批次（2026-12-19）
+
+- ✅ 模型设置默认服务商 UX：多服务商时禁止直接删除默认（提示先设其它为默认），卡片显示「当前默认」与引导文案；唯一默认可删除并在无默认时给出警告提示；后端允许删除唯一默认并返回 `configured:false, source:"none"`；前后端单测覆盖。
+- ✅ 首条消息 `model_error` 可读展示：服务端 `failedReasonText` 为 `model_error`/`empty_output` 等补齐中文文案并与前端 `humanizeSessionError` 对齐；`turn.terminal` 失败优先展示 `resultText`，时间线补系统气泡且对服务端已发同文错误去重；新增单测。
+- ✅ Flutter CI 稳定性：`flutter.yml` 增加 Gradle/pub 缓存与 3 次重试；`settings.gradle.kts` / `build.gradle.kts` 将 Google/Maven Central 置于阿里云镜像之前（镜像保留为回退）。
+- ✅ 结构治理第十六批：Go `internal/bots/module.go` 762 → 626 行（`module_helpers.go` + 单测）；Web `projectBotEntries.ts` 502 → 420 行（`projectBotEntriesFormat.ts` + 单测）。
+- ✅ v0.2.20：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；CI 三 run 与 release-assets（assets + ubuntu-22.04 runtime）均 success；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.20` 6/6 PASS。
+
 ## 长期（持续）
 
 
