@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getLLMStatus, type LLMStatus } from './api'
 import { createLocalTerminal } from '@/features/plugin-center/plugin-sdk'
+import { fetchHostTerminals } from '@/features/plugin-host/hostTerminalsApi'
+import { createTerminalOnlineProbe, type TerminalOnlineProbe } from './onboardingTerminalProbe'
 import './model-settings.css'
 
 export const LOCAL_INSTALL_SAFETY_NOTE =
@@ -18,6 +20,8 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
   const [addingLocal, setAddingLocal] = useState(false)
   const [installError, setInstallError] = useState('')
   const [installCmds, setInstallCmds] = useState<{ label: string; cmd: string }[] | null>(null)
+  const [probeStatus, setProbeStatus] = useState<'idle' | 'probing' | 'online' | 'timeout' | 'stopped'>('idle')
+  const probeRef = useRef<TerminalOnlineProbe | null>(null)
   useEffect(() => {
     let cancelled = false
     getLLMStatus()
@@ -30,10 +34,39 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
     }
   }, [])
 
+  const stopProbe = () => {
+    probeRef.current?.stop()
+    probeRef.current = null
+  }
+
+  const startProbe = () => {
+    stopProbe()
+    setProbeStatus('probing')
+    const probe = createTerminalOnlineProbe({
+      fetchTerminals: fetchHostTerminals,
+      onOnline: () => {
+        if (probeRef.current !== probe) return
+        probeRef.current = null
+        setProbeStatus('online')
+      },
+      onTimeout: () => {
+        if (probeRef.current !== probe) return
+        probeRef.current = null
+        setProbeStatus('timeout')
+      },
+    })
+    probeRef.current = probe
+    probe.start()
+  }
+
+  useEffect(() => () => stopProbe(), [])
+
   const addLocalMachine = async () => {
     if (addingLocal) return
     setAddingLocal(true)
     setInstallError('')
+    stopProbe()
+    setProbeStatus('idle')
     try {
       const res = await createLocalTerminal()
       setInstallCmds([
@@ -41,11 +74,17 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
         { label: 'macOS', cmd: res.installCmds.mac },
         { label: 'Windows', cmd: res.installCmds.windows },
       ].filter((row) => row.cmd))
+      startProbe()
     } catch (err) {
       setInstallError(err instanceof Error ? err.message : String(err))
     } finally {
       setAddingLocal(false)
     }
+  }
+
+  const dismissCard = () => {
+    stopProbe()
+    onDismiss()
   }
 
   const modelReady = Boolean(status?.configured)
@@ -62,7 +101,7 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
           <h2 className="llm-onboarding-title">三步开始使用 autobot</h2>
           <p className="llm-onboarding-desc">按顺序完成即可发出第一条消息；已有默认模型可跳过第 1 步。</p>
         </div>
-        <button type="button" className="pc-btn is-ghost is-sm" onClick={onDismiss} aria-label="关闭首次使用引导">
+        <button type="button" className="pc-btn is-ghost is-sm" onClick={dismissCard} aria-label="关闭首次使用引导">
           关闭
         </button>
       </div>
@@ -127,9 +166,42 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
               <pre className="llm-install-cmd">{row.cmd}</pre>
             </div>
           ))}
+          {probeStatus === 'probing' ? (
+            <p className="llm-onboarding-probe" role="status">
+              正在等待设备上线…（每 3 秒只读检查）
+              <button
+                type="button"
+                className="pc-btn is-sm is-ghost"
+                aria-label="停止检测设备上线"
+                onClick={() => {
+                  stopProbe()
+                  setProbeStatus('stopped')
+                }}
+              >
+                停止检测
+              </button>
+            </p>
+          ) : null}
+          {probeStatus === 'online' ? (
+            <p className="llm-onboarding-probe is-online" role="status">
+              已检测到设备上线，可以新建助手了
+            </p>
+          ) : null}
+          {probeStatus === 'timeout' || probeStatus === 'stopped' ? (
+            <p className="llm-onboarding-probe is-warn" role="status">
+              {probeStatus === 'timeout' ? '暂未检测到设备上线，请确认安装命令已执行成功' : '已停止检测'}
+              <button
+                type="button"
+                className="pc-btn is-sm is-ghost"
+                onClick={startProbe}
+              >
+                重新检测
+              </button>
+            </p>
+          ) : null}
           <div className="llm-install-actions">
             <button type="button" className="pc-btn is-sm is-primary" onClick={onCreateAssistant}>
-              我已执行，去新建助手
+              {probeStatus === 'online' ? '去新建助手' : '我已执行，去新建助手'}
             </button>
           </div>
         </div>
