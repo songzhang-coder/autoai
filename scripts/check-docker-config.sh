@@ -7,7 +7,7 @@
 #   4. Dockerfile 用 AUTOBOT_BUILD_WEB_SKIP_INSTALL=1 调 build:web（根 workspace 已安装依赖）
 #   5. docker-image.yml 的权限、GITHUB_TOKEN 登录与三个 tag
 #   6. 自托管文档是否给出可直接复制的 GHCR 拉取命令（中英）
-#   7. Dockerfile 是否内置 runtime（RUNTIME_VERSION / runtime-artifacts / arm64 映射 / docker/runtime 上下文 / libasound2 依赖）
+#   7. Dockerfile 是否内置 runtime（RUNTIME_VERSION / runtime-artifacts / arm64 映射 / docker/runtime 上下文 / libasound2 依赖 / 入口补 machine-id）
 #   8. docker-image.yml 是否多架构（linux/amd64,linux/arm64 + arm runner + runtime 制品下载）
 #   9. GHCR 校验脚本可执行且语法正确（manifest 必须带 OCI Accept 头）
 #  10. 自托管文档中英是否写明 OCI Accept 头
@@ -95,7 +95,10 @@ grep -q '/app/.ws-agents/runtime-artifacts' Dockerfile || { bad "Dockerfile 未�
 grep -q 'arm64) PLATFORM=linux-arm64' Dockerfile || { bad "Dockerfile 未映射 arm64 → linux-arm64 制品"; missing=1; }
 grep -q 'COPY docker/runtime/ /tmp/runtime-local/' Dockerfile || { bad "Dockerfile 未 COPY docker/runtime/ 本地制品目录"; missing=1; }
 grep -qE 'apt-get[[:space:]]+install.*libasound2' Dockerfile || { bad "Dockerfile 未安装 libasound2（内置 runtime 二进制的 ALSA 依赖，缺失时 runtime 起不来）"; missing=1; }
-[ "$missing" -eq 0 ] && pass "Dockerfile 内置 runtime（RUNTIME_VERSION、runtime-artifacts、arm64 映射、docker/runtime 上下文、libasound2）"
+[ -x docker/entrypoint.sh ] || { bad "docker/entrypoint.sh 缺失或不可执行（容器补 machine-id）"; missing=1; }
+grep -q 'COPY docker/entrypoint.sh /usr/local/bin/autobot-entrypoint' Dockerfile || { bad "Dockerfile 未安装 docker/entrypoint.sh"; missing=1; }
+grep -qE '^ENTRYPOINT[[:space:]]+\["/usr/local/bin/autobot-entrypoint"\]' Dockerfile || { bad "Dockerfile 未设置 entrypoint（容器内缺 machine-id 会导致 runtime 起不来）"; missing=1; }
+[ "$missing" -eq 0 ] && pass "Dockerfile 内置 runtime（RUNTIME_VERSION、runtime-artifacts、arm64 映射、docker/runtime 上下文、libasound2、入口补 machine-id）"
 
 # 8) docker-image.yml 多架构与 runtime 制品
 missing=0

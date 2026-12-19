@@ -70,10 +70,18 @@ describe('Docker 构建配置一致性', () => {
     expect(imageWorkflow).toMatch(/docker\/runtime\/\$\{platform\}/)
   })
 
-  test('GHCR 校验脚本带 OCI index Accept（只带 docker v2 会 404）', () => {
+    test('GHCR 校验脚本带 OCI index Accept（只带 docker v2 会 404）', () => {
     expect(ghcrCheck).toContain('application/vnd.oci.image.index.v1+json')
     expect(ghcrCheck).toMatch(/--expect-platforms/)
     expect(ghcrCheck).toMatch(/--expect-digest/)
+  })
+
+  test('容器入口补齐 machine-id（否则容器内「添加本机」runtime 起不来）', () => {
+    const entrypoint = read('docker/entrypoint.sh')
+    expect(dockerfile).toMatch(/^COPY\s+docker\/entrypoint\.sh\s+\/usr\/local\/bin\/autobot-entrypoint\s*$/m)
+    expect(dockerfile).toMatch(/^ENTRYPOINT\s+\["\/usr\/local\/bin\/autobot-entrypoint"\]\s*$/m)
+    expect(entrypoint).toContain('/etc/machine-id')
+    expect(entrypoint).toContain('exec "$@"')
   })
 })
 

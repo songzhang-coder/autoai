@@ -168,6 +168,7 @@
 
 - ✅ 镜像内置 runtime：构建期把 `autoai-runtime-<platform>` 与 `.json` 清单放进 `/app/.ws-agents/runtime-artifacts/`（`amd64→linux-x64`、`arm64→linux-arm64`），用清单 `sha256` 与 `version` 双重校验；`docker run` 后 `/api/runtime/version` 直接返回版本、可直接新建会话，不必再 `bun run build:runtime`。
 - ✅ 镜像运行依赖：最终镜像安装 `libasound2`（runtime 二进制链接 `libasound.so.2`，Debian slim 默认没有；缺失时 runtime 起不来，安装脚本的 ALSA 步骤还会因镜像里没有 `sudo` 失败），`check-docker-config.sh` 与 `dockerConfig.test.ts` 增加门禁。
+- ✅ 容器内「添加本机」：镜像增加 `docker/entrypoint.sh`（`ENTRYPOINT`）在启动前补 `/etc/machine-id`（容器内没有 systemd，runtime 会因「缺少机器标识」算不出 deviceId），`check-docker-config.sh` 与 `dockerConfig.test.ts` 增加门禁；pkg100v 实测镜像内 runtime 注册 + 建会话通过。
 - ✅ 多架构镜像：`docker-image.yml` 先在 `ubuntu-22.04`/`ubuntu-22.04-arm` 原生构建两平台 runtime，再用 buildx + QEMU 推 `linux/amd64` + `linux/arm64` manifest list（Web/Go 阶段交叉编译，QEMU 只用于最终 debian 阶段），amd64 离线 tar 依旧挂 Release；CI 传 `RUNTIME_REQUIRED=1`，缺制品即失败。
 - ✅ 校验与脚本站：新增 `scripts/check-ghcr-image.sh`（匿名校验 digest/平台，Accept 必须含 `application/vnd.oci.image.index.v1+json`，只带 docker v2 会 404）与 `scripts/fetch-runtime-for-docker.sh`（离线预置 `docker/runtime/<platform>/`）；`check-docker-config.sh` 增加内置 runtime、多架构、两脚本与文档措辞门禁。
 - ✅ 文档与易用性：README 中英顶部 `docker pull` 说明 `linux/amd64 + linux/arm64`、开箱即用；§4.4/§4.5 说明 arm64（Release 的 server 产物仍是 amd64，arm64 服务器走 Compose/镜像路径）；§7 增加「镜像构建取不到 runtime 制品」的处置。

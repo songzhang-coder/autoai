@@ -96,12 +96,16 @@ RUN set -eux; \
       fi; \
       echo "$SHA  $ARTIFACT_DIR/${BIN}" | sha256sum -c -; \
     fi; \
-    rm -rf /tmp/runtime-local; \
+        rm -rf /tmp/runtime-local; \
     ls -l "$ARTIFACT_DIR"
+# 容器没有 systemd，/etc/machine-id 往往缺失；入口脚本补齐它，让「添加本机」的 runtime 能算出 deviceId。
+COPY docker/entrypoint.sh /usr/local/bin/autobot-entrypoint
+RUN chmod +x /usr/local/bin/autobot-entrypoint
 ENV WS_STATIC_DIR=/app/dist/web \
     WS_AGENTS_ROOT=/app/.ws-agents \
     WS_PORT=8765 \
     WS_LISTEN=0.0.0.0 \
     AUTOAI_RUNTIME_ARTIFACTS=/app/.ws-agents/runtime-artifacts
 EXPOSE 8765
+ENTRYPOINT ["/usr/local/bin/autobot-entrypoint"]
 CMD ["/app/dist/server/agent-go"]
