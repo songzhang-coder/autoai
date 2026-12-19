@@ -115,7 +115,7 @@
 - ✅ 「添加本机」向导加固：生成安装命令前只读检查 `/api/runtime/version?os=…&arch=…`，制品缺失时在引导卡片与新建助手工作环境面板给出可执行指引（`bun run build:runtime` 或从 Release 取 `autoai-runtime-<os>-<arch>` + `.json` 放入 `.ws-agents/runtime-artifacts/`），避免复制命令后才发现 `runtime binary not found`；新增前端平台检测/查询逻辑单测。
 - ✅ 首次体验端到端核查（隔离环境）：local 登录 → 假 provider（不可达 base URL，无真实 LLM 调用）→ 设备票据 + runtime 上线 → 新建助手 → 首条消息返回可读的 `turn.terminal status=failed reason=model_error`（connection refused）→ 删除助手/设备并销毁临时 PG/网关/runtime；记录缺口：唯一默认 provider 不能直接删除（需先设其它默认），临时环境整体销毁后数据归零。
 - ✅ 结构治理第十五批：Go `internal/agentloop/session.go` 842 → 770 行，env/usage/MCP/LLM 辅助迁到 `session_helpers.go` + 单测；Web `webHostRuntime.ts` 568 → 539 行，user/websocket/reconnect 辅助迁到 `webHostRuntimeModel.ts` + 单测。
-- ✅ v0.2.19：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量 CI 资产部署与 `scripts/smoke.sh`、`scripts/verify-release-assets.sh` 验收。
+- ✅ v0.2.19：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；`release-assets` run `50429292313` success（assets job 155598445047 + runtime job 155598775685，ubuntu-22.04），5 个资产全部 CI 产物（server `47500d3a…`/17,641,737 B、web `b9de560e…`/1,023,911 B、runtime `68dd7316…`/23,285,216 B、json `8c509a60…`/235 B、SHA 370 B）；部署后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.19` 6/6 PASS。CI `flutter` attempt1 `Build debug APK` 因阿里云 Maven 镜像 502 失败（外部瞬时），UI 重跑 attempt2 success；`cargo` 外部 workflow 本批无依赖变更未触发。
 
 ## 长期（持续）
 
