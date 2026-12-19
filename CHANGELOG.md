@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-19
+
+Maintenance release: automated release asset workflow, eleventh behavior-preserving structure refactor, and download-first onboarding docs.
+
+### Added
+
+- `.github/workflows/release-assets.yml`: on `v*` tag push or manual `workflow_dispatch` (tag input), builds server + web with repository `GITHUB_TOKEN` (`permissions: contents: write`) and idempotently uploads `autobot-server-linux-x64`, `autobot-web-<version>.tar.gz`, `SHA256SUMS.txt` to the matching GitHub Release.
+- `scripts/upload-release-assets.sh` gained `--no-runtime` (CI mode), `--token-env` (read token from env, never printed), and `--wait-release-seconds` (wait for the release to exist after a tag push).
+- Quickstart (zh/en) now has an "Option D: download prebuilt artifacts" 5-minute path (download → `sha256sum -c SHA256SUMS.txt` → place into `dist/server/agent-go`, `dist/web/`, `.ws-agents/runtime-artifacts/` → start); FAQ adds three download/CI-assets/verification questions.
+
+### Changed
+
+- Release flow: CI `release-assets` uploads server/web/SHA256SUMS; the Linux runtime and `.json` manifest are built locally and supplemented with `scripts/upload-release-assets.sh --version <ver> --tag <tag>`, which refreshes `SHA256SUMS.txt`. Documented in `docs/release-checklist.md` and `docs/self-hosting*.md`.
+- Structure (Go, behavior-preserving): `internal/channel/stdout_dispatch.go` 908 → 807 lines; usage formatting and transcript helpers moved to `stdout_dispatch_format.go`, with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-host/botListApi.ts` 597 → 432 lines; wake/format helpers moved to `botListFormat.ts` (re-exported from `botListApi.ts`), with new tests.
+
+### Verified
+
+- Web unit tests 351 pass / 9 skip / 0 fail; `tsc --noEmit` (web and root) 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- `scripts/smoke.sh` run against the deployed v0.2.15 gateway: all 7 checks PASS; release assets downloaded and verified against `SHA256SUMS.txt`.
+
+
 ## [0.2.14] - 2026-12-19
 
 Maintenance release: downloadable prebuilt release artifacts and the tenth behavior-preserving structure refactor.
@@ -402,7 +425,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.14...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.15...HEAD
+[0.2.15]: https://github.com/songzhang-coder/autobot/compare/v0.2.14...v0.2.15
 [0.2.14]: https://github.com/songzhang-coder/autobot/compare/v0.2.13...v0.2.14
 [0.2.13]: https://github.com/songzhang-coder/autobot/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/songzhang-coder/autobot/compare/v0.2.11...v0.2.12
