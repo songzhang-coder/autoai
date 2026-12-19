@@ -48,6 +48,29 @@ set -a && source .env && set +a
 ./dist/server/agent-go       # 默认 8765
 ```
 
+### 方式 D：下载预编译产物（Release，约 1 分钟）
+
+不想本地编译时可从 [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) 直接下载当前版本 `vX.Y.Z` 的产物：
+
+```bash
+VER=0.2.15
+BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
+curl -fL -O "${BASE}/SHA256SUMS.txt"
+curl -fL -O "${BASE}/autobot-server-linux-x64"
+curl -fL -O "${BASE}/autobot-web-${VER}.tar.gz"
+curl -fL -O "${BASE}/autoai-runtime-linux-x64"
+curl -fL -O "${BASE}/autoai-runtime-linux-x64.json"
+sha256sum -c SHA256SUMS.txt               # 先校验，全部 OK 再继续
+
+mkdir -p dist/server dist/web .ws-agents/runtime-artifacts
+mv autobot-server-linux-x64 dist/server/agent-go && chmod +x dist/server/agent-go
+tar -xzf "autobot-web-${VER}.tar.gz" -C dist/web
+mv autoai-runtime-linux-x64 .ws-agents/runtime-artifacts/autoai-runtime-linux-x64
+mv autoai-runtime-linux-x64.json .ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json
+```
+
+然后按「方式 C」准备 `.env` 并启动 `./dist/server/agent-go`（默认 8765），后续登录/模型/添加本机步骤相同。详细放置说明与校验见 [self-hosting.md](self-hosting.md#45-从-github-release-下载预编译产物可选)。
+
 ## 2. 登录
 
 浏览器打开 `http://127.0.0.1:8765/`。
@@ -93,10 +116,6 @@ Agent 需要一台能执行命令的机器（本机或 SSH 主机）：
 | 「添加本机」后环境一直离线 | 引导卡片会自动轮询终端上线（每 3 秒、最长 5 分钟）；一直未出现「已检测到设备上线」时，在目标机检查 runtime 进程与网络出站，确认安装命令在该机器完整执行、未被防火墙拦截，票据过期则重新生成。 |
 | 端口 8765 被占用 | 设 `AUTOBOT_PORT`（Docker）或 `WS_LISTEN`/端口相关 env；或先释放端口。 |
 | 构建 runtime 失败 | 检查 Rust ≥ 1.96、`build-essential`、`pkg-config`、`libasound2-dev`，glibc ≥ 2.34。 |
-
-## 从 GitHub Release 下载预编译产物（可选）
-
-不想本地编译 web/server/runtime 时，可从 Releases 下载 `autobot-server-linux-x64`、`autoai-runtime-linux-x64`（+ `.json`）、`autobot-web-<version>.tar.gz` 与 `SHA256SUMS.txt`：server 放到 `dist/server/agent-go`，web 解包到 `dist/web/`，runtime 放到 `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`，先 `sha256sum -c SHA256SUMS.txt` 校验；详细命令见 [self-hosting.md](self-hosting.md#45-从-github-release-下载预编译产物可选)。
 
 ## 下一步
 

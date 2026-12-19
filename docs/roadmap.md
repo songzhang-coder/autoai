@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.14）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.15）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -82,6 +82,13 @@
 - ✅ 下载安装文档：`docs/self-hosting.md`/`.en.md` 新增「从 GitHub Release 下载预编译产物」，quickstart 中英补充入口，发布清单增加上传与下载校验步骤，README 中英补充说明。
 - ✅ 结构治理第十批：Go `internal/channel/acp_usage.go` 998 → 844 行，usage/token 估算纯辅助迁到 `acp_usage_tokens.go`（168 行）并新增单测；Web `hostContentTabs.ts` 792 → 647 行，布局持久化解析抽到 `hostContentTabsStorage.ts` 并新增 4 组单测。
 - ✅ v0.2.14：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
+
+## P16 维护批次（2026-12-19）
+
+- ✅ Release 持续自动化：新增 `.github/workflows/release-assets.yml`（tag push `v*` / `workflow_dispatch` 指定 tag，`permissions: contents: write`，内置 `GITHUB_TOKEN`），`scripts/upload-release-assets.sh` 增加 `--no-runtime`/`--token-env`/`--wait-release-seconds`；CI 构建并幂等上传 server/web/SHA256SUMS，Linux runtime 由本地脚本补传并刷新清单（`v0.2.15` 首次验证自动上传 + 本地补齐）。
+- ✅ 结构治理第十一批：Go `internal/channel/stdout_dispatch.go` 908 → 807 行，format/usage 辅助迁到 `stdout_dispatch_format.go` 并补测试；Web `botListApi.ts` 597 → 432 行，格式化/wake 辅助迁到 `botListFormat.ts` 并补测试。
+- ✅ 文档打磨：quickstart 中英增加「方式 D：下载预编译产物」5 分钟路径（下载→校验→放置→启动），FAQ 新增 3 条下载/CI 资产/校验问题，self-hosting 与发布清单同步说明 CI/本地分工。
+- ✅ v0.2.15：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
 ## 长期（持续）
 

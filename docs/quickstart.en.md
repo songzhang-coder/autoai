@@ -48,6 +48,29 @@ set -a && source .env && set +a
 ./dist/server/agent-go       # default port 8765
 ```
 
+### Option D: download prebuilt artifacts (Release, ~1 minute)
+
+If you do not want to build locally, download the artifacts for release `vX.Y.Z` from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases):
+
+```bash
+VER=0.2.15
+BASE="https://github.com/songzhang-coder/autobot/releases/download/v${VER}"
+curl -fL -O "${BASE}/SHA256SUMS.txt"
+curl -fL -O "${BASE}/autobot-server-linux-x64"
+curl -fL -O "${BASE}/autobot-web-${VER}.tar.gz"
+curl -fL -O "${BASE}/autoai-runtime-linux-x64"
+curl -fL -O "${BASE}/autoai-runtime-linux-x64.json"
+sha256sum -c SHA256SUMS.txt               # verify first
+
+mkdir -p dist/server dist/web .ws-agents/runtime-artifacts
+mv autobot-server-linux-x64 dist/server/agent-go && chmod +x dist/server/agent-go
+tar -xzf "autobot-web-${VER}.tar.gz" -C dist/web
+mv autoai-runtime-linux-x64 .ws-agents/runtime-artifacts/autoai-runtime-linux-x64
+mv autoai-runtime-linux-x64.json .ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json
+```
+
+Then prepare `.env` and start `./dist/server/agent-go` as in Option C (default port 8765); sign-in, model and add-machine steps are identical. See [self-hosting.en.md](self-hosting.en.md#45-downloading-prebuilt-artifacts-from-github-releases-optional) for placement details.
+
 ## 2. Sign in
 
 Open `http://127.0.0.1:8765/` in a browser.
@@ -93,10 +116,6 @@ The agent needs a machine it can execute on (local or SSH):
 | Workspace stays offline after "Add local machine" | The onboarding card auto-polls terminals every 3s for up to 5 minutes; if it never turns online, check the runtime process and outbound network on the target machine, confirm the full install command ran there, and regenerate the command if the ticket expired. |
 | Port 8765 already in use | Set `AUTOBOT_PORT` (Docker) or the listen/port env, or free the port. |
 | Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`, and glibc ≥ 2.34. |
-
-## Downloading prebuilt artifacts from GitHub Releases (optional)
-
-If you do not want to build web/server/runtime locally, download `autobot-server-linux-x64`, `autoai-runtime-linux-x64` (+ `.json`), `autobot-web-<version>.tar.gz`, and `SHA256SUMS.txt` from Releases: put the server at `dist/server/agent-go`, extract web into `dist/web/`, put the runtime at `.ws-agents/runtime-artifacts/autoai-runtime-linux-x64`, and verify with `sha256sum -c SHA256SUMS.txt`; full commands are in [self-hosting.en.md](self-hosting.en.md#45-downloading-prebuilt-artifacts-from-github-releases-optional).
 
 ## Next steps
 

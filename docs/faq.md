@@ -48,6 +48,15 @@ A：源码构建在仓库根执行 `bun run build:runtime`（需要 Rust 工具�
 **Q：「添加本机」后一直显示离线 / 如何确认设备已上线？**
 A：生成安装命令后，引导卡片会自动轮询 `GET /api/runtime/terminals`（每 3 秒一次，最长 5 分钟，只读检测），发现任意终端 `online:true` 后会显示绿色提示「已检测到设备上线」，主按钮变为「去新建助手」；也可以随时「停止检测」或直接点「我已执行，去新建助手」。若长时间未上线：确认命令已在**目标机器**完整执行（不是本机终端复制了一半）；看目标机 runtime 日志是否能连到网关（`/ws/device`）；检查防火墙/代理出站；确认设备票据未过期（过期请重新点「添加本机」生成新命令）；同一台机器已运行其它 AutoAI runtime 时，安装命令请保留 `--no-restart`，避免抢占或停掉既有进程。也可以在「工作环境/远控」列表手动点刷新查看 `online` 状态。
 
+**Q：Release 里的几个文件分别下哪个、放哪里？**
+A：下载 `autobot-server-linux-x64`、`autobot-web-<version>.tar.gz`、`autoai-runtime-linux-x64`（建议连同 `autoai-runtime-linux-x64.json` 清单）与 `SHA256SUMS.txt`。先在同目录执行 `sha256sum -c SHA256SUMS.txt` 校验；然后 server 重命名为 `dist/server/agent-go` 并 `chmod +x`，web 解包到 `dist/web/`，runtime 二进制与同名 `.json` 一起放到 `.ws-agents/runtime-artifacts/`。完整命令见 [quickstart.md](quickstart.md) 方式 D 与 [self-hosting.md](self-hosting.md#45-从-github-release-下载预编译产物可选)。
+
+**Q：为什么某个 Release 里只有 server/web，没有 runtime？**
+A：CI 的 `release-assets` 工作流（tag push 或手动 `workflow_dispatch`）只负责构建并上传 server、web 与 SHA256SUMS；Linux runtime 需要在维护者本机用 `bun run build:runtime` 构建后，用 `scripts/upload-release-assets.sh --version <ver> --tag <tag>` 幂等补传（会自动刷新 SHA256SUMS 把 runtime 与清单纳入校验）。若你看到缺少 runtime，可能该版本尚未补传，可以本地构建或等待维护者补齐。
+
+**Q：校验失败或下载到旧版本怎么办？**
+A：先确认 `VER` 与 URL 中的 tag 一致（例如 `v0.2.15` 对应 `autobot-web-0.2.15.tar.gz`），重新下载覆盖同名文件后再 `sha256sum -c SHA256SUMS.txt`；仍失败请检查代理/CDN 缓存或从 GitHub Release 页面手工下载。部署后运行 `scripts/smoke.sh`，若 runtime 版本/哈希与本地不一致会直接 FAIL。
+
 **Q：新版 runtime 的 `version` 从哪读？**
 A：`GET /api/runtime/version?os=linux&arch=x64` 会读取当前制品清单里的版本号；不带参数时返回 `ok:true` 且 `version` 为空，属正常现象。
 
@@ -121,6 +130,15 @@ A: Run `bun run build:runtime` at the repo root (requires a Rust toolchain and A
 
 **Q: After clicking "Add this machine", the device stays offline — how do I confirm it came online?**
 A: After generating the install command, the onboarding card automatically polls `GET /api/runtime/terminals` every 3 seconds for up to 5 minutes (read-only). When any terminal reports `online:true`, it shows a green "device detected online" notice and the primary button switches to "Create assistant". You can also click "Stop checking" or "I've run it, create assistant" at any time. If it never comes online: make sure the command actually ran to completion **on the target machine**; check the runtime log there for a successful connection to `/ws/device`; verify outbound firewall/proxy rules; regenerate the command if the device ticket expired; and keep `--no-restart` when another AutoAI runtime already runs on that machine. You can also refresh the workspace/remote list to inspect the `online` flag manually.
+
+**Q: Which files in a Release should I download, and where do they go?**
+A: Download `autobot-server-linux-x64`, `autobot-web-<version>.tar.gz`, `autoai-runtime-linux-x64` (plus the `autoai-runtime-linux-x64.json` manifest) and `SHA256SUMS.txt`. Verify first with `sha256sum -c SHA256SUMS.txt`; then rename the server to `dist/server/agent-go` and `chmod +x`, extract web into `dist/web/`, and place the runtime binary together with its `.json` manifest in `.ws-agents/runtime-artifacts/`. Full commands are in Option D of [quickstart.en.md](quickstart.en.md) and in [self-hosting.en.md](self-hosting.en.md#45-downloading-prebuilt-artifacts-from-github-releases-optional).
+
+**Q: Why does a Release only contain server/web and no runtime?**
+A: The CI `release-assets` workflow (tag push or manual `workflow_dispatch`) builds and uploads only the server, web bundle and SHA256SUMS. The Linux runtime is built locally by a maintainer with `bun run build:runtime` and uploaded idempotently via `scripts/upload-release-assets.sh --version <ver> --tag <tag>`, which also refreshes SHA256SUMS to include runtime and manifest. If a release is missing the runtime, it may not have been supplemented yet — build locally or wait for the maintainer.
+
+**Q: Verification fails or I downloaded the wrong version — what now?**
+A: Make sure `VER` matches the tag in the URL (for example `v0.2.15` → `autobot-web-0.2.15.tar.gz`), re-download over the same filename and run `sha256sum -c SHA256SUMS.txt` again; if it still fails, check proxy/CDN cache or download manually from the GitHub Release page. After deploying, run `scripts/smoke.sh`: it FAILs if the runtime version/hash does not match the local artifact.
 
 **Q: Where does `/api/runtime/version` read the version from?**
 A: `GET /api/runtime/version?os=linux&arch=x64` reads the version from the artifact manifest. Without query parameters it returns `ok:true` with an empty `version`, which is expected.

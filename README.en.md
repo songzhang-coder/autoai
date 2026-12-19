@@ -20,7 +20,7 @@
 - **Bring your own models**: OpenAI / Anthropic / Cursor / Realtime protocols; configure with env vars or the UI, and default-model changes apply without a restart.
 - **Agents that can actually act**: Go AgentLoop with built-in tools, skills and remote MCP; attach a local or SSH workspace to run commands and drive pages remotely.
 - **Your data stays yours**: PostgreSQL + local files, no telemetry; sign in with Google, enterprise OIDC, or local dev login.
-- **One command to start**: `./scripts/quickstart.sh` checks deps, starts the database, builds and launches the gateway; Docker Compose and manual setup are also available.
+- **One command to start**: `./scripts/quickstart.sh` checks deps, starts the database, builds and launches the gateway; you can also download prebuilt artifacts (server / web / runtime + `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) or use Docker Compose.
 - **Open and hackable**: MIT licensed; server, web, runtime and Flutter client in one repo with CI for Go, web, Rust and Flutter.
 
 > New here? Start with the **[5-minute quickstart](docs/quickstart.en.md)**: start the service → configure a model → add your machine → create an assistant → send the first message.
