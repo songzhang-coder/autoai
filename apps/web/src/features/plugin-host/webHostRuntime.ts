@@ -24,42 +24,16 @@ import { notifyEventFailed } from './pluginEvents'
 import { nativeBridgeMessage, registerWebNativeHandler, type NativePayload, isNativeHost } from './native'
 import { redirectToLogin } from '@/shared/loginRedirect'
 import type { HostChatState } from './widgets/HostChat'
-
-function trim(value: unknown): string {
-  return String(value ?? '').trim()
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
-}
-
-function userIdOf(user: AuthUser): string {
-  return trim(user.id) || trim(user.user) || trim(user.name)
-}
-
-function userNameOf(user: AuthUser): string {
-  return trim(user.name) || trim(user.user) || userIdOf(user)
-}
-
-function defaultWebSocketUrl(): string {
-  const { protocol, hostname, port } = window.location
-  const liveDevPorts = new Set([
-    '3000',
-    '3001',
-    '5173',
-    '5174',
-    '4173',
-    '5500',
-    '5501',
-    '8080',
-    '9527',
-    '9333',
-  ])
-  const effectivePort = port || (protocol === 'https:' ? '443' : '80')
-  if (liveDevPorts.has(effectivePort)) return 'ws://127.0.0.1:8765/ws?channel=web'
-  const wsProtocol = protocol === 'https:' ? 'wss:' : 'ws:'
-  return `${wsProtocol}//${hostname}:${effectivePort}/ws?channel=web`
-}
+import {
+  RECONNECT_MAX_MS,
+  RECONNECT_MIN_MS,
+  asRecord,
+  defaultWebSocketUrl,
+  nextReconnectDelay,
+  trim,
+  userIdOf,
+  userNameOf,
+} from './webHostRuntimeModel'
 
 function pushChatState(partial: HostChatState): void {
   window.autoaiChatState?.(partial)
@@ -70,9 +44,6 @@ function pushChatError(message: string, sessionId?: string): void {
 }
 
 /** 断线重连退避：1s 起步，翻倍到 15s 封顶。 */
-const RECONNECT_MIN_MS = 1000
-const RECONNECT_MAX_MS = 15000
-
 class WebHostRuntime {
   private user: AuthUser | null = null
   /** 页面订阅的会话；channel.ready 之后逐个向服务端 listen。 */
@@ -314,7 +285,7 @@ class WebHostRuntime {
   private scheduleReconnect(): void {
     if (this.loggedOut || this.reconnectTimer) return
     const delay = this.reconnectDelay
-    this.reconnectDelay = Math.min(RECONNECT_MAX_MS, delay * 2)
+    this.reconnectDelay = nextReconnectDelay(delay, RECONNECT_MIN_MS, RECONNECT_MAX_MS)
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
       this.ensureSharedSocket()
