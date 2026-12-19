@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-19
+
+Compliance and growth release: refreshed third-party license inventory and a full Contributor Covenant, docs refreshed to v0.2.20 with re-captured screenshots, and the seventeenth behavior-preserving structure refactor.
+
+### Added
+
+- Third-party license summary (`docs/third-party-licenses.md`, license types and project names only) linked from `NOTICE`, `CONTRIBUTING.md` and the license docs; third-party inventory refreshed against the current Go modules / `Cargo.lock` / `bun.lock`.
+- Full Contributor Covenant 2.1 `CODE_OF_CONDUCT.md`.
+- Chinese community announcement for v0.2.20 covering model settings, default-provider deletion guidance, readable errors and local-machine preflight.
+
+### Changed
+
+- `README.md`, `README.en.md`, `docs/demo.md` and `docs/launch.md` updated to v0.2.20 capabilities (AES-256-GCM key storage without echo, default provider switching/deletion, understandable model errors, read-only runtime-artifact preflight); workbench/model-settings/onboarding screenshots re-captured on the v0.2.20 deployment.
+- Structure (Go, behavior-preserving): `internal/voice/upstream.go` 808 → 757 lines; `formatUpstreamError`, `realtimeDialURL`, codec helpers, `responseStatus`, `imageItemID` and `isSoftUpstreamError` moved to `upstream_format.go`, with new unit tests.
+- Structure (web, behavior-preserving): `features/plugin-center/WorkspaceManager.tsx` 529 → 463 lines; terminal row normalization and action predicates moved to `workspaceManagerModel.ts`, with new tests.
+
+### Verified
+
+- Web unit tests 397 pass / 9 skip / 0 fail; `tsc --noEmit` 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (no failures); `gofmt -l .` clean.
+- v0.2.21 release assets are CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.21` PASS.
+
 ## [0.2.20] - 2026-12-19
 
 Maintenance release: default-model provider UX polish, readable `model_error` reporting in the chat timeline, more reliable Flutter CI, and the sixteenth behavior-preserving structure refactor.
@@ -529,7 +551,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.21...HEAD
+[0.2.21]: https://github.com/songzhang-coder/autobot/compare/v0.2.20...v0.2.21
 [0.2.20]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...v0.2.20
 [0.2.19]: https://github.com/songzhang-coder/autobot/compare/v0.2.18...v0.2.19
 [0.2.18]: https://github.com/songzhang-coder/autobot/compare/v0.2.17...v0.2.18

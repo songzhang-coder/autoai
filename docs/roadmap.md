@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.19）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.21）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -125,6 +125,13 @@
 - ✅ Flutter CI 稳定性：`flutter.yml` 增加 Gradle/pub 缓存与 3 次重试；`settings.gradle.kts` / `build.gradle.kts` 将 Google/Maven Central 置于阿里云镜像之前（镜像保留为回退）。
 - ✅ 结构治理第十六批：Go `internal/bots/module.go` 762 → 626 行（`module_helpers.go` + 单测）；Web `projectBotEntries.ts` 502 → 420 行（`projectBotEntriesFormat.ts` + 单测）。
 - ✅ v0.2.20：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；CI 三 run 与 release-assets（assets + ubuntu-22.04 runtime）均 success；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.20` 6/6 PASS。
+
+## P22 维护批次（2026-12-19）
+
+- ✅ 开源合规补齐：核对 LICENSE / NOTICE / SECURITY / CONTRIBUTING / CODE_OF_CONDUCT / Issue 与 PR 模板；新增公开的第三方许可类型摘要 `docs/third-party-licenses.md`（仅许可类型与项目名），并按当前 Go modules / Cargo.lock / bun.lock 刷新 `docs/licenses/third-party-inventory.md`；`CODE_OF_CONDUCT.md` 升级为完整 Contributor Covenant 2.1；扫描仓库确认无内部主机、凭据或专有二进制。
+- ✅ 增长与可传播：`README.md` / `README.en.md` / `docs/launch.md` / `docs/demo.md` 更新到 v0.2.20 能力（模型设置、默认服务商切换/删除指引、可读报错、添加本机只读预检）；在 v0.2.20 部署上重拍工作台 / Onboarding / 模型设置截图并更新引用；输出可直接发社区的中文发布公告。
+- ✅ 结构治理第十七批：Go `internal/voice/upstream.go` 808 → 757 行（`upstream_format.go` + 单测）；Web `features/plugin-center/WorkspaceManager.tsx` 529 → 463 行（`workspaceManagerModel.ts` + 单测）。
+- ✅ v0.2.21：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.21` 6/6 PASS。
 
 ## 长期（持续）
 
