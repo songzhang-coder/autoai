@@ -114,14 +114,6 @@ type Session struct {
 	textReplies int
 }
 
-func cloneEnv(in map[string]string) map[string]string {
-	out := map[string]string{}
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
-}
-
 // Open 冷启动会话：加载工具、MCP、prompt。不读 os.Setenv。
 func Open(ctx context.Context, opt OpenOptions) (*Session, error) {
 	if strings.TrimSpace(opt.SessionID) == "" {
@@ -199,53 +191,6 @@ func (s *Session) CompactPolicy() kernel.CompactPolicy {
 		return kernel.CompactNormal
 	}
 	return s.compactPolicy
-}
-
-// emptySessionUsage 与前端 / sessionsvc 的 camelCase sessionUsage 口径对齐。
-func emptySessionUsage() map[string]any {
-	return map[string]any{
-		"totalTokens":         0,
-		"inputTokens":         0,
-		"outputTokens":        0,
-		"cacheReadTokens":     0,
-		"cacheCreationTokens": 0,
-		"activeDurationMs":    0,
-		"apiDurationMs":       0,
-		"toolDurationMs":      0,
-	}
-}
-
-// cloneUsage 复制并规范化为前端可解析的 camelCase 全字段快照。
-func cloneUsage(in map[string]any) map[string]any {
-	return normalizeSessionUsageMap(in)
-}
-
-// normalizeSessionUsageMap 把用量种子规范为完整的 camelCase 字段集。
-func normalizeSessionUsageMap(in map[string]any) map[string]any {
-	out := emptySessionUsage()
-	if in == nil {
-		return out
-	}
-	inTok := intFromUsage(in["inputTokens"])
-	outTok := intFromUsage(in["outputTokens"])
-	cacheRead := intFromUsage(in["cacheReadTokens"])
-	cacheCreation := intFromUsage(in["cacheCreationTokens"])
-	active := intFromUsage(in["activeDurationMs"])
-	api := intFromUsage(in["apiDurationMs"])
-	tool := intFromUsage(in["toolDurationMs"])
-	total := intFromUsage(in["totalTokens"])
-	if total <= 0 {
-		total = inTok + outTok + cacheRead + cacheCreation
-	}
-	out["inputTokens"] = inTok
-	out["outputTokens"] = outTok
-	out["cacheReadTokens"] = cacheRead
-	out["cacheCreationTokens"] = cacheCreation
-	out["activeDurationMs"] = active
-	out["apiDurationMs"] = api
-	out["toolDurationMs"] = tool
-	out["totalTokens"] = total
-	return out
 }
 
 // bootMCP 连接会话的 MCP 工具：先接平台 autoai-host（裸名、串行执行），再接已启用插件 .mcp.json 声明的远程 server（mcp__ 前缀）。
@@ -732,23 +677,6 @@ func (s *Session) applySpec(c *runtimeConfig, spec kernel.RuntimeSpec) error {
 		c.tools = tools.DefaultTools()
 	}
 	return nil
-}
-
-// filterSchedulerBotMCP 本尊只接 session MCP（host 另走平台必接）。
-func filterSchedulerBotMCP(list []mcp.ServerConfig) []mcp.ServerConfig {
-	out := make([]mcp.ServerConfig, 0, len(list))
-	for _, c := range list {
-		name := strings.TrimSpace(strings.ToLower(c.Name))
-		name = strings.TrimPrefix(name, "autoai-")
-		if name == "session" {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
-func llmConfig(m kernel.RuntimeModel) llm.Config {
-	return llm.Config{Protocol: m.Protocol, BaseURL: m.BaseURL, APIKey: m.APIKey, AuthToken: m.AuthToken, Model: m.Name}
 }
 
 // loadSkill 经会话工作空间读取技能。
