@@ -10,31 +10,43 @@
 #   - 不修改网关环境变量、配置、日志或部署目录中的任何文件（仅只读）。
 #
 # 用法：
-#   scripts/smoke.sh [--base-url URL] [--static-dir DIR] [--server-file FILE]
+#   scripts/smoke.sh [--base-url URL] [--deploy-dir DIR] [--static-dir DIR] [--server-file FILE]
 #                    [--runtime-file FILE] [--log FILE] [--pidfile FILE]
 #                    [--log-tail N] [--max-log-errors N]
 #
-# 退出码：全部检查 PASS 返回 0；任一 FAIL 返回 1。
-# 说明：--log 与 --pidfile 不传时，默认读取仓库下 .autobot/（quickstart 自管目录）；
-#       文件不存在时对应项记为 SKIP（不影响退出码）。线上验收请显式传入部署路径。
+# 部署发现（推荐）：--deploy-dir DIR 或 AUTOBOT_DEPLOY_DIR；会读取 $DIR/gateway.pid、
+#   $DIR/logs/gateway.log，并从 $DIR/../autoai-check（或 AUTOBOT_CHECK_DIR）取 server/web/runtime。
+#   未传参时依次尝试仓库 .autobot/quickstart-gateway.pid、上一级 ../autoai-deploy/gateway.pid。
+#   找不到任何部署目录且未显式传 --pidfile/--log 时，打印中文错误并以 2 退出，避免误读仓库旧默认路径。
+#
+# 退出码：全部检查 PASS 返回 0；任一 FAIL 返回 1；参数/部署发现错误返回 2。
 
 set -u
+
+# 日志函数先定义：部署发现阶段就会用 info。
+pass() { PASS=$((PASS + 1)); echo "PASS  $*"; }
+fail() { FAIL=$((FAIL + 1)); echo "FAIL  $*"; }
+skip() { SKIP=$((SKIP + 1)); echo "SKIP  $*"; }
+info() { echo "INFO  $*"; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-BASE_URL="http://127.0.0.1:18080"
-STATIC_DIR="${ROOT_DIR}/dist/web"
-SERVER_FILE="${ROOT_DIR}/dist/server/agent-go"
-RUNTIME_FILE="${ROOT_DIR}/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64"
-LOG_FILE="${ROOT_DIR}/.autobot/gateway.log"
-PID_FILE="${ROOT_DIR}/.autobot/gateway.pid"
+BASE_URL="${AUTOBOT_BASE_URL:-http://127.0.0.1:18080}"
+STATIC_DIR="${AUTOBOT_STATIC_DIR:-}"
+SERVER_FILE="${AUTOBOT_SERVER_FILE:-}"
+RUNTIME_FILE="${AUTOBOT_RUNTIME_FILE:-}"
+LOG_FILE="${AUTOBOT_LOG_FILE:-}"
+PID_FILE="${AUTOBOT_PIDFILE:-}"
+DEPLOY_DIR="${AUTOBOT_DEPLOY_DIR:-}"
+CHECK_DIR="${AUTOBOT_CHECK_DIR:-}"
 LOG_TAIL=500
 MAX_LOG_ERRORS=-1
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --base-url) BASE_URL="${2:-}"; shift 2 ;;
+    --deploy-dir) DEPLOY_DIR="${2:-}"; shift 2 ;;
     --static-dir) STATIC_DIR="${2:-}"; shift 2 ;;
     --server-file) SERVER_FILE="${2:-}"; shift 2 ;;
     --runtime-file) RUNTIME_FILE="${2:-}"; shift 2 ;;
@@ -42,20 +54,74 @@ while [ $# -gt 0 ]; do
     --pidfile) PID_FILE="${2:-}"; shift 2 ;;
     --log-tail) LOG_TAIL="${2:-500}"; shift 2 ;;
     --max-log-errors) MAX_LOG_ERRORS="${2:--1}"; shift 2 ;;
-    -h|--help) sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+# 部署目录发现：显式 --deploy-dir / AUTOBOT_DEPLOY_DIR 优先；否则自动找 quickstart 或同盘部署目录。
+if [ -n "${DEPLOY_DIR}" ]; then
+  if [ ! -d "${DEPLOY_DIR}" ]; then
+    echo "错误：部署目录不存在: ${DEPLOY_DIR}" >&2
+    exit 2
+  fi
+  if [ ! -f "${DEPLOY_DIR}/gateway.pid" ]; then
+    echo "错误：部署目录缺少 gateway.pid: ${DEPLOY_DIR}" >&2
+    echo "请确认 --deploy-dir 指向包含 gateway.pid 的部署目录。" >&2
+    exit 2
+  fi
+  [ -n "${PID_FILE}" ] || PID_FILE="${DEPLOY_DIR}/gateway.pid"
+  [ -n "${LOG_FILE}" ] || LOG_FILE="${DEPLOY_DIR}/logs/gateway.log"
+  [ -n "${CHECK_DIR}" ] || CHECK_DIR="${DEPLOY_DIR}/../autoai-check"
+else
+  if [ -z "${PID_FILE}" ] && [ -f "${ROOT_DIR}/.autobot/quickstart-gateway.pid" ]; then
+    PID_FILE="${ROOT_DIR}/.autobot/quickstart-gateway.pid"
+    [ -n "${LOG_FILE}" ] || LOG_FILE="${ROOT_DIR}/.autobot/quickstart-gateway.log"
+  fi
+  if [ -z "${PID_FILE}" ] && [ -z "${LOG_FILE}" ]; then
+    for cand in "${ROOT_DIR}/../autoai-deploy"; do
+      if [ -f "${cand}/gateway.pid" ]; then
+        PID_FILE="${cand}/gateway.pid"
+        LOG_FILE="${cand}/logs/gateway.log"
+        [ -n "${CHECK_DIR}" ] || CHECK_DIR="${cand}/../autoai-check"
+        info "自动发现部署目录: ${cand}"
+        break
+      fi
+    done
+  fi
+  if [ -z "${PID_FILE}" ] && [ -z "${LOG_FILE}" ]; then
+    echo "错误：未发现部署目录（gateway.pid/日志）。" >&2
+    echo "请用 --deploy-dir <部署目录> 或设置 AUTOBOT_DEPLOY_DIR；也可显式传 --pidfile/--log。" >&2
+    exit 2
+  fi
+fi
+
+if [ -z "${STATIC_DIR}" ]; then
+  if [ -n "${CHECK_DIR}" ] && [ -d "${CHECK_DIR}/dist/web" ]; then
+    STATIC_DIR="${CHECK_DIR}/dist/web"
+  else
+    STATIC_DIR="${ROOT_DIR}/dist/web"
+  fi
+fi
+if [ -z "${SERVER_FILE}" ]; then
+  if [ -n "${CHECK_DIR}" ] && [ -f "${CHECK_DIR}/dist/server/agent-go" ]; then
+    SERVER_FILE="${CHECK_DIR}/dist/server/agent-go"
+  else
+    SERVER_FILE="${ROOT_DIR}/dist/server/agent-go"
+  fi
+fi
+if [ -z "${RUNTIME_FILE}" ]; then
+  if [ -n "${CHECK_DIR}" ] && [ -f "${CHECK_DIR}/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64" ]; then
+    RUNTIME_FILE="${CHECK_DIR}/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64"
+  else
+    RUNTIME_FILE="${ROOT_DIR}/.ws-agents/runtime-artifacts/autoai-runtime-linux-x64"
+  fi
+fi
 
 BASE_URL="${BASE_URL%/}"
 PASS=0
 FAIL=0
 SKIP=0
-
-pass() { PASS=$((PASS + 1)); echo "PASS  $*"; }
-fail() { FAIL=$((FAIL + 1)); echo "FAIL  $*"; }
-skip() { SKIP=$((SKIP + 1)); echo "SKIP  $*"; }
-info() { echo "INFO  $*"; }
 
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then

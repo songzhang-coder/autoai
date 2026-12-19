@@ -56,6 +56,11 @@
     --log /path/to/gateway.log --pidfile /path/to/gateway.pid
   ```
   （应 PASS `/healthz`、`/` 哈希一致、`/settings/models` 200、`/api/nope` 404、runtime version/sha 一致、未登录 401、pidfile 进程存活；日志错误计数仅报告）
+- [ ] 若部署目录固定为 `autoai-deploy`（含 `gateway.pid` 与 `logs/gateway.log`），可简化成：
+  ```bash
+  scripts/smoke.sh --deploy-dir /path/to/autoai-deploy
+  ```
+  脚本会从 `$DEPLOY_DIR/../autoai-check` 读取 server/web/runtime；也可用环境变量 `AUTOBOT_DEPLOY_DIR`。
 - [ ] 浏览器/脚本核对 `/settings/models` 深链 200，登录周期 `login → me → logout → 再 login` 通过
 - [ ] `/api/llm/status`：未登录 401；登录后 200、`source` 符合预期、加密状态启用、响应无密钥泄漏；`/api/llm/providers` 无脏数据
 - [ ] DB 只读核对：`agent.llm_providers` 0 行（或预期值）、`agent.web_sessions` 本机会话行存在

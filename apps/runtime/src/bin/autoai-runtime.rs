@@ -548,7 +548,7 @@ fn live_capabilities(has_backend: bool) -> Vec<&'static str> {
 
 fn print_usage() {
   eprintln!(
-    "autoai-runtime — 无头执行目标\n  (默认) 连接网关\n  --config PATH       使用指定配置文件（优先级最高；显式指定时忽略 AUTOAI_CONFIG / AUTOAI_RUNTIME_* 环境变量）\n  --no-env-overrides  忽略 AUTOAI_CONFIG / AUTOAI_RUNTIME_URL / AUTOAI_RUNTIME_TOKEN 环境变量\n  --grant-rc          申请远控权限（辅助功能→屏幕录制，顺序）\n  --grant-rc-ax       仅申请辅助功能\n  --grant-rc-screen   仅申请屏幕录制\n  --check-rc-ax       检测辅助功能并写入 ~/.autoai/rc-status-ax\n  --check-rc-screen   检测屏幕录制并写入 ~/.autoai/rc-status-screen\n  --smoke-computer    本机跑一遍 listApps（不连网关，验收 Computer*）\n  --smoke-chrome      本机跑一遍 chrome.ensure（不连网关，验收 CDP）\n  --uninstall         卸载本机安装并清理授权\n  --help              说明"
+    "autoai-runtime — 无头执行目标\n  (默认) 连接网关\n  --config PATH       使用指定配置文件（优先级最高；显式指定时忽略 AUTOAI_CONFIG / AUTOAI_RUNTIME_* 环境变量）\n  --no-env-overrides  忽略 AUTOAI_CONFIG / AUTOAI_RUNTIME_URL / AUTOAI_RUNTIME_TOKEN 环境变量\n  --grant-rc          申请远控权限（辅助功能→屏幕录制，顺序）\n  --grant-rc-ax       仅申请辅助功能\n  --grant-rc-screen   仅申请屏幕录制\n  --check-rc-ax       检测辅助功能并写入 ~/.autoai/rc-status-ax\n  --check-rc-screen   检测屏幕录制并写入 ~/.autoai/rc-status-screen\n  --smoke-computer    本机跑一遍 listApps（不连网关，验收 Computer*）\n  --smoke-chrome      本机跑一遍 chrome.ensure（不连网关，验收 CDP）\n  --uninstall         卸载本机安装并清理授权\n  --version           打印版本\n  --help              说明"
   );
 }
 
@@ -580,8 +580,8 @@ fn parse_cli(args: &[String]) -> Result<CliOptions, String> {
         }
         out.config = Some(value.to_string());
       }
-      "--help" | "-h" | "--grant-rc" | "--grant-rc-ax" | "--grant-rc-screen" | "--check-rc-ax"
-      | "--check-rc-screen" | "--smoke-computer" | "--smoke-chrome" | "--uninstall" => {
+      "--help" | "-h" | "--version" | "--grant-rc" | "--grant-rc-ax" | "--grant-rc-screen"
+      | "--check-rc-ax" | "--check-rc-screen" | "--smoke-computer" | "--smoke-chrome" | "--uninstall" => {
         if i + 1 != args.len() {
           return Err(format!("unexpected argument after {arg}"));
         }
@@ -598,6 +598,10 @@ fn dispatch_cli(command: &str) -> ! {
   match command {
     "--help" | "-h" => {
       print_usage();
+      std::process::exit(0);
+    }
+    "--version" => {
+      println!("autoai-runtime {}", env!("CARGO_PKG_VERSION"));
       std::process::exit(0);
     }
     "--grant-rc" => {
@@ -863,6 +867,7 @@ mod tests {
     assert!(parse_cli(&args(&["--config"])).is_err());
     assert!(parse_cli(&args(&["--config", ""])).is_err());
     assert!(parse_cli(&args(&["--config", "/tmp/a.json", "--help"])).unwrap().command.as_deref() == Some("--help"));
+    assert!(parse_cli(&args(&["--version"])).unwrap().command.as_deref() == Some("--version"));
     assert!(parse_cli(&args(&["--help", "extra"])).is_err());
     assert!(parse_cli(&args(&["--bogus"])).is_err());
   }

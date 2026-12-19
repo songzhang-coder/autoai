@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.26）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.27）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -173,6 +173,14 @@
 - ✅ 校验与脚本站：新增 `scripts/check-ghcr-image.sh`（匿名校验 digest/平台，Accept 必须含 `application/vnd.oci.image.index.v1+json`，只带 docker v2 会 404）与 `scripts/fetch-runtime-for-docker.sh`（离线预置 `docker/runtime/<platform>/`）；`check-docker-config.sh` 增加内置 runtime、多架构、两脚本与文档措辞门禁。
 - ✅ 文档与易用性：README 中英顶部 `docker pull` 说明 `linux/amd64 + linux/arm64`、开箱即用；§4.4/§4.5 说明 arm64（Release 的 server 产物仍是 amd64，arm64 服务器走 Compose/镜像路径）；§7 增加「镜像构建取不到 runtime 制品」的处置。
 - ✅ v0.2.26：版本统一、CHANGELOG、tag 与 GitHub Release（五平台 runtime + 镜像归档 + SHA256SUMS）；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.26` 6/6。
+
+## P29 arm64 实机验证与运维脚本批次（2026-12-19）
+
+- ✅ arm64 实机验证：新增 `.github/workflows/arm64-verify.yml`（push main / tag `v*`，可选 workflow_dispatch），在 GitHub `ubuntu-24.04-arm` runner 上拉取 GHCR 镜像跑 healthz/runtime version/首页/登录周期/日志，并下载 Release `autoai-runtime-linux-arm64` 校验 sha256 与 `--version`/`--help`；结果写入 job summary。
+- ✅ `scripts/smoke.sh` 部署发现：新增 `--deploy-dir` / `AUTOBOT_DEPLOY_DIR` 等环境变量，未传参时自动发现 `.autobot/quickstart-gateway.pid` 或同盘 `../autoai-deploy`，找不到时中文报错并以 2 退出，避免读到仓库旧默认路径；新增 `scripts/check-smoke-defaults.sh` 接入 CI 与 `smokeScript.test.ts`。
+- ✅ 易用性：`autoai-runtime --version` 打印版本；部署文档中英与 release checklist 写明 `--deploy-dir` 用法。
+- ✅ 结构治理：`internal/agentloop/llm/openai.go` 拆为 `openai.go`（流式/分发）与 `openai_encode.go`（请求编码），新增 `openai_encode_test.go`。
+- ✅ v0.2.27：版本统一、CHANGELOG、tag 与 GitHub Release；部署后 `smoke.sh` 7/7、`verify-release-assets.sh --tag v0.2.27` 6/6。
 
 ## 长期（持续）
 

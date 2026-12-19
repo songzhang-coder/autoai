@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.27] - 2026-12-19
+
+Distribution verification and operations release: an arm64 CI workflow runs the published image and Release runtime on a real GitHub arm64 runner, `scripts/smoke.sh` discovers deployment directories instead of reading stale repo defaults, and the runtime gains `--version`.
+
+### Added
+
+- CI: new `.github/workflows/arm64-verify.yml` (push to `main` and tags `v*`; optional `workflow_dispatch`) runs on GitHub's arm64 runner (`ubuntu-24.04-arm`). It pulls the published GHCR image (retrying while the release image is being pushed), runs it on a temporary network/port, and verifies `/healthz` 200 with 7 modules, `/api/runtime/version?os=linux&arch=arm64` (real version + sha256), `/` 200 with the image's `index.html` hash, the local login cycle, and zero container-log `ERROR`s. A second job downloads the Release `autoai-runtime-linux-arm64` (+`.json`), checks the manifest sha256, and smokes `--version` / `--help`; results are written to the job summary.
+- Runtime: `autoai-runtime --version` prints `autoai-runtime <version>` (covered by a CLI parse test).
+
+### Changed
+
+- Scripts: `scripts/smoke.sh` gains `--deploy-dir DIR` plus `AUTOBOT_DEPLOY_DIR` / `AUTOBOT_CHECK_DIR` / `AUTOBOT_PIDFILE` / `AUTOBOT_LOG_FILE` / `AUTOBOT_STATIC_DIR` / `AUTOBOT_SERVER_FILE` / `AUTOBOT_RUNTIME_FILE`. Without explicit flags it auto-discovers quickstart's `.autobot/quickstart-gateway.pid` or a sibling `../autoai-deploy/gateway.pid`, then reads the deployment's `logs/gateway.log` and `../autoai-check` server/web/runtime — no more silently comparing against stale repo defaults. When no deployment is found and no `--pidfile`/`--log` was passed, it prints a clear Chinese error and exits 2.
+- CI: the `web` job runs `scripts/check-smoke-defaults.sh` (syntax, exit-code/message contract, discovery keys) and `bash -n` for it; `apps/web/src/shared/smokeScript.test.ts` covers the same contract.
+- Docs: `docs/release-checklist.md` and `docs/self-hosting.md` / `.en.md` document `scripts/smoke.sh --deploy-dir <dir>` and the exit-2 behavior.
+
+### Fixed
+
+- Scripts: running `scripts/smoke.sh` from a repo checkout no longer reports a false runtime FAIL/SKIP against the repository's old artifacts when a sibling deployment exists (P28 verification note).
+
+### Verified
+
+- Go `go test ./...` 36 packages ok; `gofmt -l .` clean; web `bun test` 434 pass / 9 skip / 0 fail before the new smoke test (new total recorded in the P29 report); `tsc --noEmit` 0 errors; `build:web` OK; `scripts/check-docker-config.sh` 13/13 PASS; `scripts/check-smoke-defaults.sh` PASS.
+- Structure: `apps/server/internal/agentloop/llm/openai.go` split into `openai.go` (stream/dispatch) and `openai_encode.go` (request encoding), with new `openai_encode_test.go`; public behavior unchanged.
+
 ## [0.2.26] - 2026-12-19
 
 Image and distribution release: the container image now bakes in the runtime for the target architecture and is published as a `linux/amd64` + `linux/arm64` manifest list, so `docker run` can create sessions without `bun run build:runtime` on either architecture.

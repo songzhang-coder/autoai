@@ -78,13 +78,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Check shell scripts
+            - name: Check shell scripts
         run: |
           bash -n scripts/quickstart.sh
           bash -n scripts/smoke.sh
+          bash -n scripts/check-smoke-defaults.sh
           bash -n scripts/upload-release-assets.sh
           bash -n scripts/verify-release-assets.sh
           bash -n scripts/check-docker-config.sh
+      - name: Check smoke defaults
+        run: bash scripts/check-smoke-defaults.sh
       - name: Validate docker compose config
         run: docker compose -f docker-compose.yml config >/dev/null
       - name: Check Docker build config pins
