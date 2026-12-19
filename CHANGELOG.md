@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.23] - 2026-12-19
+
+Usability follow-up release: runtime artifact readiness is visible before an install command is generated, first-run model guidance is live and appears before the first failed turn, common errors are actionable Chinese copy, and docs/quickstart match the current UI.
+
+### Added
+
+- Web: the "添加本机" (Add local machine) dialog now pre-checks the runtime artifact for the detected platform read-only and shows checking / ready (with version) / missing. The install command is generated only after the artifact is ready; when missing it shows `bun run build:runtime` or the GitHub Release download guidance instead of a copied command that later 404s (`features/plugin-center/runtimeArtifactStatus.ts`, `WorkspaceManager.tsx`).
+- Web: a persistent "尚未配置默认模型：现在发送会失败" banner above the composer with a **去配置** (configure) shortcut to Models settings (`ModelStatusBanner.tsx`); it refreshes every 8 seconds and on window focus and disappears once a default provider is configured, so users no longer wait for the first turn to fail.
+- Web: the first-run onboarding card refreshes `/api/llm/status` live (every 5 seconds and on window focus), so configuring a default provider in Models settings flips step 1 to done without a page reload.
+
+### Changed
+
+- Unreadable errors now point at the next action in Chinese: Go gateway missing runtime artifact errors include the expected file name, `bun run build:runtime`, the Release download, and the target directory (`internal/desktop/runtime_install.go`); PostgreSQL open/ping/migrate failures explain `DATABASE_URL` / `PG_*`, that the database must be running, and the account/port/permission checks (`internal/common/store/store.go`). No secrets are printed.
+- Docs: `README.md` / `README.en.md` / `docs/quickstart.md` / `docs/quickstart.en.md` describe the model banner, live onboarding status, artifact readiness, and a troubleshooting row for missing runtime artifacts; `docs/roadmap.md` records P25 and the v0.2.23 status.
+
+### Verified
+
+- Web unit tests 426 pass / 9 skip / 0 fail (new `runtimeArtifactStatus.test.ts` and `modelStatusBanner.test.ts`); `tsc --noEmit` 0 errors; `build:web` OK.
+- Go `go test ./...` 36 packages ok (new `runtime_artifact_path_test.go`, `store_open_test.go`); `gofmt -l .` clean.
+- v0.2.23 release assets are CI-built (server/web/runtime/runtime.json/SHA256SUMS); `scripts/smoke.sh` 7/7 and `scripts/verify-release-assets.sh --tag v0.2.23` PASS after deployment.
+- Prebuilt runtime assets are linux-x64 only (the release workflow builds on ubuntu-22.04); Windows/macOS runtimes still need `cargo build` on those platforms (see roadmap).
+
 ## [0.2.22] - 2026-12-19
 
 Docker one-command experience repair: `docker compose up --build` works again from a clean checkout, Bun pins are unified on 1.4.5 across Dockerfile/CI/package metadata, and the eighteenth behavior-preserving structure refactor.
@@ -576,7 +598,8 @@ First public open-source release.
 - Outbound telemetry integrations (OpenTelemetry, GrowthBook, Sentry) are
   removed or stubbed; the default deployment does not report usage data.
 
-[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.22...HEAD
+[Unreleased]: https://github.com/songzhang-coder/autobot/compare/v0.2.23...HEAD
+[0.2.23]: https://github.com/songzhang-coder/autobot/compare/v0.2.22...v0.2.23
 [0.2.22]: https://github.com/songzhang-coder/autobot/compare/v0.2.21...v0.2.22
 [0.2.21]: https://github.com/songzhang-coder/autobot/compare/v0.2.20...v0.2.21
 [0.2.20]: https://github.com/songzhang-coder/autobot/compare/v0.2.19...v0.2.20

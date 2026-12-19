@@ -79,7 +79,7 @@ $startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup
 $Tmp = Join-Path $BinDir "autoai-runtime.exe.new"
 Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $Tmp
 # No -f: with -f curl drops the error body, so a missing runtime binary only ended in "download failed: bad size".
-# Without -f the gateway error text (for example "runtime binary not found for windows/x64") is saved and printed below.
+# Without -f the gateway error text (for example "未找到 windows/x64 的 runtime 制品…") is saved and printed below.
 curl.exe -ksSL $Uri -o $Tmp
 $CurlCode = $LASTEXITCODE
 if (-not (Test-Path -LiteralPath $Tmp) -or ((Get-Item -LiteralPath $Tmp).Length -lt 1000000)) {

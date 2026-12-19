@@ -27,6 +27,12 @@ import {
   type InstallCmds,
   type TerminalRow,
 } from './workspaceManagerModel'
+import {
+  detectRuntimePlatform,
+  fetchRuntimeArtifactStatus,
+  runtimeArtifactReadinessText,
+  type RuntimeArtifactReadiness,
+} from './runtimeArtifactStatus'
 
 type WorkspaceManagerProps = {
   category: string
@@ -44,7 +50,8 @@ export function WorkspaceManager({ category, title, description }: WorkspaceMana
   const [menuId, setMenuId] = useState('')
   const [renameId, setRenameId] = useState('')
   const [renameValue, setRenameValue] = useState('')
-  const [installOpen, setInstallOpen] = useState(false)
+    const [installOpen, setInstallOpen] = useState(false)
+  const [artifactReadiness, setArtifactReadiness] = useState<RuntimeArtifactReadiness | null>(null)
   const [installCmds, setInstallCmds] = useState<InstallCmds>({
     windows: '',
     mac: '',
@@ -186,14 +193,21 @@ export function WorkspaceManager({ category, title, description }: WorkspaceMana
     }
   }
 
-  async function addLocal() {
+    async function addLocal() {
     setAddOpen(false)
     setBusy(true)
     setError('')
+    setInstallCmds({ windows: '', mac: '', linux: '', android: '' })
+    setArtifactReadiness(null)
+    setInstallOpen(true)
+    const platform = detectRuntimePlatform()
     try {
+      // 先只读检查制品，避免先创建设备令牌、复制命令后才发现 404。
+      const status = await fetchRuntimeArtifactStatus(platform)
+      setArtifactReadiness(runtimeArtifactReadinessText(status, platform))
+      if (!status.available) return
       const res = await createLocalTerminal()
       setInstallCmds(res.installCmds)
-      setInstallOpen(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -440,26 +454,36 @@ export function WorkspaceManager({ category, title, description }: WorkspaceMana
             </button>
           }
         >
-          <p className="pc-field-desc">
+                    <p className="pc-field-desc">
             复制对应系统命令，在目标机执行后上线。Android 请安装 autobot App（设置里开远控），上线后只作远控调试。
           </p>
-          <div className="pc-workspace-install">
-            {INSTALL_ORDER.map((row) => (
-              <div className="pc-workspace-install-block" key={row.key}>
-                <div className="pc-workspace-install-head">
-                  <span>{row.label}</span>
-                  <button
-                    type="button"
-                    className="pc-btn is-sm is-ghost"
-                    onClick={() => void copyCmd(installCmds[row.key], row.label)}
-                  >
-                    复制
-                  </button>
+          {artifactReadiness ? (
+            <p
+              className={artifactReadiness.state === 'missing' ? 'pc-error' : 'pc-field-desc'}
+              role={artifactReadiness.state === 'missing' ? 'alert' : 'status'}
+            >
+              {artifactReadiness.text}
+            </p>
+          ) : null}
+          {INSTALL_ORDER.some((row) => installCmds[row.key].trim()) ? (
+            <div className="pc-workspace-install">
+              {INSTALL_ORDER.filter((row) => installCmds[row.key].trim()).map((row) => (
+                <div className="pc-workspace-install-block" key={row.key}>
+                  <div className="pc-workspace-install-head">
+                    <span>{row.label}</span>
+                    <button
+                      type="button"
+                      className="pc-btn is-sm is-ghost"
+                      onClick={() => void copyCmd(installCmds[row.key], row.label)}
+                    >
+                      复制
+                    </button>
+                  </div>
+                  <pre className="pc-workspace-install-cmd">{installCmds[row.key]}</pre>
                 </div>
-                <pre className="pc-workspace-install-cmd">{installCmds[row.key]}</pre>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : null}
         </Modal>
       ) : null}
       <DeskFleetPanel />

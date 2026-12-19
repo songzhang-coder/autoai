@@ -60,3 +60,29 @@ export function runtimeArtifactGuidance(target: RuntimePlatform): string {
   const name = `autoai-runtime-${target.os}-${target.arch}`
   return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或从 GitHub Release 下载 ${name}（及同名 .json）放入 \`.ws-agents/runtime-artifacts/\`，然后重试「添加本机」。`
 }
+
+export type RuntimeArtifactReadiness = {
+  state: 'checking' | 'ready' | 'missing'
+  text: string
+}
+
+/**
+ * 「添加本机」弹窗的只读就绪文案：
+ * - checking：请求尚未返回；
+ * - ready：制品可用，显示版本（无 semver 时说明已就绪）；
+ * - missing：显示可执行指引，避免复制命令后才发现 404。
+ */
+export function runtimeArtifactReadinessText(
+  status: RuntimeArtifactStatus | null,
+  target: RuntimePlatform,
+): RuntimeArtifactReadiness {
+  if (!status) {
+    return { state: 'checking', text: `正在检查 ${target.os}/${target.arch} 的 runtime 制品…` }
+  }
+  if (status.available) {
+    const name = status.detail || `autoai-runtime-${target.os}-${target.arch}`
+    const version = status.version ? `v${status.version}` : '版本未知'
+    return { state: 'ready', text: `runtime 制品已就绪（${name}，${version}），复制命令后可在目标机安装。` }
+  }
+  return { state: 'missing', text: runtimeArtifactGuidance(target) }
+}

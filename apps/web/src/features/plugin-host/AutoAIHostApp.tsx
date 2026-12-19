@@ -15,6 +15,7 @@ import { useChatSession } from '@/features/chat/session/hooks'
 import { setCurrentSessionId } from '@/features/workbench/WorkbenchRuntime'
 import { applyHostEnvelope } from './hostEnvelope'
 import { ModelSettingsDialog } from '@/features/llm-config/ModelSettingsDialog'
+import { ModelStatusBanner } from '@/features/llm-config/ModelStatusBanner'
 import { LOCAL_LOGIN_NOTICE_DISMISS_KEY, LocalLoginNotice } from './LocalLoginNotice'
 import { isModelSettingsPath } from '@/features/llm-config/modelSettings'
 import { setOpenPluginViewHandler } from './openPluginView'
@@ -1399,6 +1400,7 @@ export function AutoAIHostApp() {
                         )}
                         {sid && workspaceReady ? (
                             <div className="composer-wrap">
+                              <ModelStatusBanner onOpenModelSettings={openModelSettings} />
                               {(() => {
                                 const ownerBot =
                                   bots.find((row) => {

@@ -1,6 +1,6 @@
 # autobot 路线图 / Roadmap
 
-> 更新：2026-12-19（当前版本 v0.2.22）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
+> 更新：2026-12-19（当前版本 v0.2.23）。路线图会随社区反馈与进展调整，欢迎在 GitHub Issues / Discussions 提出建议。
 
 ## 目标
 
@@ -138,7 +138,15 @@
 - ✅ Docker 一键体验修复：`Dockerfile` 删 `# syntax=docker/dockerfile:1`、补 `COPY scripts scripts`、`oven/bun:1.4.5`，`build:web` 支持 `AUTOBOT_BUILD_WEB_SKIP_INSTALL=1`/`--skip-install` 跳过内层安装；CI/packageManager/文档统一 Bun 1.4.5；新增 `scripts/check-docker-config.sh`（接入 CI）与 `dockerConfig.test.ts` 静态校验。
 - ✅ 结构治理第十八批：Go `internal/agentloop/compact.go` 887 → 761 行（`compact_messages.go` + 单测）；Web `features/chat/session/ChatSession.ts` 971 → 916 行（`chatSessionEvents.ts` + 单测）。
 - ✅ v0.2.22：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.22` 6/6 PASS。
-- ⏳ Docker 镜像实跑复测：本轮在云桌面无法起 Docker，主会话后续在 pkg100v 用修复后的 Dockerfile 复测 `docker compose up --build`。
+- ✅ Docker 镜像实跑复测：在打包机 pkg100v（10.16.211.44）用 v0.2.22 原样仓库 `docker compose up --build -d` 一次构建成功（镜像 `sha256:21f913d5…b1af4`，≈108.8 MB），healthz 7 模块、首页哈希、模型设置页、登录周期与日志 0 ERROR 全过，随后 `down -v` 全量清理（报告 `autobot-p24-docker-report.md`）。
+
+## P25 易用性批次（2026-12-19）
+
+- ✅ 运行时获取体验：「添加本机」弹窗先只读检查当前平台 runtime 制品，显示「正在检查 / 已就绪（含版本）/ 缺失」；缺失时给出 `bun run build:runtime` 或从 Release 下载同名 `.json` 的可执行指引，制品就绪后才生成安装命令；Go 侧缺失制品错误改为中文并带文件名、构建命令、Release 与目标目录。
+- ✅ 首次使用引导：输入框上方常驻「尚未配置默认模型：现在发送会失败」提示条（含「去配置」直达），每 8 秒与窗口聚焦时只读刷新，配好后自动消失；OnboardingCard 每 5 秒只读刷新模型状态，配置完成即变为「已配置」。
+- ✅ 常见错误文案：PostgreSQL 连接/迁移失败与 runtime 制品缺失均给出中文可操作提示（提示 `DATABASE_URL`/`PG_*`、数据库是否启动、端口与账号权限），不泄露密钥。
+- ✅ 文档与发布：README 中英、quickstart 中英与 CHANGELOG 更新；roadmap 记录本批次；预编译 runtime 制品仍仅 linux-x64（Windows/macOS 需在对应平台 `cargo build`，已在 CHANGELOG 说明）。
+- ✅ v0.2.23：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release；部署 CI 资产后 `scripts/smoke.sh` 7/7、`scripts/verify-release-assets.sh --tag v0.2.23` 6/6 PASS。
 
 ## 长期（持续）
 

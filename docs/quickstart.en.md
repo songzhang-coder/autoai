@@ -91,13 +91,13 @@ An assistant needs a model before it can reply. Two options:
 **Environment variables**: fill `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY` in `.env` (the `cursor` protocol needs no Base URL or key), then restart the gateway.
 
 - When env vars are configured, the status card reads "default comes from env LLM_*"; adding a provider and setting it as default overrides that.
-- With no model at all, the first turn fails with "no model configured".
+- With no model at all, a banner above the composer says "尚未配置默认模型：现在发送会失败" with a **去配置** shortcut, and the first turn fails with "no model configured"; the banner disappears once a default provider is set (the onboarding card refreshes read-only every 5 seconds, no page reload).
 
 ## 4. Add a local workspace (~1 minute)
 
 The agent needs a machine it can execute on (local or SSH):
 
-1. On the empty workbench, click **Add local machine** in step 2 of the onboarding card (with an existing assistant: assistant settings → **Plugin settings** → **Remote control** → **Add environment** → **Add local machine**).
+1. On the empty workbench, click **Add local machine** in step 2 of the onboarding card (with an existing assistant: assistant settings → **Plugin settings** → **Remote control** → **Add environment** → **Add local machine**). The dialog first checks the runtime artifact read-only and shows checking / ready (with version) / missing; when missing, run `bun run build:runtime` or download `autoai-runtime-<os>-<arch>` and its `.json` from [GitHub Releases](https://github.com/songzhang-coder/autobot/releases) into the artifacts directory — the install command is generated only after the artifact exists.
 2. Run the install command shown for your OS (Linux / macOS / Windows) **on the target machine**. If that machine already runs a runtime managed by another service, keep `--no-restart` in the command so it is not interrupted.
 3. After the install command is generated, the onboarding card polls read-only for the device every 3 seconds (up to 5 minutes); once it shows **device detected online**, click **Create assistant** (or use **Stop checking** / **I've run it, create assistant** at any time).
 4. Wait until the machine shows online and workspace-ready; if it stays offline, see Troubleshooting below and [faq.md](faq.md).
@@ -118,6 +118,7 @@ The agent needs a machine it can execute on (local or SSH):
 | Workspace stays offline after "Add local machine" | The onboarding card auto-polls terminals every 3s for up to 5 minutes; if it never turns online, check the runtime process and outbound network on the target machine, confirm the full install command ran there, and regenerate the command if the ticket expired. |
 | Port 8765 already in use | Set `AUTOBOT_PORT` (Docker) or the listen/port env, or free the port. |
 | Runtime build fails | Check Rust ≥ 1.96, `build-essential`, `pkg-config`, `libasound2-dev`; prebuilt runtimes need glibc ≥ 2.35 (Ubuntu 22.04+). |
+| "Add local machine" says the runtime artifact is missing | Run `bun run build:runtime` at the repo root (produces `autoai-runtime-<os>-<arch>` and its `.json`), or download both files from GitHub Releases into `{WS_AGENTS_ROOT}/runtime-artifacts`; click **Add local machine** again once the dialog shows ready. |
 
 ## Next steps
 

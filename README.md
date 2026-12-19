@@ -68,7 +68,7 @@ psql "$DATABASE_URL" -c "INSERT INTO agent.web_sessions (token, user_id, provide
 
 **模型：** 助手要回复消息，需要先配置一个模型；`env.example` 里的 `LLM_*` 默认都注释掉了。没有模型时，助手的第一轮会失败，提示「任务已中断：未配置模型…」。在 `.env` 中取消注释并填写下面几项，然后重启网关：
 
-如果 `LLM_*` 只填了一部分（例如写了 `LLM_PROVIDER` / `LLM_MODEL` 但没填 `LLM_BASE_URL`，或非 `cursor` 协议没有 `LLM_API_KEY` / `LLM_AUTH_TOKEN`，或协议、模型名无效），网关启动时会校验默认模型，打印 `default model config invalid` 并以 exit 1 退出；按提示补齐后重启即可。`LLM_*` 全都不填时网关可以正常启动，但助手首轮会报「未配置模型…」。`cursor` 协议不需要 `LLM_BASE_URL` 和 API Key。
+未配置默认模型时，输入框上方会常驻提示「尚未配置默认模型：现在发送会失败」并提供「去配置」直达「模型设置」；配好后提示会自动消失，无需刷新页面（首次引导卡片也会每 5 秒只读刷新模型状态）。如果 `LLM_*` 只填了一部分（例如写了 `LLM_PROVIDER` / `LLM_MODEL` 但没填 `LLM_BASE_URL`，或非 `cursor` 协议没有 `LLM_API_KEY` / `LLM_AUTH_TOKEN`，或协议、模型名无效），网关启动时会校验默认模型，打印 `default model config invalid` 并以 exit 1 退出；按提示补齐后重启即可。`LLM_*` 全都不填时网关可以正常启动，但助手首轮会报「未配置模型…」。`cursor` 协议不需要 `LLM_BASE_URL` 和 API Key。
 
 ```env
 LLM_PROVIDER=openai          # 协议：openai / anthropic / cursor，或 realtime 类协议
@@ -81,7 +81,7 @@ LLM_API_KEY=                 # 该服务的 API 密钥
 
 **Cursor 基座：** Cursor CLI（`agent` / `cursor-agent`）需本机自行安装；未安装时仍可走 openai/anthropic 等 AgentLoop，仅 `cursor` 协议会话不可用。本仓库不附带 Cursor 二进制。详见 [docs/cursor-acp.md](docs/cursor-acp.md)。
 
-**执行面：** 用 `bun run build:runtime` 构建无头 runtime（可选，用于本机或 SSH 执行主机）。它生成 `apps/runtime/target/release/autoai-runtime`，并复制到 `{WS_AGENTS_ROOT}/runtime-artifacts`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名为 `autoai-runtime-<os>-<arch>`。「添加本机」的安装命令从这个目录下载 runtime，所以使用前先运行 `bun run build:runtime`；在此之前下载返回 404，安装命令会停下并打印网关给出的原因，例如 `autoai-runtime: download failed (HTTP 404): runtime binary not found for linux/x64 …`。没有 Docker 时，运行 runtime 的本机就是可用的工作环境。无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。在本机已有 autobot 会话的 shell 里再起一个隔离 runtime 时，注意环境变量 `AUTOAI_CONFIG` / `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` 会覆盖配置文件并可能顶掉宿主 workspace：请用独立 `HOME`（影响 `machine-id`）并用 `autoai-runtime --config <独立配置>`（或 `--no-env-overrides`）启动，显式 `--config` 会忽略继承的环境变量并打印 warning；也可用 `env -i` 清空环境。优先级为 `--config` > `AUTOAI_CONFIG` > `~/.autoai/config.json`。
+**执行面：** 用 `bun run build:runtime` 构建无头 runtime（可选，用于本机或 SSH 执行主机）。它生成 `apps/runtime/target/release/autoai-runtime`，并复制到 `{WS_AGENTS_ROOT}/runtime-artifacts`（或 `AUTOAI_RUNTIME_ARTIFACTS`），命名为 `autoai-runtime-<os>-<arch>`。「添加本机」的安装命令从这个目录下载 runtime，所以使用前先运行 `bun run build:runtime`；在此之前下载返回 404，安装命令会停下并打印网关给出的原因（中文可操作提示，例如「未找到 linux/x64 的 runtime 制品…请执行 bun run build:runtime，或从 GitHub Release 下载该文件及同名 .json 放入 …」）。「添加本机」弹窗也会先只读检查制品：显示「正在检查 / 制品已就绪（含版本）/ 制品缺失」，缺失时直接给出构建或下载指引，制品就绪后才生成安装命令，避免复制命令后才发现 404。没有 Docker 时，运行 runtime 的本机就是可用的工作环境。无头 runtime 的安装、制品命名与解绑见 [docs/runtime-host.md](docs/runtime-host.md)。在本机已有 autobot 会话的 shell 里再起一个隔离 runtime 时，注意环境变量 `AUTOAI_CONFIG` / `AUTOAI_RUNTIME_URL` / `AUTOAI_RUNTIME_TOKEN` 会覆盖配置文件并可能顶掉宿主 workspace：请用独立 `HOME`（影响 `machine-id`）并用 `autoai-runtime --config <独立配置>`（或 `--no-env-overrides`）启动，显式 `--config` 会忽略继承的环境变量并打印 warning；也可用 `env -i` 清空环境。优先级为 `--config` > `AUTOAI_CONFIG` > `~/.autoai/config.json`。
 
 **工作环境与 Docker：** 新建会话需要可用的工作环境。本机没有 Docker daemon（或缺少 `autoai/user-desktop:latest` 镜像）时，平台云桌面不可用，`POST /api/sessions` 会返回 400「工作环境不可用…Docker 不可用…可以改用『添加本机』」。此时请先在「新建助手」弹窗或助手设置 →「插件设置」→「远控」→「添加环境」里点「添加本机」，按安装命令注册并上线一台运行 `autoai-runtime` 的机器，再新建会话。
 

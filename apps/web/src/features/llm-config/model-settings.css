@@ -401,3 +401,22 @@
 .llm-onboarding-probe.is-warn {
   color: #8a4b08;
 }
+
+.model-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid #f0c36d;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #7a4b00;
+  font-size: 13px;
+}
+
+.model-status-banner-text {
+  flex: 1;
+  min-width: 0;
+}

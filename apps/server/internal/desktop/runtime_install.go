@@ -321,7 +321,7 @@ func (m *Manager) RuntimeArtifactPath(osName, arch string) (string, error) {
 	}
 	path := filepath.Join(dir, name)
 	if st, err := os.Stat(path); err != nil || st.IsDir() {
-		return "", fmt.Errorf("runtime binary not found for %s/%s (place %s under %s)", osName, arch, name, dir)
+		return "", fmt.Errorf("未找到 %s/%s 的 runtime 制品（%s）：请执行 bun run build:runtime，或从 GitHub Release 下载该文件及同名 .json 放入 %s", osName, arch, name, dir)
 	}
 	return path, nil
 }

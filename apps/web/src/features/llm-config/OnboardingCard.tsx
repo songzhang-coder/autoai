@@ -28,15 +28,25 @@ export function OnboardingCard({ onOpenModelSettings, onCreateAssistant, onDismi
   const [installCmds, setInstallCmds] = useState<{ label: string; cmd: string }[] | null>(null)
   const [probeStatus, setProbeStatus] = useState<'idle' | 'probing' | 'online' | 'timeout' | 'stopped'>('idle')
   const probeRef = useRef<TerminalOnlineProbe | null>(null)
+  // 模型状态实时：每 5 秒只读刷新，窗口回到前台时立即刷新；
+  // 在设置页配好默认模型后，这里无需刷新页面就会变成「已配置，可跳过」。
   useEffect(() => {
     let cancelled = false
-    getLLMStatus()
-      .then((next) => {
-        if (!cancelled) setStatus(next)
-      })
-      .catch(() => undefined)
+    const load = () => {
+      getLLMStatus()
+        .then((next) => {
+          if (!cancelled) setStatus(next)
+        })
+        .catch(() => undefined)
+    }
+    void load()
+    const timer = window.setInterval(load, 5000)
+    const onFocus = () => void load()
+    window.addEventListener('focus', onFocus)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
     }
   }, [])
 

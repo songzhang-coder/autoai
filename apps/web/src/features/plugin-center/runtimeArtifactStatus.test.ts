@@ -3,6 +3,7 @@ import {
   detectRuntimePlatform,
   fetchRuntimeArtifactStatus,
   runtimeArtifactGuidance,
+  runtimeArtifactReadinessText,
 } from './runtimeArtifactStatus'
 
 describe('runtimeArtifactStatus', () => {
@@ -52,11 +53,30 @@ describe('runtimeArtifactStatus', () => {
     expect(thrown.detail).toBe('network down')
   })
 
-  it('describes how to provide a missing artifact without leaking tokens', () => {
+    it('describes how to provide a missing artifact without leaking tokens', () => {
     const text = runtimeArtifactGuidance({ os: 'linux', arch: 'x64' })
     expect(text).toContain('autoai-runtime-linux-x64')
     expect(text).toContain('bun run build:runtime')
     expect(text).toContain('.ws-agents/runtime-artifacts/')
     expect(text).not.toContain('token=')
+  })
+
+  it('turns artifact status into checking/ready/missing copy', () => {
+    const target = { os: 'linux' as const, arch: 'x64' as const }
+    expect(runtimeArtifactReadinessText(null, target)).toEqual({
+      state: 'checking',
+      text: '正在检查 linux/x64 的 runtime 制品…',
+    })
+    expect(
+      runtimeArtifactReadinessText({ available: true, version: '0.2.23', detail: 'autoai-runtime-linux-x64' }, target),
+    ).toEqual({
+      state: 'ready',
+      text: 'runtime 制品已就绪（autoai-runtime-linux-x64，v0.2.23），复制命令后可在目标机安装。',
+    })
+    expect(runtimeArtifactReadinessText({ available: true, version: '', detail: '' }, target).text).toContain('版本未知')
+    const missing = runtimeArtifactReadinessText({ available: false, version: '', detail: 'HTTP 404' }, target)
+    expect(missing.state).toBe('missing')
+    expect(missing.text).toContain('bun run build:runtime')
+    expect(missing.text).not.toContain('token=')
   })
 })

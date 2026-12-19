@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 
 	"autoai/agent/internal/migrate"
@@ -22,18 +23,18 @@ type Store struct {
 func Open(ctx context.Context, dsn string) (*Store, error) {
 	db, err := openDB(dsn)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("连接 PostgreSQL 失败（请检查 DATABASE_URL 或 PG_* 配置）：%w", err)
 	}
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(5)
 	db.SetConnMaxLifetime(30 * time.Minute)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, err
+		return nil, fmt.Errorf("无法连接 PostgreSQL（请确认数据库已启动、端口与账号正确）：%w", err)
 	}
 	if err := migrate.Up(ctx, db); err != nil {
 		_ = db.Close()
-		return nil, err
+		return nil, fmt.Errorf("数据库迁移失败（请检查数据库账号权限与 schema）：%w", err)
 	}
 	st := &Store{db: db}
 	return st, nil
