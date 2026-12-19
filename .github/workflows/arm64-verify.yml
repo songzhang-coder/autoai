@@ -202,7 +202,7 @@ jobs:
 
   runtime-asset:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Resolve release tag
         shell: bash
@@ -225,10 +225,11 @@ jobs:
           else
             url="${base}/download/${RELEASE_TAG}"
           fi
-          # Release 资产可能还在上传（或 latest 刚到），重试等待（最长约 20 分钟：
-          # release-assets 五平台构建 + 上传实测约 10 分钟，留足余量避免竞态失败）。
+          # Release 资产可能还在上传（或 latest 刚到），重试等待（最长约 40 分钟：
+          # release-assets 五平台构建 + 上传实测 10–19 分钟，macos-26-intel 高峰更慢；
+          # job 超时同步放宽到 45 分钟，避免轮询在资产刚就绪时被截断）。
           got=0
-          for i in $(seq 1 120); do
+          for i in $(seq 1 240); do
             if curl -fsSL -o autoai-runtime-linux-arm64 "${url}/autoai-runtime-linux-arm64" \
               && curl -fsSL -o autoai-runtime-linux-arm64.json "${url}/autoai-runtime-linux-arm64.json"; then
               got=1; break
