@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.30] - 2026-12-19
+
+Usability and maintenance batch: the missing-runtime guidance now also tells you how to verify the downloaded artifact's SHA256, dependencies move to current patch/minor releases, and the largest browser tool file is split into a focused view module.
+
+### Added
+
+- Web: missing-runtime-artifact guidance appends a copyable SHA256 check for the downloaded binary — `sha256sum` on Linux, `shasum -a 256` on macOS, and PowerShell `Get-FileHash -Algorithm SHA256` + `ConvertFrom-Json` for the expected value from the sibling `.json` manifest; tests cover all three platforms and assert no token-ish strings leak into the copy.
+- Tests: `TestAXValue` covers the accessibility-node value shape used by `BrowserObserve` after the view split.
+
+### Changed
+
+- Dependencies: TypeScript `7.0.2` → `7.1.2` and `@types/bun` `1.4.5` → `1.5.0`; Go `github.com/stretchr/testify` `1.11.1` → `1.12.1` and `github.com/jackc/puddle/v2` `2.2.3` → `2.2.4` (patch/minor only, full gates re-run).
+- Structure: `apps/server/internal/agentloop/tools/browser_desktop.go` (906 → 728 lines) moved its observe/screenshot payload shaping (`browserObs`, `observe`, `axValue`, `browserShot`, `screenshot`, `browserShrink`) into `browser_desktop_view.go`; behavior unchanged.
+- Docs: version pins and self-hosting examples move to `v0.2.30`.
+
+### Verified
+
+- `go test ./...` 36 packages ok + 10 no-test files (46 total); `gofmt -l` clean; `bun test` 439 pass / 9 skip / 0 fail (448 tests across 68 files); `tsc --noEmit` 0; `build:web` OK; `check-docker-config.sh` 13 PASS; `check-smoke-defaults.sh` 10 PASS; `bash -n` scripts and five workflow YAML files valid.
+- Dependency audit: no open issues/PRs (Dependabot alerts API disabled for the repo); `go list -m -u all` remaining candidates are indirect tooling/test modules (`golang.org/x/mod`, `golang.org/x/text`, `golang.org/x/tools`, `github.com/kr/pretty`, `github.com/stretchr/objx`, `go.yaml.in/yaml/v3`) and were intentionally left for a future batch; `bun outdated` clean after the bump; no Cargo toolchain in this environment (Cargo.lock version only).
+- Ops snapshot: stars 0 / forks 0 / open issues+PRs 0; 33 Releases with 311 cumulative downloads; latest `v0.2.29` (15 assets); gateway PID alive; DB `web_sessions=0`, accounts/models/bots/sessions 0; 142 backup files.
+
 ## [0.2.29] - 2026-12-19
 
 Dependency hygiene and arm64 end-to-end verification: Dependabot updates are confirmed in main, the arm64 workflow now registers the image's built-in runtime and creates a session on a real arm64 runner, and the missing-runtime guidance ships copyable download commands.

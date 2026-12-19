@@ -55,6 +55,22 @@ export async function fetchRuntimeArtifactStatus(
   }
 }
 
+/**
+ * 下载后校验制品 SHA256 的命令；期望值取自 Release 同名 `.json`（`sha256` 字段）。
+ * Linux 用 sha256sum、macOS 用 shasum -a 256、Windows 用 PowerShell Get-FileHash。
+ * 只拼命令，不读取任何令牌。
+ */
+export function runtimeArtifactVerifyCommand(target: RuntimePlatform): string {
+  const base = `autoai-runtime-${target.os}-${target.arch}`
+  const name = target.os === 'windows' ? `${base}.exe` : base
+  const dir = '.ws-agents/runtime-artifacts'
+  if (target.os === 'windows') {
+    return `cd ${dir}; $exp=(Get-Content .\\${name}.json | ConvertFrom-Json).sha256; $got=(Get-FileHash .\\${name} -Algorithm SHA256).Hash.ToLower(); if ($exp -eq $got) { 'SHA256 OK' } else { 'SHA256 MISMATCH' }`
+  }
+  const tool = target.os === 'darwin' ? 'shasum -a 256' : 'sha256sum'
+  return `cd ${dir} && exp=$(sed -n 's/.*"sha256" *: *"\\([0-9a-f]*\\)".*/\\1/p' ${name}.json) && got=$(${tool} ${name} | awk '{print $1}') && [ "$exp" = "$got" ] && echo 'SHA256 OK'`
+}
+
 /** 制品缺失时的可执行指引（不包含任何设备令牌）。 */
 export function runtimeArtifactGuidance(target: RuntimePlatform): string {
   const base = `autoai-runtime-${target.os}-${target.arch}`
@@ -62,7 +78,7 @@ export function runtimeArtifactGuidance(target: RuntimePlatform): string {
   const url = `https://github.com/songzhang-coder/autobot/releases/latest/download/${name}`
   const dir = '.ws-agents/runtime-artifacts'
   const copyCommand = `mkdir -p ${dir} && curl -fsSL ${url} -o ${dir}/${name} && curl -fsSL ${url}.json -o ${dir}/${name}.json`
-  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或在网关仓库根目录执行：${copyCommand}；也可手动从 GitHub Release 下载 ${url}（及 ${name}.json）放入 \`${dir}/\`，然后重试「添加本机」。`
+  return `网关缺少 ${target.os}/${target.arch} 的 runtime 制品（${name}）。请先在网关仓库执行 \`bun run build:runtime\`，或在网关仓库根目录执行：${copyCommand}；下载后校验 SHA256（期望值来自同名 .json）：${runtimeArtifactVerifyCommand(target)}；也可手动从 GitHub Release 下载 ${url}（及 ${name}.json）放入 \`${dir}/\`，然后重试「添加本机」。`
 }
 
 export type RuntimeArtifactReadiness = {

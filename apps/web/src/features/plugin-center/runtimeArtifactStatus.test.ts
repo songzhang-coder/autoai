@@ -4,6 +4,7 @@ import {
   fetchRuntimeArtifactStatus,
   runtimeArtifactGuidance,
   runtimeArtifactReadinessText,
+  runtimeArtifactVerifyCommand,
 } from './runtimeArtifactStatus'
 
 describe('runtimeArtifactStatus', () => {
@@ -64,10 +65,34 @@ describe('runtimeArtifactStatus', () => {
     expect(text).toContain('.ws-agents/runtime-artifacts/autoai-runtime-linux-x64.json')
     expect(text).not.toContain('token=')
 
-    const win = runtimeArtifactGuidance({ os: 'windows', arch: 'x64' })
+        const win = runtimeArtifactGuidance({ os: 'windows', arch: 'x64' })
     expect(win).toContain('autoai-runtime-windows-x64.exe')
     expect(win).toContain('autoai-runtime-windows-x64.exe.json')
     expect(win).toContain('.ws-agents/runtime-artifacts/autoai-runtime-windows-x64.exe')
+  })
+
+  it('adds SHA256 verification commands per platform', () => {
+    const linux = runtimeArtifactVerifyCommand({ os: 'linux', arch: 'x64' })
+    expect(linux).toContain('sha256sum autoai-runtime-linux-x64')
+    expect(linux).toContain('sed -n')
+    expect(linux).toContain('SHA256 OK')
+    expect(linux).toContain('.ws-agents/runtime-artifacts')
+
+    const darwin = runtimeArtifactVerifyCommand({ os: 'darwin', arch: 'arm64' })
+    expect(darwin).toContain('shasum -a 256 autoai-runtime-darwin-arm64')
+    expect(darwin).not.toContain('sha256sum')
+
+    const win = runtimeArtifactVerifyCommand({ os: 'windows', arch: 'x64' })
+    expect(win).toContain('Get-FileHash .\\autoai-runtime-windows-x64.exe -Algorithm SHA256')
+    expect(win).toContain('ConvertFrom-Json')
+    expect(win).toContain('.sha256')
+    expect(win).not.toContain('sha256sum')
+
+    for (const cmd of [linux, darwin, win]) expect(cmd).not.toContain('token=')
+
+    const guide = runtimeArtifactGuidance({ os: 'darwin', arch: 'arm64' })
+    expect(guide).toContain('校验 SHA256')
+    expect(guide).toContain('shasum -a 256 autoai-runtime-darwin-arm64')
   })
 
   it('turns artifact status into checking/ready/missing copy', () => {
