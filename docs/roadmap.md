@@ -101,7 +101,7 @@
 - ✅ 对齐 CI/本地 runtime 构建差异并定发布标准：差异源于 CI 与本地工具链版本不同（CI 未 pin：Go 解析 1.26.0 / Bun 1.3.11 / Rust stable + 系统 gcc；本地 Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0 + gcc-11 包装）；`release-assets.yml` 固定 Go 1.26.12 / Bun 1.4.5 / Rust 1.96.0。**发布标准 = CI 构建产物**：部署直接使用 Release 下载的 server/runtime(+json)/web，部署后以 `scripts/verify-release-assets.sh --tag vX.Y.Z` 硬校验 Release 资产 sha 与部署文件一致（不一致即失败）；同步写入 `docs/release-checklist.md` 与 `docs/self-hosting*.md`。
 - ✅ 依赖升级：合入 `apple-cf` 0.11.7 → 0.12.0（Dependabot 分支 `dependabot/cargo/apps/runtime/apple-cf-0.12.0`），`cargo test --features headless --locked` 与 runtime 构建通过。
 - ✅ 结构治理第十三批：Go `internal/bots/life.go` 869 → 663 行，wake/sleep/cron/告警纯辅助迁到 `life_helpers.go` + 单测；Web `HostBotTimeline.tsx` 554 → 466 行，`ImBubble` 与模型辅助迁到 `hostBotTimelineModel.tsx` + 单测。
-- ✅ v0.2.17：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh`、`scripts/verify-release-assets.sh` 验收（CI runtime 构建实测结果见 `/home/autoai/autobot-p18-report.md`）。
+- ✅ v0.2.17：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，CI 四绿（release-assets run `50424507999` 两 job success）；实测 CI runtime（ubuntu-latest/24.04）在本机 22.04 报 `GLIBC_2.38/2.39 not found`，已将 runtime runner 改为 ubuntu-22.04（`74e5660`，PAT 无 Actions dispatch 权限，待下个 tag 验证）；v0.2.17 部署采用 CI 的 server/web + 本地构建 runtime(+json)（`--runtime-only` 合并 SHA256SUMS），`scripts/smoke.sh` 7/7 与 `scripts/verify-release-assets.sh` 6/6 均 PASS。
 
 ## 长期（持续）
 
