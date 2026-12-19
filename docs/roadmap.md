@@ -92,7 +92,7 @@
 
 ## P17 维护批次（2026-12-19）
 
-- ✅ Release 工作流 CI 构建 Linux x64 runtime：`release-assets.yml` 新增 `runtime` job（`needs: assets`，安装 Rust stable 与 `pkg-config`/`libasound2-dev`，`scripts/publish-runtime-artifact.sh` 构建，上传 `autoai-runtime-linux-x64` + `.json` 并合并进 `SHA256SUMS.txt`）；`scripts/upload-release-assets.sh` 新增 `--runtime-only` 模式。v0.2.16 tag push 实测结果见 `/home/autoai/autobot-p17-report.md`。
+- ✅ Release 工作流 CI 构建 Linux x64 runtime：`release-assets.yml` 新增 `runtime` job（`needs: assets`，安装 Rust stable 与 `pkg-config`/`libasound2-dev`，`scripts/publish-runtime-artifact.sh` 构建，上传 `autoai-runtime-linux-x64` + `.json` 并合并进 `SHA256SUMS.txt`）；`scripts/upload-release-assets.sh` 新增 `--runtime-only` 模式。v0.2.16 tag push 实测：`release-assets` run `50422139208` **success**（`assets` 与 `runtime` 两个 job 均 success，CI 构建出 runtime sha `51738208…`/24,339,952 B）；CI runtime 与本地构建 sha `49467f9c…`/23,372,992 B 不一致（工具链/产物差异），且首版 `--runtime-only` 漏传参数导致 `SHA256SUMS` 未合并，已用 `c56768b` 等修复并在 v0.2.16 用本地脚本补齐与部署一致的制品；后续版本起 CI 自动合并 + digest 幂等。
 - ✅ 结构治理第十二批：Go `internal/runner/process.go` 983 → 753 行，进程格式/权限/提示词纯辅助迁到 `process_format.go`（244 行）+ 单测；Web `ChatTranscriptSnapshot.ts` 592 → 454 行，工具格式化辅助迁到 `ChatTranscriptToolFormat.ts`（154 行）+ 单测。
 - ✅ v0.2.16：版本统一、CHANGELOG（compare 链接）、tag 与 GitHub Release，以及全量重建部署与 `scripts/smoke.sh` 线上验收。
 
